@@ -1,0 +1,449 @@
+/* ---------- Základ ---------- */
+:root {
+  --pink: #fde9ef;
+  --pink-strong: #f7b7c9;
+  --mint: #dff5ec;
+  --blue: #e3efff;
+  --yellow: #fff6d6;
+  --lilac: #ece6ff;
+  --ink: #4a3f55;
+  --ink-soft: #7d7088;
+  --radius: 22px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--pink);
+  color: var(--ink);
+  font-family: -apple-system, "SF Pro Rounded", "Helvetica Neue", Arial, sans-serif;
+  /* iPad: žádné označování textu, lupa ani přibližování dvojklepem */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+[hidden] { display: none !important; }
+
+/* ---------- Rozvržení: na výšku ---------- */
+#app {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: "top" "stage" "actions";
+  padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 10px) calc(var(--safe-bottom) + 10px) calc(var(--safe-left) + 10px);
+  gap: 10px;
+}
+
+#topbar  { grid-area: top; }
+#stage   { grid-area: stage; }
+#actions { grid-area: actions; }
+
+/* ---------- Rozvržení: na šířku (tlačítka vpravo) ---------- */
+@media (orientation: landscape) {
+  #app {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "top top" "stage actions";
+  }
+  #actions {
+    flex-direction: column;
+    width: clamp(110px, 13vw, 150px);
+  }
+  #actions .act { flex: 1; min-height: 0; }
+}
+
+/* ---------- Horní lišta ---------- */
+#topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#petName {
+  font-size: clamp(20px, 3vw, 28px);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 30vw;
+}
+
+#stats {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #fff;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 18px;
+  box-shadow: 0 2px 0 rgba(0,0,0,.05);
+}
+.stat .bar {
+  width: clamp(34px, 5vw, 60px);
+  height: 10px;
+  border-radius: 6px;
+  background: #f1ebf3;
+  overflow: hidden;
+}
+.stat .fill {
+  height: 100%;
+  border-radius: 6px;
+  background: #8fd6b4;
+  transition: width .6s ease, background-color .6s;
+}
+.stat.mid .fill { background: #ffd27a; }
+.stat.low .fill { background: #ff9aa8; }
+.stat.low { animation: wiggle 1.6s ease-in-out infinite; }
+
+.pill {
+  background: #fff;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 20px;
+  font-weight: 700;
+  box-shadow: 0 2px 0 rgba(0,0,0,.06);
+}
+
+/* ---------- Scéna ---------- */
+#stage {
+  position: relative;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #fbe3d4;
+  box-shadow: inset 0 0 0 4px #fff;
+  touch-action: none;
+  min-height: 0;
+}
+#sceneHolder, #sceneHolder svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#layer > * { pointer-events: auto; }
+#layer > .fx, #layer > .hint { pointer-events: none; }
+
+/* ---------- Tlačítka péče ---------- */
+#actions {
+  display: flex;
+  gap: 10px;
+}
+.act {
+  flex: 1;
+  min-height: 96px;
+  border-radius: var(--radius);
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-shadow: 0 5px 0 rgba(0,0,0,.08);
+  transition: transform .1s, box-shadow .1s, opacity .3s;
+}
+.act:nth-child(1) { background: var(--blue); }
+.act:nth-child(2) { background: var(--pink-strong); background: #ffdbe6; }
+.act:nth-child(3) { background: var(--yellow); }
+.act:nth-child(4) { background: var(--lilac); }
+.act:nth-child(5) { background: var(--mint); }
+.act:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.08); }
+.act .ico { font-size: clamp(36px, 5vw, 48px); line-height: 1.1; }
+.act .lbl { font-size: clamp(15px, 2vw, 19px); font-weight: 700; }
+.act.disabled { opacity: .35; }
+.act.glow { animation: glow 1.2s ease-in-out infinite; }
+
+/* ---------- Úkol a hlášky ---------- */
+#taskCard {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92%, 560px);
+  background: rgba(255,255,255,.94);
+  border-radius: 18px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(16px, 2.2vw, 20px);
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(120, 80, 120, .15);
+  pointer-events: none;
+}
+#taskCard .badge {
+  flex: none;
+  font-size: 28px;
+}
+#taskCard.done { animation: pop .6s ease; background: #fff6c9; }
+
+#toast {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 90%;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-size: clamp(16px, 2.2vw, 20px);
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+  animation: fadeUp .3s ease;
+}
+
+/* ---------- Předměty, které se přetahují ---------- */
+.item {
+  position: absolute;
+  width: 90px;
+  height: 90px;
+  margin: -45px 0 0 -45px;
+  font-size: 64px;
+  line-height: 90px;
+  text-align: center;
+  touch-action: none;
+  filter: drop-shadow(0 4px 2px rgba(0,0,0,.15));
+  transition: transform .15s;
+  z-index: 5;
+}
+.item.dragging { transform: scale(1.2); transition: none; }
+.item.back { transition: left .35s ease, top .35s ease; }
+.item.appear { animation: pop .4s ease; }
+.item.yarn { font-size: 70px; }
+.item.yarn.bounce { animation: bounce .5s ease; }
+
+/* Efekty: srdíčka, bublinky, hvězdičky */
+.fx {
+  position: absolute;
+  font-size: 34px;
+  margin: -17px 0 0 -17px;
+  animation: floatUp 1.1s ease-out forwards;
+  z-index: 6;
+}
+.fx.bubble { animation: bubble 1.2s ease-out forwards; font-size: 30px; }
+.fx.star { font-size: 40px; animation: burst 1s ease-out forwards; }
+
+/* Ukazovací ručička (nápověda) */
+.hint {
+  position: absolute;
+  font-size: 56px;
+  margin: -10px 0 0 -20px;
+  z-index: 8;
+  filter: drop-shadow(0 3px 3px rgba(0,0,0,.25));
+}
+.hint.tap    { animation: hintTap 1s ease-in-out infinite; }
+.hint.double { animation: hintDouble 1.2s ease-in-out infinite; }
+.hint.hold   { animation: hintHold 1.6s ease-in-out infinite; }
+.hint.drag, .hint.swipe { transition: none; }
+
+/* Kroužek při podržení prstu */
+.ring {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  margin: -60px 0 0 -60px;
+  z-index: 7;
+  pointer-events: none;
+}
+.ring circle {
+  fill: none;
+  stroke: #b9a4ff;
+  stroke-width: 10;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+}
+
+/* ---------- Kočička (SVG) ---------- */
+#catPos { transition: transform 1.2s ease-in-out; }
+#catAnim { transform-box: fill-box; transform-origin: 50% 100%; }
+#catAnim.jump   { animation: jump .6s ease; }
+#catAnim.shake  { animation: shake .5s ease; }
+#catAnim.happyHop { animation: hop .5s ease 2; }
+#catBody { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 3s ease-in-out infinite; }
+#catTail { transform-box: view-box; animation: tail 2.4s ease-in-out infinite; }
+.sad #catTail { animation-duration: 5s; }
+.sleeping #catTail { animation: none; }
+#eyesOpen { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 5s infinite; }
+
+/* Výrazy obličeje: každý díl se ukáže jen u některých nálad */
+.face { display: none; }
+#cat[data-face="happy"] .f-happy,
+#cat[data-face="ok"]    .f-ok,
+#cat[data-face="sad"]   .f-sad,
+#cat[data-face="sleep"] .f-sleep,
+#cat[data-face="eat"]   .f-eat,
+#cat[data-face="meow"]  .f-meow { display: inline; }
+
+#bubble { transition: opacity .4s; }
+#bubble.hidden { opacity: 0; }
+#bubbleInner { transform-box: fill-box; transform-origin: 0% 100%; animation: bubbleBob 2.5s ease-in-out infinite; }
+
+.zzz { opacity: 0; }
+.sleeping .zzz { animation: zzz 3s ease-in-out infinite; }
+.sleeping .zzz:nth-of-type(2) { animation-delay: 1s; }
+.sleeping .zzz:nth-of-type(3) { animation-delay: 2s; }
+
+#nightShade { transition: opacity 1.2s; opacity: 0; pointer-events: none; }
+.night #nightShade { opacity: .38; }
+.night #sun { opacity: 0; }
+#moon { opacity: 0; }
+.night #moon { opacity: 1; }
+#sun, #moon { transition: opacity 1.2s; }
+
+.deco { opacity: 0; transition: opacity .8s; }
+.deco.on { opacity: 1; }
+.deco.on.new { animation: pop .8s ease; transform-box: fill-box; transform-origin: 50% 50%; }
+
+/* ---------- Překryvná okna ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(74, 63, 85, .35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 50;
+}
+.card {
+  background: #fff;
+  border-radius: 28px;
+  padding: 22px 26px;
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  text-align: center;
+  box-shadow: 0 12px 40px rgba(0,0,0,.15);
+  -webkit-user-select: none;
+}
+.card h1 { margin: 0 0 4px; font-size: 36px; }
+.card h2 { margin: 0 0 10px; font-size: 28px; }
+.card p { font-size: 20px; margin: 14px 0 8px; font-weight: 600; }
+.choice { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.big-choice {
+  background: var(--pink);
+  border-radius: 20px;
+  padding: 10px 22px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+  border: 4px solid transparent;
+}
+.big-choice.selected { border-color: #c79bff; background: var(--lilac); }
+.swatch {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 4px solid #fff;
+  box-shadow: 0 0 0 2px #e6dcea;
+}
+.swatch.selected { box-shadow: 0 0 0 5px #c79bff; }
+#nameInput {
+  font: inherit;
+  font-size: 26px;
+  text-align: center;
+  width: 100%;
+  padding: 12px;
+  border-radius: 16px;
+  border: 3px solid #eadff0;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#nameInput:focus { outline: none; border-color: #c79bff; }
+.primary {
+  margin-top: 18px;
+  background: #8fd6b4;
+  color: #fff;
+  font-size: 24px;
+  font-weight: 800;
+  padding: 14px 34px;
+  border-radius: 999px;
+  box-shadow: 0 5px 0 #6bb893;
+}
+.primary:disabled { background: #d9d2dd; box-shadow: 0 5px 0 #c4bcc8; }
+.link {
+  display: block;
+  margin: 18px auto 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 15px;
+  text-decoration: underline;
+}
+
+#tasksList {
+  text-align: left;
+  font-size: 19px;
+  padding-left: 0;
+  list-style: none;
+  margin: 0;
+}
+#tasksList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px;
+  border-bottom: 2px dashed #f1e7f3;
+}
+#tasksList li .mark { font-size: 24px; width: 30px; text-align: center; }
+#tasksList li.todo { color: var(--ink-soft); }
+#tasksList li.current { font-weight: 800; color: var(--ink); }
+
+/* ---------- Animace ---------- */
+@keyframes breathe { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(1.03); } }
+@keyframes tail { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(10deg); } }
+@keyframes blink { 0%,94%,100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+@keyframes jump { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-90px) scale(1.03); } 70% { transform: translateY(0) scaleY(.92); } }
+@keyframes hop { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-30px); } }
+@keyframes shake { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+@keyframes zzz { 0% { opacity: 0; transform: translate(0,0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(30px,-60px); } }
+@keyframes bubbleBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes floatUp { 0% { opacity: 0; transform: translateY(0) scale(.6); } 20% { opacity: 1; transform: translateY(-10px) scale(1.1); } 100% { opacity: 0; transform: translateY(-90px) scale(1); } }
+@keyframes bubble { 0% { opacity: 0; transform: scale(.3); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx, 10px), -70px) scale(1.2); } }
+@keyframes burst { 0% { opacity: 1; transform: translate(0,0) scale(.5); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.3) rotate(90deg); } }
+@keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes bounce { 0%,100% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-40px) rotate(180deg); } }
+@keyframes wiggle { 0%,100% { transform: rotate(0); } 10% { transform: rotate(-4deg); } 20% { transform: rotate(4deg); } 30% { transform: rotate(0); } }
+@keyframes glow { 0%,100% { box-shadow: 0 5px 0 rgba(0,0,0,.08), 0 0 0 0 rgba(199,155,255,.0); } 50% { box-shadow: 0 5px 0 rgba(0,0,0,.08), 0 0 0 8px rgba(199,155,255,.6); } }
+@keyframes fadeUp { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes hintTap { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(14px) scale(.9); } }
+@keyframes hintDouble { 0%,40%,100% { transform: translateY(0); } 10%,30% { transform: translateY(14px) scale(.9); } 20% { transform: translateY(0); } }
+@keyframes hintHold { 0%,100% { transform: translateY(0); } 20%,80% { transform: translateY(14px) scale(.9); } }
+
+@media (prefers-reduced-motion: reduce) {
+  #catBody, #catTail, #eyesOpen, #bubbleInner { animation: none; }
+}

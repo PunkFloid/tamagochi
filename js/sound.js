@@ -1,0 +1,181 @@
+// Zvuky se vyrábí přímo v prohlížeči (Web Audio), takže nejsou potřeba žádné zvukové soubory.
+// iPad dovolí přehrát zvuk až po prvním dotyku, proto voláme unlock() při prvním klepnutí.
+
+let ctx = null;
+let enabled = true;
+
+export function setEnabled(on) { enabled = on; }
+
+export function unlock() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+}
+
+function ready() {
+  return enabled && ctx && ctx.state === 'running';
+}
+
+function envGain(t, attack, hold, release, peak = 0.3) {
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + attack);
+  g.gain.setValueAtTime(peak, t + attack + hold);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + attack + hold + release);
+  g.connect(ctx.destination);
+  return g;
+}
+
+function noiseBuffer(seconds) {
+  const len = Math.floor(ctx.sampleRate * seconds);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return buf;
+}
+
+// Mňau: dva oscilátory s měnící se výškou přes filtr.
+export function meow(pitch = 1) {
+  if (!ready()) return;
+  const t = ctx.currentTime;
+  const dur = 0.55;
+  const g = envGain(t, 0.05, dur - 0.25, 0.2, 0.22);
+  const f = ctx.createBiquadFilter();
+  f.type = 'bandpass';
+  f.Q.value = 3;
+  f.frequency.setValueAtTime(900, t);
+  f.frequency.linearRampToValueAtTime(1800, t + dur * 0.4);
+  f.frequency.linearRampToValueAtTime(900, t + dur);
+  f.connect(g);
+  for (const detune of [0, 7]) {
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.detune.value = detune;
+    o.frequency.setValueAtTime(480 * pitch, t);
+    o.frequency.linearRampToValueAtTime(720 * pitch, t + dur * 0.35);
+    o.frequency.linearRampToValueAtTime(430 * pitch, t + dur);
+    o.connect(f);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+}
+
+// Smutné mňau: nižší a pomalejší.
+export function sadMeow() { meow(0.75); }
+
+// Předení: tiché, hluboké vrnění.
+export function purr(seconds = 1.2) {
+  if (!ready()) return;
+  const t = ctx.currentTime;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuffer(seconds);
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 180;
+  const am = ctx.createGain();
+  am.gain.value = 0;
+  const lfo = ctx.createOscillator();
+  lfo.frequency.value = 24;
+  const lfoGain = ctx.createGain();
+  lfoGain.gain.value = 0.5;
+  lfo.connect(lfoGain).connect(am.gain);
+  const g = envGain(t, 0.15, seconds - 0.4, 0.25, 0.5);
+  src.connect(lp).connect(am).connect(g);
+  src.start(t);
+  lfo.start(t);
+  src.stop(t + seconds);
+  lfo.stop(t + seconds);
+}
+
+// Křupání při jídle.
+export function crunch() {
+  if (!ready()) return;
+  for (let i = 0; i < 3; i++) {
+    const t = ctx.currentTime + i * 0.14;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer(0.08);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.value = 1500 + Math.random() * 800;
+    const g = envGain(t, 0.005, 0.02, 0.05, 0.25);
+    src.connect(hp).connect(g);
+    src.start(t);
+  }
+}
+
+// Bublinka (mytí).
+export function bubble() {
+  if (!ready()) return;
+  const t = ctx.currentTime;
+  const o = ctx.createOscillator();
+  o.type = 'sine';
+  const base = 500 + Math.random() * 500;
+  o.frequency.setValueAtTime(base, t);
+  o.frequency.exponentialRampToValueAtTime(base * 2.2, t + 0.08);
+  const g = envGain(t, 0.005, 0.02, 0.07, 0.12);
+  o.connect(g);
+  o.start(t);
+  o.stop(t + 0.12);
+}
+
+// Boing (klubíčko).
+export function boing() {
+  if (!ready()) return;
+  const t = ctx.currentTime;
+  const o = ctx.createOscillator();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(180, t);
+  o.frequency.exponentialRampToValueAtTime(620, t + 0.15);
+  o.frequency.exponentialRampToValueAtTime(300, t + 0.3);
+  const g = envGain(t, 0.01, 0.1, 0.2, 0.25);
+  o.connect(g);
+  o.start(t);
+  o.stop(t + 0.35);
+}
+
+// Cinknutí za splněný úkol.
+export function star() {
+  if (!ready()) return;
+  [784, 988, 1319, 1568].forEach((freq, i) => {
+    const t = ctx.currentTime + i * 0.09;
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.value = freq;
+    const g = envGain(t, 0.01, 0.05, 0.35, 0.18);
+    o.connect(g);
+    o.start(t);
+    o.stop(t + 0.45);
+  });
+}
+
+// Krátké ťuknutí na tlačítko.
+export function click() {
+  if (!ready()) return;
+  const t = ctx.currentTime;
+  const o = ctx.createOscillator();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(660, t);
+  o.frequency.exponentialRampToValueAtTime(880, t + 0.05);
+  const g = envGain(t, 0.005, 0.02, 0.06, 0.1);
+  o.connect(g);
+  o.start(t);
+  o.stop(t + 0.1);
+}
+
+// Ukolébavka při usínání: pár tichých tónů.
+export function lullaby() {
+  if (!ready()) return;
+  [659, 587, 523, 392].forEach((freq, i) => {
+    const t = ctx.currentTime + i * 0.35;
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.value = freq;
+    const g = envGain(t, 0.05, 0.1, 0.4, 0.12);
+    o.connect(g);
+    o.start(t);
+    o.stop(t + 0.6);
+  });
+}

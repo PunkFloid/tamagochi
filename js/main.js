@@ -1,0 +1,798 @@
+// Hlavní soubor hry: propojuje kočičku, tlačítka, úkoly a ukládání.
+
+import * as storage from './storage.js';
+import * as Pet from './pet.js';
+import * as sound from './sound.js';
+import { createScene, FUR_COLORS, DECORATIONS } from './scene.js';
+import { TASKS, currentTask } from './tasks.js';
+
+// ---------- Stav ----------
+const data = storage.load();
+let pet = data.pets.find((p) => p.id === data.activePetId) || null;
+let mode = 'idle'; // idle | feeding | playing | washing | falling-asleep
+let tempFace = null;
+let tempFaceTimer = 0;
+
+// ---------- Prvky stránky ----------
+const $ = (id) => document.getElementById(id);
+const stage = $('stage');
+const layer = $('layer');
+const scene = createScene($('sceneHolder'));
+const actionButtons = [...document.querySelectorAll('.act')];
+const btn = (name) => actionButtons.find((b) => b.dataset.action === name);
+
+sound.setEnabled(data.settings.sound);
+
+// Čeština: kočička / kocourek
+function w() {
+  const f = !pet || pet.gender !== 'm';
+  return {
+    name: pet ? pet.name : '',
+    gender: f ? 'f' : 'm',
+    g: (fem, masc) => (f ? fem : masc),
+    acc: f ? 'kočičku' : 'kocourka',
+    dat: f ? 'kočičce' : 'kocourkovi',
+    loc: f ? 'kočičce' : 'kocourkovi',
+  };
+}
+
+function needText(need) {
+  const x = w();
+  return {
+    food: `${x.name} má hlad. 🐟`,
+    energy: `${x.name} je ${x.g('unavená', 'unavený')}. 🌙`,
+    clean: `${x.name} by se ${x.g('ráda', 'rád')} umyl${x.g('a', '')}. 🧽`,
+    fun: `${x.name} se nudí. 🧶`,
+    love: `${x.name} se chce mazlit. 🤗`,
+  }[need];
+}
+
+// ---------- Pomocníci ----------
+function save() {
+  if (pet) pet.lastUpdate = pet.lastUpdate || Date.now();
+  storage.save(data);
+}
+
+let toastTimer = 0;
+function toast(text, ms = 3000) {
+  const t = $('toast');
+  t.textContent = text;
+  t.hidden = false;
+  t.style.animation = 'none';
+  void t.offsetWidth;
+  t.style.animation = '';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.hidden = true), ms);
+}
+
+function local(pt) {
+  const r = stage.getBoundingClientRect();
+  return { x: pt.x - r.left, y: pt.y - r.top };
+}
+
+function fx(pt, emoji, cls = '', vars = {}) {
+  const el = document.createElement('div');
+  el.className = 'fx ' + cls;
+  el.textContent = emoji;
+  const p = local(pt);
+  el.style.left = p.x + 'px';
+  el.style.top = p.y + 'px';
+  for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v);
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 1300);
+}
+
+function starBurst(pt) {
+  for (let i = 0; i < 10; i++) {
+    const a = (Math.PI * 2 * i) / 10;
+    fx(pt, i % 2 ? '⭐' : '✨', 'star', { '--dx': Math.cos(a) * 140 + 'px', '--dy': Math.sin(a) * 110 + 'px' });
+  }
+}
+
+function showFace(face, ms) {
+  tempFace = face;
+  clearTimeout(tempFaceTimer);
+  tempFaceTimer = setTimeout(() => { tempFace = null; render(); }, ms);
+  render();
+}
+
+function inRect(x, y, r, pad = 0) {
+  return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+}
+
+// ---------- Ukazatele nahoře ----------
+const statEls = {};
+for (const s of Pet.STATS) {
+  const el = document.createElement('div');
+  el.className = 'stat';
+  el.title = s.label;
+  el.innerHTML = `<span>${s.icon}</span><div class="bar"><div class="fill"></div></div>`;
+  $('stats').appendChild(el);
+  statEls[s.key] = el;
+}
+
+// ---------- Vykreslení stavu ----------
+function render() {
+  if (!pet) return;
+  const m = Pet.mood(pet);
+  const need = Pet.biggestNeed(pet);
+
+  for (const s of Pet.STATS) {
+    const v = pet.stats[s.key];
+    const el = statEls[s.key];
+    el.querySelector('.fill').style.width = v + '%';
+    el.classList.toggle('low', v < 25);
+    el.classList.toggle('mid', v >= 25 && v < 50);
+  }
+
+  let face = pet.asleep ? 'sleep' : m;
+  if (tempFace) face = tempFace;
+  scene.setFace(face);
+  scene.setFlags({ sad: m === 'sad' && !pet.asleep, sleeping: pet.asleep, night: pet.asleep });
+  scene.setBubble(!pet.asleep && mode === 'idle' && need ? Pet.NEED_PICTURE[need] : null);
+  scene.setDirt((50 - pet.stats.clean) / 35);
+
+  $('petName').textContent = (pet.gender === 'm' ? '🐈 ' : '🐱 ') + pet.name;
+  $('starsCount').textContent = data.tasks.done.length;
+  $('soundBtn').textContent = data.settings.sound ? '🔊' : '🔇';
+
+  const sleepBtn = btn('sleep');
+  sleepBtn.querySelector('.ico').textContent = pet.asleep ? '☀️' : '🌙';
+  sleepBtn.querySelector('.lbl').textContent = pet.asleep ? 'Probudit' : 'Uspat';
+  for (const b of actionButtons) {
+    b.classList.toggle('disabled', pet.asleep && b.dataset.action !== 'sleep');
+  }
+}
+
+// ---------- Úkoly ----------
+let taskCardTimer = 0;
+
+function renderTaskCard() {
+  const card = $('taskCard');
+  const t = currentTask(data.tasks.done);
+  card.classList.remove('done');
+  if (!t) { card.hidden = true; return; }
+  card.hidden = false;
+  card.innerHTML = `<span class="badge">${t.icon}</span><span>${t.text(w())}</span>`;
+  if (t.id === 'install' && isStandalone()) setTimeout(() => emit('standalone'), 1200);
+}
+
+function emit(event) {
+  const t = currentTask(data.tasks.done);
+  if (!t || t.event !== event) return;
+  data.tasks.done.push(t.id);
+  save();
+  const count = data.tasks.done.length;
+  sound.star();
+  clearHint();
+
+  const card = $('taskCard');
+  const decoName = DECORATIONS[count - 1];
+  const allDone = !currentTask(data.tasks.done);
+  card.classList.remove('done');
+  void card.offsetWidth;
+  card.classList.add('done');
+  card.innerHTML = `<span class="badge">⭐</span><span>Hvězdička! ${decoName || ''}${allDone ? ' Všechny úkoly máš splněné! 🏆' : ''}</span>`;
+  const r = card.getBoundingClientRect();
+  starBurst({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+
+  scene.showDecorations(count, count);
+  scene.hop();
+  render();
+
+  clearTimeout(taskCardTimer);
+  taskCardTimer = setTimeout(() => {
+    if (allDone) $('taskCard').hidden = true;
+    else renderTaskCard();
+    resetIdle();
+  }, allDone ? 7000 : 4000);
+}
+
+function isStandalone() {
+  return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+}
+
+// Otočení iPadu
+const portraitMQ = window.matchMedia('(orientation: portrait)');
+const onRotate = () => { emit('rotated'); setTimeout(() => { clearHint(); resetIdle(); }, 600); };
+if (portraitMQ.addEventListener) portraitMQ.addEventListener('change', onRotate);
+else portraitMQ.addListener(onRotate);
+
+// ---------- Nápověda (ručička 👆) ----------
+let hintEl = null;
+let idleTimer = 0;
+
+function clearHint() {
+  if (hintEl) { hintEl.remove(); hintEl = null; }
+  actionButtons.forEach((b) => b.classList.remove('glow'));
+}
+
+function resetIdle() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(showHint, 6000);
+}
+
+function finger(pt, cls) {
+  clearHint();
+  hintEl = document.createElement('div');
+  hintEl.className = 'hint ' + cls;
+  hintEl.textContent = '👆';
+  const p = local(pt);
+  hintEl.style.left = p.x + 'px';
+  hintEl.style.top = p.y + 'px';
+  layer.appendChild(hintEl);
+  return hintEl;
+}
+
+function fingerMove(from, to, ms = 1600) {
+  const el = finger(from, 'drag');
+  el.animate(
+    [
+      { transform: 'translate(0,0)', opacity: 0 },
+      { transform: 'translate(0,0)', opacity: 1, offset: 0.15 },
+      { transform: `translate(${to.x - from.x}px, ${to.y - from.y}px)`, opacity: 1, offset: 0.8 },
+      { transform: `translate(${to.x - from.x}px, ${to.y - from.y}px)`, opacity: 0 },
+    ],
+    { duration: ms, iterations: Infinity, easing: 'ease-in-out' }
+  );
+}
+
+function fingerSwipe(center) {
+  const el = finger(center, 'swipe');
+  el.animate(
+    [
+      { transform: 'translate(-70px, 10px)' },
+      { transform: 'translate(70px, -10px)' },
+      { transform: 'translate(-70px, 10px)' },
+    ],
+    { duration: 1400, iterations: Infinity, easing: 'ease-in-out' }
+  );
+}
+
+function glow(name) {
+  clearHint();
+  btn(name).classList.add('glow');
+}
+
+function showHint() {
+  if (!pet || !$('setup').hidden || !$('tasksPanel').hidden) return;
+  const t = currentTask(data.tasks.done);
+  if (!t || !t.hint) return;
+  const item = (cls) => layer.querySelector('.item.' + cls);
+  const itemPt = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+
+  switch (t.hint) {
+    case 'tap-cat': finger(scene.catCenter(), 'tap'); break;
+    case 'double-cat': finger(scene.catCenter(), 'double'); break;
+    case 'swipe-cat': if (!pet.asleep) fingerSwipe(scene.catCenter()); break;
+    case 'feed': {
+      const fish = item('fish');
+      if (fish) fingerMove(itemPt(fish), scene.mouthPoint());
+      else if (!pet.asleep) glow('feed');
+      else glow('sleep');
+      break;
+    }
+    case 'play': {
+      const yarn = item('yarn');
+      if (yarn) finger(itemPt(yarn), 'tap');
+      else if (!pet.asleep) glow('play');
+      else glow('sleep');
+      break;
+    }
+    case 'wash': {
+      const sponge = item('sponge');
+      if (sponge) fingerMove(itemPt(sponge), scene.catCenter(), 1400);
+      else if (!pet.asleep) glow('wash');
+      else glow('sleep');
+      break;
+    }
+    case 'sleep':
+      if (mode === 'falling-asleep') finger(scene.catCenter(), 'hold');
+      else if (!pet.asleep) glow('sleep');
+      break;
+  }
+}
+
+// ---------- Předměty k přetahování ----------
+function makeItem(emoji, cls, pt) {
+  const el = document.createElement('div');
+  el.className = 'item appear ' + cls;
+  el.textContent = emoji;
+  const p = local(pt);
+  el.style.left = p.x + 'px';
+  el.style.top = p.y + 'px';
+  layer.appendChild(el);
+  return el;
+}
+
+function draggable(el, { onMove, onDrop }) {
+  let id = null;
+  el.addEventListener('pointerdown', (e) => {
+    id = e.pointerId;
+    el.setPointerCapture(id);
+    el.classList.remove('back', 'appear');
+    el.classList.add('dragging');
+    e.preventDefault();
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== id) return;
+    const p = local({ x: e.clientX, y: e.clientY });
+    el.style.left = p.x + 'px';
+    el.style.top = p.y + 'px';
+    onMove && onMove(e.clientX, e.clientY);
+  });
+  const end = (e) => {
+    if (e.pointerId !== id) return;
+    id = null;
+    el.classList.remove('dragging');
+    onDrop && onDrop(e.clientX, e.clientY);
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+}
+
+function clearItems() {
+  layer.querySelectorAll('.item').forEach((el) => el.remove());
+  scene.showStaticYarn(true);
+}
+
+function endMode() {
+  clearItems();
+  if (mode === 'falling-asleep' && !pet.asleep) scene.moveCat('center');
+  cancelHold();
+  mode = 'idle';
+}
+
+// ---------- Péče: nakrmit ----------
+function feed() {
+  endMode();
+  mode = 'feeding';
+  const start = scene.bowlPoint();
+  start.y -= 30;
+  const fish = makeItem('🐟', 'fish', start);
+  toast(`Chyť rybičku a dones ji ${w().dat} k pusince.`);
+  let eaten = false;
+
+  draggable(fish, {
+    onMove(x, y) {
+      if (eaten) return;
+      const m = scene.mouthPoint();
+      if (Math.hypot(x - m.x, y - m.y) < 75) {
+        eaten = true;
+        fish.remove();
+        const full = pet.stats.food >= 95;
+        Pet.add(pet, 'food', 30);
+        Pet.add(pet, 'love', 3);
+        sound.crunch();
+        showFace('eat', 1300);
+        fx(m, '😋');
+        if (full) toast(`${w().name} už je ${w().g('plná', 'plný')}! Víc už nesní. 😊`);
+        else toast('Mňam! Děkuju. 🐟');
+        setTimeout(() => { sound.meow(1.1); fx(scene.headPoint(), '💖'); }, 900);
+        mode = 'idle';
+        emit('fed');
+        save();
+        render();
+      }
+    },
+    onDrop() {
+      if (eaten) return;
+      const p = local(start);
+      fish.classList.add('back');
+      fish.style.left = p.x + 'px';
+      fish.style.top = p.y + 'px';
+    },
+  });
+}
+
+// ---------- Péče: pohladit (přejíždění prstem po kočičce) ----------
+let stroke = 0;
+let strokeTotal = 0;
+let lastPurr = 0;
+
+function petStroke(x, y, dist) {
+  if (!inRect(x, y, scene.catRect(), 10)) return;
+  stroke += dist;
+  strokeTotal += dist;
+  if (stroke > 70) {
+    stroke = 0;
+    fx({ x, y }, Math.random() < 0.5 ? '💕' : '❤️');
+    Pet.add(pet, 'love', 2);
+    if (tempFace !== 'happy') showFace('happy', 1500);
+    else { clearTimeout(tempFaceTimer); tempFaceTimer = setTimeout(() => { tempFace = null; render(); }, 1500); }
+  }
+  const now = Date.now();
+  if (now - lastPurr > 1300) { sound.purr(1.3); lastPurr = now; }
+  if (strokeTotal > 700) {
+    strokeTotal = -100000; // jednou za pohlazení
+    toast(`${w().name} přede. Má tě ${w().g('ráda', 'rád')}! 💕`);
+    emit('petted');
+    save();
+  }
+}
+
+// ---------- Péče: pohrát si ----------
+function play() {
+  endMode();
+  mode = 'playing';
+  const yarn = makeItem('🧶', 'yarn', scene.yarnPoint());
+  scene.showStaticYarn(false);
+  let taps = 0;
+  toast('Klepej na klubíčko! 🧶');
+
+  yarn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    taps++;
+    sound.boing();
+    Pet.add(pet, 'fun', 7);
+    Pet.add(pet, 'energy', -2);
+    scene.hop();
+    showFace('happy', 1200);
+
+    const r = stage.getBoundingClientRect();
+    const nx = r.width * (0.15 + Math.random() * 0.7);
+    const ny = r.height * (0.5 + Math.random() * 0.35);
+    yarn.classList.remove('bounce', 'appear');
+    void yarn.offsetWidth;
+    yarn.classList.add('bounce', 'back');
+    yarn.style.left = nx + 'px';
+    yarn.style.top = ny + 'px';
+    fx({ x: e.clientX, y: e.clientY }, '✨');
+
+    if (taps >= 5) {
+      Pet.add(pet, 'fun', 10);
+      toast('To byla zábava! 🧶');
+      setTimeout(() => {
+        if (mode === 'playing') endMode();
+        render();
+      }, 700);
+      emit('played');
+      save();
+    }
+    render();
+  });
+}
+
+// ---------- Péče: umýt ----------
+function wash() {
+  endMode();
+  mode = 'washing';
+  const c = scene.catCenter();
+  const r = stage.getBoundingClientRect();
+  const sponge = makeItem('🧽', 'sponge', { x: Math.min(c.x + 170, r.right - 60), y: c.y + 40 });
+  toast(`Drž houbičku a drhni ${w().acc}. 🫧`);
+  let progress = 0;
+  let last = null;
+  let lastBubble = 0;
+
+  draggable(sponge, {
+    onMove(x, y) {
+      if (last && inRect(x, y, scene.catRect(), 10)) {
+        const d = Math.hypot(x - last.x, y - last.y);
+        progress += d;
+        Pet.add(pet, 'clean', d * 0.07);
+        const now = Date.now();
+        if (now - lastBubble > 110) {
+          lastBubble = now;
+          fx({ x: x + (Math.random() * 60 - 30), y: y + (Math.random() * 40 - 20) }, '🫧', 'bubble', { '--dx': Math.random() * 60 - 30 + 'px' });
+          sound.bubble();
+        }
+        if (progress > 1300) {
+          pet.stats.clean = 100;
+          sponge.remove();
+          mode = 'idle';
+          scene.shake();
+          sound.meow(1.15);
+          showFace('happy', 2000);
+          fx(scene.headPoint(), '✨');
+          toast(`${w().name} je ${w().g('čisťoučká', 'čisťoučký')}! ✨`);
+          emit('washed');
+          save();
+        }
+        render();
+      }
+      last = { x, y };
+    },
+    onDrop() { last = null; },
+  });
+}
+
+// ---------- Péče: uspat / probudit ----------
+let holdTimer = 0;
+let ringEl = null;
+
+function startSleep() {
+  endMode();
+  mode = 'falling-asleep';
+  scene.moveCat('bed');
+  toast(`Podrž prst na ${w().loc}, dokud neusne. 🌙`, 4000);
+  setTimeout(() => { if (mode === 'falling-asleep') { clearHint(); finger(scene.catCenter(), 'hold'); } }, 1500);
+}
+
+function startHold(x, y) {
+  cancelHold();
+  const p = local({ x, y });
+  ringEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  ringEl.setAttribute('viewBox', '0 0 120 120');
+  ringEl.classList.add('ring');
+  ringEl.innerHTML = '<circle cx="60" cy="60" r="50" stroke-dasharray="314" stroke-dashoffset="314"/>';
+  ringEl.style.left = p.x + 'px';
+  ringEl.style.top = p.y + 'px';
+  layer.appendChild(ringEl);
+  ringEl.querySelector('circle').animate([{ strokeDashoffset: 314 }, { strokeDashoffset: 0 }], { duration: 1600, fill: 'forwards' });
+  sound.purr(1.6);
+  holdTimer = setTimeout(() => { cancelHold(); fallAsleep(); }, 1600);
+}
+
+function cancelHold(tooShort = false) {
+  if (holdTimer) {
+    clearTimeout(holdTimer);
+    holdTimer = 0;
+    if (tooShort) toast('Drž prst déle, až se kroužek dokreslí. 🙂');
+  }
+  if (ringEl) { ringEl.remove(); ringEl = null; }
+}
+
+function fallAsleep() {
+  mode = 'idle';
+  clearHint();
+  pet.asleep = true;
+  sound.lullaby();
+  toast(`Dobrou noc, ${w().name}! 💤`);
+  emit('slept');
+  save();
+  render();
+}
+
+function wakeUp(auto = false) {
+  pet.asleep = false;
+  scene.moveCat('center');
+  setTimeout(() => sound.meow(), 600);
+  toast(auto ? `${w().name} se ${w().g('vyspala', 'vyspal')}. Dobré ráno! ☀️` : 'Dobré ráno! ☀️');
+  save();
+  render();
+}
+
+// ---------- Dotyky na kočičku ----------
+let catPointer = null;
+let lastTap = 0;
+
+scene.catHit.addEventListener('pointerdown', (e) => {
+  if (!pet || mode === 'washing' || mode === 'feeding') return;
+  e.preventDefault();
+  if (mode === 'falling-asleep') {
+    startHold(e.clientX, e.clientY);
+    catPointer = { id: e.pointerId, hold: true };
+    return;
+  }
+  catPointer = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: Date.now(), moved: false };
+  stroke = 0;
+  strokeTotal = 0;
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!catPointer || e.pointerId !== catPointer.id || catPointer.hold) return;
+  const d = Math.hypot(e.clientX - catPointer.lx, e.clientY - catPointer.ly);
+  if (Math.hypot(e.clientX - catPointer.x, e.clientY - catPointer.y) > 14) catPointer.moved = true;
+  if (catPointer.moved && !pet.asleep) petStroke(e.clientX, e.clientY, d);
+  catPointer.lx = e.clientX;
+  catPointer.ly = e.clientY;
+});
+
+function catPointerEnd(e) {
+  if (!catPointer || e.pointerId !== catPointer.id) return;
+  const cp = catPointer;
+  catPointer = null;
+  if (cp.hold) { cancelHold(true); return; }
+  if (cp.moved || Date.now() - cp.t > 500) return;
+
+  // Krátké klepnutí
+  if (pet.asleep) {
+    toast(`Pst! ${w().name} spí. 😴`);
+    return;
+  }
+  const now = Date.now();
+  if (now - lastTap < 380) {
+    lastTap = 0;
+    scene.jump();
+    sound.meow(1.3);
+    showFace('happy', 1200);
+    fx(scene.headPoint(), '🐾');
+    emit('cat-double');
+  } else {
+    lastTap = now;
+    const sad = Pet.mood(pet) === 'sad';
+    sad ? sound.sadMeow() : sound.meow();
+    showFace('meow', 600);
+    fx(scene.headPoint(), sad ? '💧' : '🎵');
+    emit('cat-tap');
+  }
+}
+window.addEventListener('pointerup', catPointerEnd);
+window.addEventListener('pointercancel', catPointerEnd);
+
+// ---------- Tlačítka ----------
+for (const b of actionButtons) {
+  b.addEventListener('click', () => {
+    if (!pet) return;
+    sound.click();
+    clearHint();
+    resetIdle();
+    const a = b.dataset.action;
+    if (pet.asleep && a !== 'sleep') {
+      toast(`Pst! ${w().name} spí. Nejdřív ${w().acc} probuď. ☀️`);
+      btn('sleep').classList.add('glow');
+      return;
+    }
+    if (a === 'feed') feed();
+    if (a === 'pet') {
+      endMode();
+      toast(`Přejížděj prstem po ${w().loc} sem a tam. 🤚`);
+      fingerSwipe(scene.catCenter());
+      setTimeout(clearHint, 3000);
+    }
+    if (a === 'play') play();
+    if (a === 'wash') wash();
+    if (a === 'sleep') {
+      if (pet.asleep) wakeUp();
+      else if (mode === 'falling-asleep') { endMode(); toast('Tak ještě nespinkáme. 🙂'); }
+      else startSleep();
+    }
+    render();
+  });
+}
+
+$('soundBtn').addEventListener('click', () => {
+  data.settings.sound = !data.settings.sound;
+  sound.setEnabled(data.settings.sound);
+  save();
+  render();
+  sound.click();
+});
+
+// ---------- Seznam úkolů ----------
+$('starsBtn').addEventListener('click', () => {
+  const list = $('tasksList');
+  const cur = currentTask(data.tasks.done);
+  list.innerHTML = '';
+  for (const t of TASKS) {
+    const done = data.tasks.done.includes(t.id);
+    const li = document.createElement('li');
+    li.className = done ? 'done' : t === cur ? 'current' : 'todo';
+    li.innerHTML = `<span class="mark">${done ? '⭐' : t === cur ? '👉' : '○'}</span><span>${t.text(w())}</span>`;
+    list.appendChild(li);
+  }
+  $('tasksPanel').hidden = false;
+});
+$('tasksClose').addEventListener('click', () => { $('tasksPanel').hidden = true; resetIdle(); });
+$('resetBtn').addEventListener('click', () => {
+  if (confirm('Opravdu začít úplně znovu? Zvířátko i hvězdičky zmizí.')) {
+    storage.reset();
+    location.reload();
+  }
+});
+
+// ---------- První spuštění: pojmenování ----------
+function setup() {
+  const s = { gender: null, color: 'orange' };
+  const overlay = $('setup');
+  const nameInput = $('nameInput');
+  const done = $('setupDone');
+  overlay.hidden = false;
+  scene.setColor(s.color);
+  scene.setFace('happy');
+
+  const colorBox = $('colorChoice');
+  for (const [key, c] of Object.entries(FUR_COLORS)) {
+    const b = document.createElement('button');
+    b.className = 'swatch' + (key === s.color ? ' selected' : '');
+    b.style.background = c.fur;
+    b.setAttribute('aria-label', c.name);
+    b.addEventListener('click', () => {
+      s.color = key;
+      colorBox.querySelectorAll('.swatch').forEach((x) => x.classList.toggle('selected', x === b));
+      scene.setColor(key);
+      sound.click();
+    });
+    colorBox.appendChild(b);
+  }
+
+  document.querySelectorAll('#genderChoice button').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.gender = b.dataset.gender;
+      document.querySelectorAll('#genderChoice button').forEach((x) => x.classList.toggle('selected', x === b));
+      sound.meow();
+      check();
+    });
+  });
+
+  const check = () => { done.disabled = !(s.gender && nameInput.value.trim()); };
+  nameInput.addEventListener('input', check);
+  nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') nameInput.blur(); });
+
+  done.addEventListener('click', () => {
+    const name = nameInput.value.trim();
+    if (!name || !s.gender) return;
+    const name1 = name.charAt(0).toUpperCase() + name.slice(1);
+    pet = storage.createPet({ species: 'cat', name: name1, gender: s.gender, color: s.color });
+    data.pets.push(pet);
+    data.activePetId = pet.id;
+    save();
+    overlay.hidden = true;
+    nameInput.blur();
+    window.scrollTo(0, 0);
+    start(true);
+  });
+}
+
+// ---------- Hlavní smyčka ----------
+let lastSave = 0;
+let lastNag = Date.now();
+
+function loop() {
+  if (!pet) return;
+  const now = Date.now();
+  const live = now - pet.lastUpdate < 10000;
+  Pet.tick(pet, now, live);
+
+  if (pet.asleep && pet.stats.energy >= 100) wakeUp(true);
+
+  // Občas kočička připomene, co potřebuje.
+  if (!pet.asleep && mode === 'idle' && now - lastNag > 25000) {
+    lastNag = now;
+    const need = Pet.biggestNeed(pet);
+    if (need) {
+      sound.sadMeow();
+      toast(needText(need));
+    } else if (Math.random() < 0.4) {
+      scene.hop();
+      sound.meow(1.1);
+    }
+  }
+
+  if (now - lastSave > 5000) { lastSave = now; save(); }
+  render();
+}
+
+function start(firstTime = false) {
+  scene.setColor(pet.color);
+  scene.showDecorations(data.tasks.done.length);
+  scene.moveCat(pet.asleep ? 'bed' : 'center');
+
+  const away = Date.now() - pet.lastUpdate;
+  Pet.tick(pet, Date.now(), false);
+  render();
+  renderTaskCard();
+  resetIdle();
+
+  if (firstTime) {
+    toast(`Ahoj, já jsem ${pet.name}! 🐾`, 4000);
+  } else if (away > 60 * 60 * 1000 && !pet.asleep) {
+    const need = Pet.biggestNeed(pet);
+    toast(need ? `${pet.name} ti ${w().g('chyběla', 'chyběl')}! ${needText(need)}` : `${pet.name} ti ${w().g('chyběla', 'chyběl')}! 💕`, 4500);
+  }
+  setInterval(loop, 1000);
+}
+
+// Uložit, když se aplikace zavře nebo schová.
+document.addEventListener('visibilitychange', () => {
+  if (!pet) return;
+  if (document.hidden) save();
+  else loop();
+});
+window.addEventListener('pagehide', save);
+
+// Zvuk smí hrát až po prvním dotyku; zároveň skryje nápovědu.
+window.addEventListener('pointerdown', () => { sound.unlock(); clearHint(); resetIdle(); }, { capture: true });
+
+// Zákaz přibližování a menu při dlouhém podržení (iPad).
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// Offline režim a instalace na plochu.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+if (pet) start();
+else setup();

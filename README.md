@@ -1,1 +1,82 @@
-# tamagochi
+# Moje kočička 🐱
+
+Hra pro iPad ve stylu Tamagoči. Dítě se stará o kočičku (nebo kocourka): krmí, hladí, hraje si, uspává a myje.
+Přitom plní malé úkoly, které učí ovládat iPad (klepnutí, dvojité klepnutí, přetažení, podržení, otočení iPadu, přidání na plochu).
+Za každý úkol je hvězdička a nová ozdoba do domečku.
+
+- Zvířátko nikdy neumře. Když se o něj nikdo nestará, je jen smutné a v bublince ukazuje, co potřebuje.
+- Hra běží celá v iPadu, nepotřebuje server ani účet. Stav se ukládá v Safari (localStorage).
+- Funguje i bez internetu, jakmile se jednou načte.
+
+**Hra běží tady:** https://punkfloid.github.io/tamagochi/
+
+---
+
+## Jak hru dostat na iPad
+
+1. Na iPadu otevři v **Safari** adresu https://punkfloid.github.io/tamagochi/
+2. Nahoře vpravo klepni na **Sdílet** (čtvereček se šipkou nahoru).
+3. Vyber **Přidat na plochu** a potvrď **Přidat**.
+4. Na ploše je teď ikonka **Kočička**. Spouštěj hru vždy přes ni: poběží přes celou obrazovku jako opravdová aplikace.
+
+> Pozor: hra uložená na ploše a hra otevřená v Safari mají každá své vlastní uložení.
+> Dcera by proto měla hrát vždy z ikonky na ploše.
+
+Zvuk: když hra mlčí, zkontroluj, že iPad nemá ztlumený zvuk a že v horní liště hry je 🔊 (ne 🔇).
+
+---
+
+## Jak hru nasadit na GitHub Pages (už je nastavené)
+
+GitHub Pages je zdarma hosting přímo z tohoto repozitáře. Nastavení je jednorázové:
+
+1. Na GitHubu otevři repozitář **tamagochi** → **Settings** → vlevo **Pages**.
+2. V části **Build and deployment** vyber **Source: Deploy from a branch**.
+3. Jako **Branch** vyber `main` a složku `/ (root)`, klikni **Save**.
+4. Za 1–2 minuty bude hra na adrese `https://punkfloid.github.io/tamagochi/`.
+
+Repozitář musí být **veřejný** (Public), jinak Pages zdarma nefungují.
+
+---
+
+## Jak něco upravit (ve VS Code)
+
+1. Ve VS Code: **Command Palette** (Cmd+Shift+P) → **Git: Clone** → vlož `https://github.com/PunkFloid/tamagochi`.
+2. Uprav soubor, ulož, vlevo v **Source Control** napiš popis změny, klikni **Commit** a pak **Sync Changes**.
+3. Za minutu–dvě je změna na webu. Na iPadu hru zavři a znovu otevři (případně dvakrát), aby se načetla nová verze.
+
+Vyzkoušet na počítači: otevři složku ve VS Code, v Terminálu spusť `python3 -m http.server 8000`
+a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.html` nestačí.)
+
+### Co je kde
+
+| Soubor | Co v něm je |
+|---|---|
+| `index.html` | Kostra stránky: horní lišta, domeček, tlačítka, okno s pojmenováním |
+| `style.css` | Barvy, rozložení na výšku i na šířku, animace |
+| `js/main.js` | Hlavní logika: co dělají tlačítka a dotyky, hlášky, nápověda |
+| `js/pet.js` | Pravidla péče: jak rychle ubývá jídlo, spánek… a kdy je kočička smutná |
+| `js/tasks.js` | Seznam úkolů (texty jdou snadno měnit) |
+| `js/scene.js` | Obrázek domečku a kočičky, barvy srsti, ozdoby za hvězdičky |
+| `js/sound.js` | Zvuky (vyrábí se v prohlížeči, žádné soubory) |
+| `js/storage.js` | Ukládání hry |
+| `js/social.js` | Příprava na 2. etapu (návštěvy), zatím nic nedělá |
+| `sw.js` | Aby hra fungovala bez internetu |
+
+Snadné úpravy:
+- **Rychlost, jak kočičce ubývají potřeby:** `js/pet.js`, řádek `DECAY_PER_HOUR`.
+- **Texty úkolů:** `js/tasks.js`.
+- **Barvy srsti:** `js/scene.js`, `FUR_COLORS`.
+
+Když přidáš nový soubor, připiš ho do seznamu `FILES` v `sw.js` a zvyš číslo v `CACHE` (např. `kocicka-v2`).
+
+### Začít hru znovu
+
+V horní liště klepni na ⭐ a dole na **Začít úplně znovu**.
+
+---
+
+## 2. etapa (zatím není hotová)
+
+Návštěvy mezi zvířátky přes internet a hra na iPhonu. Hra je na to připravená:
+každé zvířátko má své `id`, zařízení své `deviceId`, zvířátek může být víc a v `js/social.js` je místo pro napojení na server.

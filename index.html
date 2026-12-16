@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Moje kočička</title>
+
+  <!-- Aby šla hra přidat na plochu iPadu jako aplikace -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Kočička">
+  <meta name="theme-color" content="#fde9ef">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Horní lišta: jméno, ukazatele, hvězdičky, zvuk -->
+    <header id="topbar">
+      <div id="petName">🐱</div>
+      <div id="stats"></div>
+      <button id="starsBtn" class="pill" aria-label="Úkoly">⭐ <span id="starsCount">0</span></button>
+      <button id="soundBtn" class="pill" aria-label="Zvuk">🔊</button>
+    </header>
+
+    <!-- Domeček -->
+    <main id="stage">
+      <div id="sceneHolder"></div>
+      <div id="layer"></div>
+      <div id="taskCard" hidden></div>
+      <div id="toast" hidden></div>
+    </main>
+
+    <!-- Velká tlačítka péče -->
+    <nav id="actions">
+      <button class="act" data-action="feed"><span class="ico">🐟</span><span class="lbl">Nakrmit</span></button>
+      <button class="act" data-action="pet"><span class="ico">🤚</span><span class="lbl">Pohladit</span></button>
+      <button class="act" data-action="play"><span class="ico">🧶</span><span class="lbl">Pohrát si</span></button>
+      <button class="act" data-action="sleep"><span class="ico">🌙</span><span class="lbl">Uspat</span></button>
+      <button class="act" data-action="wash"><span class="ico">🧽</span><span class="lbl">Umýt</span></button>
+    </nav>
+  </div>
+
+  <!-- První spuštění: pojmenování kočičky -->
+  <div id="setup" class="overlay" hidden>
+    <div class="card">
+      <h1>Ahoj! 👋</h1>
+      <p>Bude to kočička, nebo kocourek?</p>
+      <div class="choice" id="genderChoice">
+        <button data-gender="f" class="big-choice">🎀<br>kočička</button>
+        <button data-gender="m" class="big-choice">🎩<br>kocourek</button>
+      </div>
+      <p>Jakou bude mít barvu?</p>
+      <div class="choice" id="colorChoice"></div>
+      <p>Jak se bude jmenovat?</p>
+      <input id="nameInput" type="text" maxlength="12" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Napiš jméno">
+      <button id="setupDone" class="primary" disabled>Hotovo ✔︎</button>
+    </div>
+  </div>
+
+  <!-- Seznam úkolů -->
+  <div id="tasksPanel" class="overlay" hidden>
+    <div class="card">
+      <h2>⭐ Úkoly</h2>
+      <ol id="tasksList"></ol>
+      <button id="tasksClose" class="primary">Zavřít</button>
+      <button id="resetBtn" class="link">Začít úplně znovu</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
