@@ -26,7 +26,7 @@ Zvuk: když hra mlčí, zkontroluj, že iPad nemá ztlumený zvuk a že v horní
 
 ---
 
-## Jak hru nasadit na GitHub Pages (už je nastavené)
+## Jak hru zveřejnit na GitHub Pages (jednou, na začátku)
 
 GitHub Pages je zdarma hosting přímo z tohoto repozitáře. Nastavení je jednorázové:
 
