@@ -21,7 +21,7 @@ Učení je součástí péče a každý výsledek ve hře něco změní.
 - V pokladničce je nejvýš 100 Kč, takže se počítá pořád do sta. Když peníze na nákup nestačí, spočítá se, kolik chybí, a jde se na brigádu.
 - Rozdělaný nákup i brigáda se pamatují. Odchodem se nic neztratí a hvězdičky se nedají získat dvakrát.
 - Splněný úkol, příklad napoprvé nebo hra bez chyby je jeden dílek. Dva dílky jsou hvězdička.
-  Za příklady, hry a výlety je nejvýš 6 dílků denně, za úkoly jsou navíc.
+  S limity je za příklady, hry a výlety nejvýš 6 dílků denně, za úkoly jsou navíc.
 - V okně **Úkoly** jsou tři záložky: úkoly (hlavní, čekací a tři dnešní, které se každý den mění),
   **Pokojíček** (věci, tapety, koberce a další za hvězdičky) a **Deník** (dny spolu, nálezy z výletů, odznaky).
 
@@ -128,11 +128,14 @@ Všechna čísla jsou nahoře v `js/limit.js`.
 
 ## Kompletní zvířátko
 
-Všechno splnit, posbírat a koupit jde nejdřív po týdnu pravidelného hraní:
+**S limity** jde všechno splnit, posbírat a koupit nejdřív po týdnu pravidelného hraní:
 
 - Za den jdou splnit nejvýš 3 nové hlavní úkoly. Čekací úkoly jdou jeden po druhém a trvají přes týden.
 - Splněné úkoly se po dvou dnech vrací na zopakování, nejvýš dva denně, a dílek je za ně znovu.
 - Hvězdičky na všechno oblečení se dají nasbírat nejdřív sedmý den. Věci do pokojíčku potřeba nejsou.
+
+**Bez limitů** žádné denní stropy nejsou, splněné úkoly se vrací už po dvou hodinách
+a ke kompletnímu zvířátku nejsou potřeba čekací úkoly ani počet dní.
 
 Když jsou hotové všechny úkoly, nasbírané hvězdičky a koupené všechno oblečení, hra oznámí, že je zvířátko kompletní.
 Dítě pak pokračuje s ním, nebo si založí nové. Kompletní zvířátko zůstane v deníku a jeho hra se uloží do alba.

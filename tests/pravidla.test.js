@@ -307,7 +307,8 @@ function diligent(startHour) {
   return { day: Infinity, log };
 }
 
-test('všechno splnit jde nejdřív po týdnu, ale pilné dítě to zvládne', () => {
+test('s limity: všechno splnit jde nejdřív po týdnu, ale pilné dítě to zvládne', () => {
+  limit.setOn(true);
   for (const hour of [8, 14, 18]) {
     const { day, log } = diligent(hour);
     assert.ok(log['Hvězdičky'] >= 7 && log['Oblečení'] >= 7 && log['Úkoly'] >= 7, JSON.stringify(log));
@@ -315,8 +316,9 @@ test('všechno splnit jde nejdřív po týdnu, ale pilné dítě to zvládne', (
   }
 });
 
-test('úkoly se vrací, ale ne hned', () => {
+test('s limity: úkoly se vrací, ale ne hned', () => {
   box.clear();
+  limit.setOn(true);
   const data = storage.load();
   const d = (n) => new Date(2026, 11, n, 12);
   for (let k = 0; k < 3; k++) { const t = pace.newTask(data, d(1)); data.tasks.done.push(t.id); pace.taskDone(data, t.id, false, d(1)); }
@@ -331,10 +333,13 @@ test('úkoly se vrací, ale ne hned', () => {
   assert.notEqual(second.id, first.id);
   pace.taskDone(data, second.id, true, d(3));
   assert.equal(pace.repeatTask(data, d(3)), null, 'za den nejvýš dva');
+  limit.setOn(false);
 });
 
 test('nové zvířátko: staré zůstane v albu, zbytek začne znovu', () => {
+  limit.setOn(true);
   const { data, pet } = diligent(10);
+  limit.setOn(false);
   data.pets.push(pet);
   data.settings.sound = false;
   storage.startNew(data, pet);
@@ -346,4 +351,26 @@ test('nové zvířátko: staré zůstane v albu, zbytek začne znovu', () => {
   assert.equal(d.album[0].pet.name, 'Mici');
   assert.equal(d.album[0].game.points, data.points);
   assert.equal(d.wardrobe, undefined);
+});
+
+test('bez limitů: žádné denní stropy, úkoly se vrací po dvou hodinách', () => {
+  box.clear();
+  limit.setOn(false);
+  const data = storage.load();
+  const at = (h, m = 0) => new Date(2026, 11, 1, h, m);
+  let t;
+  while ((t = pace.newTask(data, at(10)))) { data.tasks.done.push(t.id); pace.taskDone(data, t.id, false, at(10)); }
+  assert.equal(data.tasks.done.length, TASKS.length, 'všechny nové úkoly jdou za jeden den');
+  many(50, () => assert.ok(pace.practice(data, at(10))));
+  assert.equal(pace.repeatTask(data, at(11, 50)), null);
+  let n = 0;
+  while ((t = pace.repeatTask(data, at(12)))) { pace.taskDone(data, t.id, true, at(12)); n++; }
+  assert.ok(n > 10);
+  const pet = storage.createPet({ species: 'cat', name: 'Mici', gender: 'f', color: 'orange' });
+  data.points = 200;
+  data.wardrobe = { base: 0, owned: forSale('f') };
+  assert.ok(pace.completion(data, pet).ready, 'kompletní i první den');
+  limit.setOn(true);
+  assert.equal(pace.completion(data, pet).ready, false);
+  limit.setOn(false);
 });

@@ -137,7 +137,8 @@ function tasksTab() {
   if (wait) list.append(row('current', icon('clock'), `${wait.task.text(x)}${progressText(wait.task)}<small>${wait.ready ? 'Už ho můžeš splnit!' : `Půjde splnit ${whenText(wait.at)}.`}</small>`));
   if (!main && TASKS.some((t) => !data.tasks.done.includes(t.id))) list.append(row('todo', icon('sun'), 'Další nové úkoly přijdou zítra.'));
   if (old) list.append(row('current', icon(old.icon), `${old.text(x)}${progressText(old, data.repeat)}<small>Úkol na zopakování</small>`));
-  const out = [starsLine(), list, el('p', 'small', `Dílky za příklady, hry a výlety: dnes ${today(data).practice} z ${PRACTICE_PER_DAY}.`)];
+  const out = [starsLine(), list];
+  if (limit.isOn()) out.push(el('p', 'small', `Dílky za příklady, hry a výlety: dnes ${Math.min(PRACTICE_PER_DAY, today(data).practice)} z ${PRACTICE_PER_DAY}.`));
   if (day) {
     const today = el('ol', 'tasks');
     for (const t of day.tasks) {

@@ -279,6 +279,7 @@ async function play(name, width, height, part) {
       s.pets[0].wear = { neck: 'scarf' };
       s.pets[0].bornAt -= 9 * 86400000;
     };
+    if (width > height) await page.evaluate(() => { localStorage['tamagochi.limit'] = '{"on":true}'; }); // naležato s limity, nastojato bez nich
     await setSave(page, almost);
     await run(15000);
     assert.equal(await page.isVisible('#donePanel'), false, 'chybí korunka');
