@@ -12,7 +12,7 @@ import { screen, later, petPicture, finish, remember } from './overlay.js';
 import { addEarned, tally } from './rewards.js';
 import { emit } from './progress.js';
 import { mazeQuestions, catchRound, kindOf, kindPlural, LISTS, pairs, shuffle } from './quiz.js';
-import { makeMaze, open, wayTo } from './maze.js';
+import { makeMaze, open, follow, solution } from './maze.js';
 
 // Konec hry: zvířátko má radost, ale také se unaví, ušpiní a vyhládne mu.
 function won({ clean, event, title, text, again }) {
@@ -78,13 +78,14 @@ export function question(box, q, { onWrong, onRight }) {
 
 // ---------- Bludiště ----------
 export function maze() {
-  const COLS = 8, ROWS = 6;
+  const COLS = 9, ROWS = 7;
   const m = makeMaze(COLS, ROWS, 3);
   const questions = mazeQuestions(data.quiz.seen);
   remember(questions.map((q) => q.id));
-  const body = screen('Bludiště', { cls: 'two maze', leave: () => observer.disconnect() });
+  const body = screen('Bludiště', { cls: 'two maze', leave: () => { running = false; observer.disconnect(); } });
   const left = el('div', 'half board'), side = el('div', 'half');
   const cv = document.createElement('canvas');
+  cv.dataset.way = solution(m).join(' '); // pro zkoušky
   left.append(cv);
   body.append(left, side);
   const c = cv.getContext('2d');
@@ -94,8 +95,11 @@ export function maze() {
   toy.onload = () => draw();
   toy.src = icon(w().toyIcon).match(/src="([^"]+)"/)[1];
   let at = 0, size = 60, mistakes = 0, asking = false, over = false, held = false;
+  // "at" je políčko, kam zvířátko míří. "pos" je místo, kde je právě vidět, a "steps" cesta k cíli.
+  let pos = { x: 0, y: 0 }, steps = [], finger = null, waiting = null, running = true, last = 0, moving = false;
+  const visited = new Set([0]);
 
-  const guide = () => side.replaceChildren(petPicture(), el('p', 'math-say', `Doveď ${w().acc} prstem ${w().species === 'dog' ? 'k míčku' : 'ke klubíčku'}.`));
+  const guide = () => side.replaceChildren(petPicture(), el('p', 'math-say', `Táhni prstem a ${w().acc} dovedeš ${w().species === 'dog' ? 'k míčku' : 'ke klubíčku'}.`));
 
   function draw() {
     const dpr = window.devicePixelRatio || 1;
@@ -130,12 +134,20 @@ export function maze() {
       if (Math.abs(g.a - g.b) === 1) { door((x + 1) * size - 9, y * size + 4, 18, size - 8); }
       else { door(x * size + 4, (y + 1) * size - 9, size - 8, 18); }
     });
+    // prošlá políčka
+    c.fillStyle = 'rgba(141, 107, 184, .45)';
+    for (const k of visited) c.fillRect((k % COLS + 0.5) * size - 5, (Math.floor(k / COLS) + 0.5) * size - 5, 10, 10);
+    const cx = (pos.x + 0.5) * size, cy = (pos.y + 0.5) * size;
+    if (held) { // kroužek pod zvířátkem ukazuje, že prst drží
+      c.fillStyle = 'rgba(255, 208, 74, .75)';
+      c.beginPath(); c.arc(cx, cy, size * 0.48, 0, Math.PI * 2); c.fill();
+    }
     const goal = COLS * ROWS - 1;
     const t = size * 0.6;
     if (toy.complete) c.drawImage(toy, (goal % COLS + 0.5) * size - t / 2, (ROWS - 0.5) * size - t / 2, t, t);
     const ph = size * 0.92, pw = ph * 84 / 104;
     c.imageSmoothingEnabled = true;
-    c.drawImage(picture, (at % COLS + 0.5) * size - pw / 2, (Math.floor(at / COLS) + 0.5) * size - ph / 2, pw, ph);
+    c.drawImage(picture, cx - pw / 2, cy - ph / 2, pw, ph);
   }
 
   const observer = new ResizeObserver(() => {
@@ -150,22 +162,59 @@ export function maze() {
   function ask(gate) {
     asking = true;
     held = false;
+    draw();
     question(side, questions[m.gates.indexOf(gate)], {
       onWrong() { mistakes++; },
       onRight() { later(1200, () => { gate.open = true; asking = false; guide(); draw(); }); },
     });
   }
 
-  // Jde rovnou chodbou k místu, kde je prst. Za roh ani přes zavřené dveře nedojde.
-  function go(e) {
-    if (asking || over) return;
+  // Vydá se za prstem. Další kus cesty si vybere, až když dochází ten předchozí.
+  function go() {
+    if (asking || over || !finger || steps.length > 1) return;
     const r = cv.getBoundingClientRect();
-    const x = Math.floor((e.clientX - r.left - 4) / size), y = Math.floor((e.clientY - r.top - 4) / size);
-    if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return;
-    const { path, gate } = wayTo(m, at, y * COLS + x);
-    if (path.length) { at = path[path.length - 1]; draw(); }
-    if (gate) return ask(gate);
-    if (at === COLS * ROWS - 1) {
+    const fx = Math.max(0, Math.min(COLS - 0.01, (finger.x - r.left - 4) / size));
+    const fy = Math.max(0, Math.min(ROWS - 0.01, (finger.y - r.top - 4) / size));
+    const { path, gate } = follow(m, at, fx, fy);
+    if (path.length) {
+      at = path[path.length - 1];
+      steps.push(...path);
+      start();
+    }
+    if (gate) waiting = gate;
+    if (!steps.length && waiting) { const g = waiting; waiting = null; ask(g); }
+  }
+
+  function start() {
+    if (moving) return;
+    moving = true;
+    last = 0;
+    requestAnimationFrame(frame);
+  }
+
+  function frame(t) {
+    if (!running) return;
+    const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
+    last = t;
+    let left = dt * 9; // políček za vteřinu
+    while (left > 0 && steps.length) {
+      const k = steps[0], x = k % COLS, y = Math.floor(k / COLS);
+      const d = Math.abs(x - pos.x) + Math.abs(y - pos.y);
+      if (d <= left) {
+        pos = { x, y };
+        left -= d;
+        visited.add(steps.shift());
+      } else {
+        pos = { x: pos.x + Math.sign(x - pos.x) * left, y: pos.y + Math.sign(y - pos.y) * left };
+        left = 0;
+      }
+    }
+    draw();
+    if (held) go();
+    if (steps.length) return requestAnimationFrame(frame);
+    moving = false;
+    if (waiting) { const g = waiting; waiting = null; ask(g); }
+    else if (at === COLS * ROWS - 1 && !over) {
       over = true;
       sound.star();
       later(700, () => won({
@@ -174,10 +223,12 @@ export function maze() {
       }));
     }
   }
+
   noLoupe(cv);
-  cv.addEventListener('pointerdown', (e) => { held = true; cv.setPointerCapture(e.pointerId); go(e); });
-  cv.addEventListener('pointermove', (e) => { if (held) go(e); });
-  for (const type of ['pointerup', 'pointercancel']) cv.addEventListener(type, () => { held = false; });
+  const point = (e) => { finger = { x: e.clientX, y: e.clientY }; };
+  cv.addEventListener('pointerdown', (e) => { held = true; cv.setPointerCapture(e.pointerId); point(e); draw(); go(); });
+  cv.addEventListener('pointermove', (e) => { if (held) { point(e); go(); } });
+  for (const type of ['pointerup', 'pointercancel']) cv.addEventListener(type, () => { held = false; draw(); });
   guide();
 }
 

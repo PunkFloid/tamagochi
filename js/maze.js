@@ -47,17 +47,29 @@ export function makeMaze(cols, rows, gates) {
 
 export const gateBetween = (m, a, b) => m.gates.find((g) => !g.open && key(g.a, g.b) === key(a, b));
 
-// Rovná chodba z políčka "from" směrem k "to". Vrátí políčka cestou a zavřené dveře, o které se zastaví.
-export function wayTo(m, from, to) {
-  const dx = (to % m.cols) - (from % m.cols), dy = Math.floor(to / m.cols) - Math.floor(from / m.cols);
-  if ((dx && dy) || (!dx && !dy)) return { path: [] };
-  const step = dx ? Math.sign(dx) : Math.sign(dy) * m.cols;
-  const path = [];
-  for (let k = from; k !== to; k += step) {
-    if (!open(m, k, k + step)) break;
-    const gate = gateBetween(m, k, k + step);
-    if (gate) return { path, gate };
-    path.push(k + step);
+// Kam dojít za prstem. "fx" a "fy" jsou místo prstu v políčkách (střed prvního políčka je 0.5, 0.5).
+// Jde chodbami i za roh, nejvýš "reach" kroků, a skončí na políčku, které je prstu nejblíž.
+// Vrátí políčka cestou a případně zavřené dveře, za které prst ukazuje.
+export function follow(m, from, fx, fy, reach = 6) {
+  const far = (k) => Math.hypot((k % m.cols) + 0.5 - fx, Math.floor(k / m.cols) + 0.5 - fy);
+  const way = new Map([[from, []]]);
+  const queue = [from];
+  let best = from;
+  while (queue.length) {
+    const k = queue.shift();
+    if (far(k) < far(best)) best = k;
+    if (way.get(k).length === reach) continue;
+    for (const n of neighbours(k, m.cols, m.rows)) {
+      if (way.has(n) || !open(m, k, n) || gateBetween(m, k, n)) continue;
+      way.set(n, [...way.get(k), n]);
+      queue.push(n);
+    }
   }
-  return { path };
+  // Drobné cuknutí prstem zvířátkem nehýbe.
+  if (far(best) > far(from) - 0.3) best = from;
+  const gate = m.gates.find((g) => {
+    const other = g.a === best ? g.b : g.b === best ? g.a : null;
+    return !g.open && other !== null && far(other) < far(best) - 0.3;
+  });
+  return { path: way.get(best), gate };
 }
