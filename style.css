@@ -118,8 +118,8 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 #sceneHolder { position: absolute; inset: 0; }
 #sceneHolder canvas { position: absolute; top: 0; left: 0; image-rendering: pixelated; }
 #catHit { position: absolute; touch-action: none; }
-#closetHit { position: absolute; background: none; border: 0; padding: 0; }
-#closetHit[hidden] { display: none; }
+#closetHit, #lampHit { position: absolute; background: none; border: 0; padding: 0; }
+#closetHit[hidden], #lampHit[hidden] { display: none; }
 #wardrobeLook .portrait { width: 126px; height: 156px; image-rendering: pixelated; margin: 0 auto; display: block; }
 #wardrobeList h3 { font-size: 20px; margin: 14px 0 8px; }
 #wardrobePanel p { font-size: 18px; margin: 4px 0; min-height: 1.2em; }

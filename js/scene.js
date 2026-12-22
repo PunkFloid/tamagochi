@@ -51,7 +51,9 @@ export function createScene(holder) {
   closetHit.id = 'closetHit';
   closetHit.setAttribute('aria-label', 'Šatník');
   closetHit.hidden = true;
-  holder.append(canvas, closetHit, catHit);
+  const lampHit = document.createElement('button');
+  lampHit.id = 'lampHit';
+  holder.append(canvas, closetHit, lampHit, catHit);
   const c = canvas.getContext('2d');
 
   let size = 4;               // kolik CSS pixelů má jeden pixel hry
@@ -61,7 +63,7 @@ export function createScene(holder) {
   let species = 'cat';
   let gender = 'f';
   let face = 'ok';
-  let flags = { sad: false, sleeping: false, night: false };
+  let flags = { sad: false, sleeping: false, dark: false };
   let bubble = null;
   let dirt = 0;
   let decoCount = 0;
@@ -308,6 +310,26 @@ export function createScene(holder) {
     bigIcon(bubble, bx + 5, by + 3);
   }
 
+  // ---------- Lampa nad zvířátkem ----------
+  // Visí ze stropu. Když svítí a venku se stmívá, je pod ní teplé světlo.
+  function drawLamp() {
+    const y = oy - 111;
+    if (!flags.dark && sun().elevation < 3) {
+      c.fillStyle = 'rgba(255, 208, 74, 0.13)';
+      c.beginPath();
+      c.moveTo(ox - 10, y + 11);
+      c.lineTo(ox + 11, y + 11);
+      c.lineTo(ox + 62, oy + 30);
+      c.lineTo(ox - 61, oy + 30);
+      c.fill();
+    }
+    rect(c, ox, 0, 1, y, P.ink);
+    ellipse(c, ox + 0.5, y + 10, 4, 4, flags.dark ? P.grey : P.yellow);
+    shape(c, [ox - 12, y, ox + 13, y + 10],
+      (px, py) => py < y + 10 && Math.abs(px - ox - 0.5) < 5 + (py - y) * 0.75, P.green);
+    rect(c, ox - 9, y + 7, 19, 1, P.white);
+  }
+
   // ---------- Snímek ----------
   function catOffset(t) {
     if (!anim) return [0, 0];
@@ -385,15 +407,26 @@ export function createScene(holder) {
       c.restore();
     }
 
-    // spánek = zhasnuto; jinak se šeří podle toho, jak je venku
-    const shade = flags.night ? 0.38 : roomShade(sun().elevation);
-    if (shade > 0) {
-      c.fillStyle = `rgba(43, 47, 92, ${shade})`;
+    // šero je jen při zhasnuté lampě, v noci větší než ve dne
+    if (flags.dark) {
+      c.fillStyle = `rgba(43, 47, 92, ${(0.28 + roomShade(sun().elevation)) * (1 - off / W)})`;
       c.fillRect(0, 0, W, H);
+    }
+    if (off < W) { // lampa odjíždí spolu s pokojem
+      c.save();
+      c.translate(-off, 0);
+      drawLamp();
+      c.restore();
     }
     if (bubble) drawBubble(x, y, t);
 
     closetHit.hidden = !closet || off > 0;
+    lampHit.hidden = off > 0;
+    lampHit.setAttribute('aria-label', flags.dark ? 'Rozsvítit' : 'Zhasnout');
+    Object.assign(lampHit.style, {
+      left: (ox - 22) * size + 'px', top: (oy - 116) * size + 'px',
+      width: 44 * size + 'px', height: 28 * size + 'px',
+    });
     Object.assign(closetHit.style, {
       left: (ox + CLOSET.x) * size + 'px', top: (oy + CLOSET.y - 4) * size + 'px',
       width: CLOSET.w * size + 'px', height: (CLOSET.h + 4) * size + 'px',
@@ -428,6 +461,7 @@ export function createScene(holder) {
   const api = {
     catHit,
     closetHit,
+    lampHit,
     showCloset(on, isNew = false) {
       closet = on;
       closetHit.hidden = !on;
@@ -466,6 +500,7 @@ export function createScene(holder) {
     headPoint: () => catPoint(-66),
     bowlPoint: () => screen(ox + BOWL.x, oy + BOWL.y),
     yarnPoint: () => screen(ox + YARN.x, oy + YARN.y),
+    lampPoint: () => screen(ox, oy - 102),
   };
 
   if (window.ResizeObserver) new ResizeObserver(fit).observe(holder);

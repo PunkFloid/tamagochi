@@ -153,7 +153,8 @@ function render() {
   let face = pet.asleep ? 'sleep' : m;
   if (tempFace) face = tempFace;
   scene.setFace(face);
-  scene.setFlags({ sad: m === 'sad' && !pet.asleep, sleeping: pet.asleep, night: pet.asleep });
+  if (pet.asleep) data.lightOff = true; // spí se jen potmě
+  scene.setFlags({ sad: m === 'sad' && !pet.asleep, sleeping: pet.asleep, dark: !!data.lightOff });
   const picture = { food: w().foodIcon, fun: w().toyIcon }[need] || Pet.NEED_PICTURE[need];
   scene.setBubble(!pet.asleep && mode === 'idle' && need ? picture : null);
   scene.setDirt((50 - pet.stats.clean) / 35);
@@ -510,6 +511,7 @@ function showHint() {
     }
     case 'sleep':
       if (mode === 'falling-asleep') finger(scene.catCenter(), 'hold');
+      else if (!pet.asleep && !data.lightOff) finger(scene.lampPoint(), 'tap');
       else if (!pet.asleep) glow('sleep');
       break;
   }
@@ -744,6 +746,11 @@ let ringEl = null;
 
 function startSleep() {
   endMode();
+  if (!data.lightOff) {
+    toast('Nejdřív zhasni. Klepni na lampu.', 4000);
+    finger(scene.lampPoint(), 'tap');
+    return;
+  }
   mode = 'falling-asleep';
   scene.moveCat('bed');
   toast(`Podrž prst na ${w().loc}, dokud neusne.`, 4000);
@@ -787,6 +794,7 @@ function fallAsleep() {
 
 function wakeUp(auto = false) {
   pet.asleep = false;
+  data.lightOff = false;
   scene.moveCat('center');
   setTimeout(() => sound.meow(), 600);
   if (!auto) emit('woke');
@@ -794,6 +802,25 @@ function wakeUp(auto = false) {
   save();
   render();
 }
+
+// ---------- Lampa ----------
+scene.lampHit.addEventListener('click', () => {
+  if (!pet) return;
+  sound.click();
+  clearHint();
+  resetIdle();
+  if (pet.asleep) { wakeUp(); return; } // rozsvícení zvířátko probudí
+  data.lightOff = !data.lightOff;
+  if (data.lightOff) {
+    toast('Zhasnuto. Teď můžeš klepnout na Spát.');
+    glow('sleep');
+  } else if (mode === 'falling-asleep') {
+    endMode();
+    toast('Při rozsvícené lampě se neusne.');
+  } else toast('Rozsvíceno.');
+  save();
+  render();
+});
 
 // ---------- Počítací minihry ----------
 // Obrázek zvířátka v minihře; umí se na chvíli zatvářit jinak.

@@ -51,7 +51,7 @@ const ALL_TASKS = [
   {
     id: 'sleep',
     icon: 'moon',
-    text: (p) => `Klepni na Spát. Pak podrž prst na ${p.loc}, dokud neusne.`,
+    text: (p) => `Zhasni lampu a klepni na Spát. Pak podrž prst na ${p.loc}, dokud neusne.`,
     event: 'slept',
     hint: 'sleep',
   },
