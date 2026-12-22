@@ -76,6 +76,7 @@ export function createMath({ state, pet, portrait, sound, stars, onSolved, onPai
   function control(kind, next) {
     let wrong = false;
     return {
+    close,
       miss() { wrong = true; sound.boing(); },
       done() {
         const a = adapt(state[kind], state[kind + 'Streak'] || 0, !wrong);

@@ -74,6 +74,7 @@
       <ol id="tasksList"></ol>
       <button id="tasksClose" class="primary">Zavřít</button>
       <button id="resetBtn" class="hold-btn"><span class="hold-fill"></span><span class="hold-text">Začít úplně znovu<small>podrž 3 vteřiny</small></span></button>
+      <button id="parentBtn" class="hold-btn"><span class="hold-fill"></span><span class="hold-text">Pro rodiče<small>podrž 3 vteřiny</small></span></button>
     </div>
   </div>
 
@@ -96,6 +97,40 @@
       <div class="choice">
         <button id="resetNo" class="big-choice selected">Ne, nechat</button>
         <button id="resetYes" class="big-choice">Ano, smazat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Denní limit vyčerpaný -->
+  <div id="limitLock" hidden>
+    <div class="card">
+      <h2 id="limitTitle"></h2>
+      <p>Pro dnešek stačilo. Zítra si zase zahrajete.</p>
+      <button id="limitParentBtn" class="hold-btn"><span class="hold-fill"></span><span class="hold-text">Pro rodiče<small>podrž 3 vteřiny</small></span></button>
+    </div>
+  </div>
+
+  <!-- Rodičovské nastavení -->
+  <div id="parentPanel" class="overlay" hidden>
+    <div class="card">
+      <h2>Pro rodiče</h2>
+      <form id="parentGate">
+        <p id="parentQuestion"></p>
+        <input id="parentAnswer" type="text" inputmode="numeric" maxlength="3" autocomplete="off">
+        <div class="choice">
+          <button type="button" id="parentCancel" class="primary">Zpět</button>
+          <button type="submit" class="primary">Dál</button>
+        </div>
+      </form>
+      <div id="parentSettings" hidden>
+        <button id="parentSwitch" class="big-choice"></button>
+        <div id="parentLimits">
+          <p>Kolik minut denně se smí hrát?</p>
+          <div class="choice" id="parentChoices"></div>
+          <p id="parentUsed"></p>
+          <button id="parentExtra" class="big-choice">Dnes přidat 15 minut</button>
+        </div>
+        <button id="parentClose" class="primary">Hotovo</button>
       </div>
     </div>
   </div>
