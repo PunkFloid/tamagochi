@@ -6,13 +6,14 @@ import * as sound from './sound.js';
 import { createScene, decorationText } from './scene.js';
 import { FUR, portrait } from './animals.js';
 import { words } from './kinds.js';
+import { createMath } from './math.js';
 import { TASKS, currentTask, WAIT_TASKS, currentWait, readyAt, whenText } from './tasks.js';
 import { icon } from './px.js';
 
 // ---------- Stav ----------
 const data = storage.load();
 let pet = data.pets.find((p) => p.id === data.activePetId) || null;
-let mode = 'idle'; // idle | feeding | playing | washing | falling-asleep
+let mode = 'idle'; // idle | feeding | playing | washing | falling-asleep | math
 let tempFace = null;
 let tempFaceTimer = 0;
 
@@ -155,7 +156,7 @@ function render() {
   scene.setDirt((50 - pet.stats.clean) / 35);
 
   $('petName').textContent = pet.name;
-  $('starsCount').textContent = data.tasks.done.length;
+  $('starsCount').textContent = data.tasks.done.length + data.math.stars;
   setIcon($('soundBtn'), data.settings.sound ? 'soundOn' : 'soundOff');
 
   const sleepBtn = btn('sleep');
@@ -265,7 +266,7 @@ function isStandalone() {
 
 // Otočení iPadu
 const portraitMQ = window.matchMedia('(orientation: portrait)');
-const onRotate = () => { emit('rotated'); setTimeout(() => { clearHint(); resetIdle(); }, 600); };
+const onRotate = () => { if (mode !== 'math') emit('rotated'); setTimeout(() => { clearHint(); resetIdle(); }, 600); };
 if (portraitMQ.addEventListener) portraitMQ.addEventListener('change', onRotate);
 else portraitMQ.addListener(onRotate);
 
@@ -326,7 +327,7 @@ function glow(name) {
 }
 
 function showHint() {
-  if (!pet || !$('setup').hidden || !$('tasksPanel').hidden || !$('resetPanel').hidden) return;
+  if (!pet || mode === 'math' || !$('setup').hidden || !$('tasksPanel').hidden || !$('resetPanel').hidden) return;
   const t = shownTask();
   if (!t || !t.hint) return;
   const item = (cls) => layer.querySelector('.item.' + cls);
@@ -634,6 +635,33 @@ function wakeUp(auto = false) {
   render();
 }
 
+// ---------- Počítací minihry ----------
+// Obrázek zvířátka v minihře; umí se na chvíli zatvářit jinak.
+function mathPortrait() {
+  const box = document.createElement('div');
+  box.className = 'math-pet';
+  let timer = 0;
+  const show = (face) => box.replaceChildren(portrait(pet.species, pet.gender, pet.color, face), ...box.querySelectorAll('.math-fly'));
+  box.react = (face) => {
+    show(face);
+    if (face === 'eat' || face === 'happy') sound.meow(1.1);
+    clearTimeout(timer);
+    if (face !== 'happy') timer = setTimeout(() => show('ok'), 1500);
+  };
+  show('ok');
+  return box;
+}
+
+const math = createMath({
+  state: data.math,
+  pet: () => ({ name: pet.name, species: pet.species }),
+  portrait: mathPortrait,
+  sound,
+  onStar() { save(); render(); },
+  onFed() { Pet.add(pet, 'food', 20); Pet.add(pet, 'love', 3); save(); render(); },
+  onClose() { mode = 'idle'; render(); resetIdle(); },
+});
+
 // ---------- Dotyky na kočičku ----------
 let catPointer = null;
 let lastTap = 0;
@@ -705,6 +733,7 @@ for (const b of actionButtons) {
       btn('sleep').classList.add('glow');
       return;
     }
+    if (a === 'math') { endMode(); mode = 'math'; math.open(); }
     if (a === 'feed') feed();
     if (a === 'pet') {
       endMode();

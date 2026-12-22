@@ -21,6 +21,7 @@ function emptySave() {
     activePetId: null,
     pets: [],
     tasks: { done: [] },
+    math: { feed: 1, shop: 1, stars: 0 }, // úrovně a hvězdičky za počítání
     settings: { sound: true },
   };
 }
@@ -53,6 +54,7 @@ export function reset() {
 function migrate(data) {
   const base = emptySave();
   const merged = { ...base, ...data };
+  merged.math = { ...base.math, ...(data.math || {}) };
   merged.tasks = { ...base.tasks, ...(data.tasks || {}) };
   merged.settings = { ...base.settings, ...(data.settings || {}) };
   merged.version = VERSION;

@@ -147,10 +147,11 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 .act:nth-child(3) { --accent: var(--yellow); }
 .act:nth-child(4) { --accent: var(--purple); }
 .act:nth-child(5) { --accent: var(--green); }
+.act:nth-child(6) { --accent: var(--red); }
 .act:active { transform: translateY(4px); }
 .act .ico { flex: 1; display: flex; align-items: center; }
 .act .ico img { width: auto; height: clamp(46px, 7vh, 62px); }
-.act .lbl { font-family: var(--title); font-size: clamp(14px, 2.3vw, 24px); line-height: 1; padding-bottom: 6px; }
+.act .lbl { font-family: var(--title); font-size: clamp(12px, 1.8vw, 22px); line-height: 1; padding-bottom: 6px; }
 .act.disabled { opacity: .45; }
 .act.glow { animation: glow 1s steps(2) infinite; }
 
@@ -368,3 +369,106 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 @keyframes hintTap { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(14px) scale(.9); } }
 @keyframes hintDouble { 0%,40%,100% { transform: translateY(0); } 10%,30% { transform: translateY(14px) scale(.9); } 20% { transform: translateY(0); } }
 @keyframes hintHold { 0%,100% { transform: translateY(0); } 20%,80% { transform: translateY(14px) scale(.9); } }
+
+/* ---------- Počítací minihry ---------- */
+.math {
+  position: fixed; inset: 0; z-index: 40;
+  display: flex; flex-direction: column;
+  background: var(--white);
+  touch-action: manipulation;
+}
+.math-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: calc(var(--safe-top) + 10px) calc(var(--safe-right) + 14px) 10px calc(var(--safe-left) + 14px);
+  border-bottom: 4px solid var(--ink);
+}
+.math-head h2 { margin: 0; font-family: var(--title); font-weight: 400; font-size: clamp(16px, 2.6vw, 26px); }
+.math-stars { display: flex; align-items: center; gap: 8px; min-width: 110px; justify-content: flex-end; font-family: var(--title); font-size: 18px; }
+.math-stars img { width: auto; height: 27px; }
+.math-btn {
+  min-width: 110px; padding: 12px 18px;
+  background: var(--white); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
+  font-size: 21px; font-weight: 800;
+}
+.math-btn.primary { background: var(--green); padding: 14px 34px; flex: none; }
+.math-body {
+  flex: 1; min-height: 0; overflow: auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: clamp(8px, 1.6vh, 18px);
+  padding: 14px 16px calc(var(--safe-bottom) + 16px);
+  text-align: center;
+}
+.math-menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; }
+.math-card {
+  width: min(320px, 90vw); min-height: 260px; padding: 24px 18px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: var(--white); border: 4px solid var(--ink); box-shadow: 8px 8px 0 var(--ink);
+  font-size: 22px; font-weight: 600;
+}
+.math-card img { height: 90px; width: auto; }
+.math-card b { font-family: var(--title); font-weight: 400; font-size: 24px; }
+.math-dots { display: flex; gap: 12px; }
+.math-dots i { width: 20px; height: 20px; border: 3px solid var(--ink); background: var(--white); }
+.math-dots i.done { background: var(--green); }
+.math-dots i.now { background: var(--yellow); }
+.math-say { margin: 0; max-width: 640px; font-size: clamp(21px, 2.8vw, 28px); font-weight: 700; line-height: 1.3; }
+.math-note { margin: 0; font-size: 20px; }
+.math-big { display: flex; align-items: center; gap: 12px; font-family: var(--title); font-size: clamp(26px, 4.6vw, 44px); white-space: nowrap; }
+.math-big img { height: 44px; width: auto; }
+.math-big .q { color: var(--purple); }
+.math-answers { display: flex; gap: clamp(14px, 3vw, 30px); }
+.math-answer {
+  width: clamp(92px, 17vw, 140px); height: clamp(84px, 11vh, 112px);
+  background: var(--white); border: 4px solid var(--ink); box-shadow: 5px 5px 0 var(--ink);
+  font-family: var(--title); font-size: clamp(24px, 3.6vw, 36px);
+}
+.math-answer.right { background: var(--green); }
+.math-answer:disabled { opacity: .35; box-shadow: none; }
+.math-help { min-height: 30px; max-width: 720px; font-size: clamp(19px, 2.4vw, 24px); font-weight: 600; }
+.math-help p { margin: 0 0 8px; }
+.pair { display: flex; align-items: flex-end; justify-content: center; gap: 20px; flex-wrap: wrap; }
+.pair .sign { font-family: var(--title); font-size: 30px; }
+.blocks { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.blocks .num { font-weight: 800; }
+.rods { display: flex; align-items: flex-end; gap: 3px; }
+.rods .ten {
+  width: 12px; height: 74px; border: 2px solid var(--ink);
+  background: repeating-linear-gradient(var(--blue) 0 6px, var(--ink) 6px 7px);
+}
+.rods .ones { display: flex; flex-direction: column-reverse; flex-wrap: wrap; align-content: flex-start; gap: 2px; height: 74px; margin-left: 4px; }
+.rods .one { width: 12px; height: 12px; border: 2px solid var(--ink); background: var(--yellow); }
+.math-ware {
+  display: flex; align-items: center; gap: 16px; padding: 10px 20px;
+  background: var(--panel); border: 4px solid var(--ink); box-shadow: 5px 5px 0 var(--ink);
+  font-size: 24px;
+}
+.math-ware img { height: 56px; width: auto; }
+.math-ware .tag { background: var(--yellow); border: 3px solid var(--ink); padding: 8px 10px; font-family: var(--title); font-size: 20px; }
+.math-ware.bought { background: var(--yellow); animation: pop .4s steps(4); }
+.math-tray {
+  width: min(680px, 100%); min-height: 88px; padding: 8px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+  border: 4px dashed var(--ink);
+}
+.math-total { font-size: 24px; font-weight: 800; }
+.math-purse { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.coin-btn { background: none; padding: 2px; }
+.coin {
+  width: 68px; height: 68px; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: 4px solid var(--ink); background: #d9d6e4;
+  font-size: 24px; font-weight: 800; line-height: 1;
+}
+.coin small { font-size: 13px; }
+.coin.c50 { background: #e0915a; }
+.coin.c20 { background: var(--yellow); }
+.coin.c10 { background: #e8a878; }
+.math-fly { position: absolute; left: 50%; top: -10px; opacity: 0; animation: mathFly .9s steps(8) forwards; }
+.math-fly img { width: auto; height: 28px; }
+@keyframes mathFly { 0% { opacity: 1; transform: translate(var(--x), -40px); } 100% { opacity: 0; transform: translate(0, 80px) scale(.6); } }
+/* Na nízké obrazovce (iPad naležato) ať se vše vejde */
+@media (max-height: 850px) {
+  .coin { width: 58px; height: 58px; font-size: 21px; }
+  .math-tray { min-height: 72px; }
+}
+.math-pet { position: relative; flex: none; }
+.math-pet .portrait { width: auto; height: clamp(104px, 17vh, 208px); image-rendering: pixelated; display: block; }

@@ -177,11 +177,11 @@ export function drawAnimal(c, x, y, a, t = 0) {
 }
 
 // Malý obrázek zvířátka do tlačítka při výběru.
-export function portrait(species, gender, colorKey) {
+export function portrait(species, gender, colorKey, face = 'ok') {
   const cv = document.createElement('canvas');
   cv.width = 84;
   cv.height = 104;
-  drawAnimal(cv.getContext('2d'), 40, 102, { species, gender, colorKey, face: 'ok' }, 500);
+  drawAnimal(cv.getContext('2d'), 40, 102, { species, gender, colorKey, face }, 500);
   cv.className = 'portrait';
   return cv;
 }

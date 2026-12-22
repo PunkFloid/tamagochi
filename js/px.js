@@ -70,6 +70,7 @@ export function sprite(c, x, y, rows, colors, s = 1) {
 // ---------- Ikony (tlačítka, ukazatele, předměty) ----------
 export const ICONS = {
   fish: [['...aaa....a', '.aaaaaa..aa', 'aaiaaaaaaaa', 'aaaaaaaaaaa', '.aaaaaa..aa', '...aaa....a'], { a: 'blue', i: 'ink' }],
+  math: [['.aa....bbb.', 'aaaa.......', '.aa....bbb.', '...........', '.cc....ddd.', '..c........', '.cc....ddd.'], { a: 'blue', b: 'red', c: 'green', d: 'purple' }],
   bone: [['.aa.....aa.', 'aaaa...aaaa', '.aaaaaaaaa.', '.aaaaaaaaa.', 'aaaa...aaaa', '.aa.....aa.'], { a: 'brown' }],
   ball: [['..iiiii..', '.iaaaaai.', 'iawaaaaai', 'iawaaaayi', 'iaaaayyyi', 'iaayyyaai', 'iyyyaaaai', '.iaaaaai.', '..iiiii..'], { i: 'ink', a: 'red', y: 'yellow', w: 'white' }],
   clock: [['..iiiii..', '.iwwiwwi.', 'iwwwiwwwi', 'iwwwiwwwi', 'iwwwiiiwi', 'iwwwwwwwi', 'iwwwwwwwi', '.iwwwwwi.', '..iiiii..'], { i: 'ink', w: 'white' }],

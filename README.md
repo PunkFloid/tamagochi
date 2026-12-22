@@ -4,6 +4,9 @@ Hra pro iPad ve stylu Tamagoči. Dítě se stará o kočičku (nebo kocourka): k
 Přitom plní malé úkoly, které učí ovládat iPad (klepnutí, dvojité klepnutí, přetažení, podržení, otočení iPadu, přidání na plochu).
 Za každý úkol je hvězdička a nová ozdoba do domečku.
 
+Tlačítko **Počítat** otevře dvě minihry pro 2. třídu (sčítání a odčítání do 100): **Krmení** a **Obchůdek** s mincemi.
+Kolo má 5 příkladů bez časového limitu, po chybě přijde nápověda a obtížnost se přizpůsobuje. Za kolo je hvězdička.
+
 - Zvířátko nikdy neumře. Když se o něj nikdo nestará, je jen smutné a v bublince ukazuje, co potřebuje.
 - Hra běží celá v iPadu, nepotřebuje server ani účet. Stav se ukládá v Safari (localStorage).
 - Funguje i bez internetu, jakmile se jednou načte.
@@ -83,6 +86,7 @@ a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.htm
 | `fonts/` | Pixelové písmo Press Start 2P (s licencí) |
 | `js/sound.js` | Zvuky (vyrábí se v prohlížeči, žádné soubory) |
 | `js/storage.js` | Ukládání hry |
+| `js/math.js`, `js/mathgen.js` | Počítací minihry a příklady k nim (úrovně obtížnosti) |
 | `js/social.js` | Příprava na 2. etapu (návštěvy), zatím nic nedělá |
 | `sw.js` | Aby hra fungovala bez internetu |
 
