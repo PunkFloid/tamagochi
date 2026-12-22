@@ -185,5 +185,3 @@ export function checkGoals() {
   if (data.wardrobe && forSale(game.pet.gender).every((id) => data.wardrobe.owned.includes(id))) emit('bought');
   if (Object.keys(ROOM).every((id) => !ROOM[id].price || data.room.owned.includes(id))) emit('bought-room');
 }
-
-export const allTasks = { TASKS, WAIT_TASKS };

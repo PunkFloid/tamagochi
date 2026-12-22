@@ -1,0 +1,167 @@
+// Hra Bludiště: kreslení a tažení prstem. Chodby a hledání cesty jsou v maze.js.
+
+import * as sound from './sound.js';
+import { icon } from './px.js';
+import { portrait } from './animals.js';
+import { data, game, w } from './state.js';
+import { el, noLoupe } from './ui.js';
+import { screen, later, petPicture, remember } from './overlay.js';
+import { mazeQuestions } from './quiz.js';
+import { makeMaze, open, follow, solution } from './maze.js';
+import { question } from './question.js';
+import { won } from './game-end.js';
+
+export function maze() {
+  const COLS = 9, ROWS = 7;
+  const m = makeMaze(COLS, ROWS, 3);
+  const questions = mazeQuestions(data.quiz.seen);
+  remember(questions.map((q) => q.id));
+  const body = screen('Bludiště', { cls: 'two maze', leave: () => { running = false; observer.disconnect(); } });
+  const left = el('div', 'half board'), side = el('div', 'half');
+  const cv = document.createElement('canvas');
+  cv.dataset.way = solution(m).join(' '); // pro zkoušky
+  left.append(cv);
+  body.append(left, side);
+  const c = cv.getContext('2d');
+  const { species, gender, color, wear } = game.pet;
+  const picture = portrait(species, gender, color, 'happy', wear);
+  const toy = new Image();
+  toy.onload = () => draw();
+  toy.src = icon(w().toyIcon).match(/src="([^"]+)"/)[1];
+  let at = 0, size = 60, mistakes = 0, asking = false, over = false, held = false;
+  // "at" je políčko, kam zvířátko míří. "pos" je místo, kde je právě vidět, a "steps" cesta k cíli.
+  let pos = { x: 0, y: 0 }, steps = [], finger = null, waiting = null, running = true, last = 0, moving = false;
+  const visited = new Set([0]);
+
+  const guide = () => side.replaceChildren(petPicture(), el('p', 'math-say', `Táhni prstem a ${w().acc} dovedeš ${w().species === 'dog' ? 'k míčku' : 'ke klubíčku'}.`));
+
+  function draw() {
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round((COLS * size + 8) * dpr);
+    cv.height = Math.round((ROWS * size + 8) * dpr);
+    cv.style.width = COLS * size + 8 + 'px';
+    cv.style.height = ROWS * size + 8 + 'px';
+    c.setTransform(dpr, 0, 0, dpr, 4 * dpr, 4 * dpr);
+    c.imageSmoothingEnabled = false;
+    c.fillStyle = '#e9d3ae';
+    c.fillRect(-4, -4, cv.width, cv.height);
+    const wall = (x, y, wide, tall) => { c.fillStyle = '#2b2137'; c.fillRect(x - 4, y - 4, wide + 8, tall + 8); };
+    for (let k = 0; k < COLS * ROWS; k++) {
+      const x = k % COLS, y = Math.floor(k / COLS);
+      if ((x + y) % 2) { c.fillStyle = '#e2c99f'; c.fillRect(x * size, y * size, size, size); }
+    }
+    for (let k = 0; k < COLS * ROWS; k++) {
+      const x = k % COLS, y = Math.floor(k / COLS);
+      if (x === COLS - 1 || !open(m, k, k + 1)) wall((x + 1) * size, y * size, 0, size);
+      if (y === ROWS - 1 || !open(m, k, k + COLS)) wall(x * size, (y + 1) * size, size, 0);
+      if (x === 0) wall(0, y * size, 0, size);
+      if (y === 0) wall(x * size, 0, size, 0);
+    }
+    const door = (x, y, wide, tall) => {
+      c.fillStyle = '#2b2137'; c.fillRect(x, y, wide, tall);
+      c.fillStyle = '#8d6bb8'; c.fillRect(x + 3, y + 3, wide - 6, tall - 6);
+      c.fillStyle = '#ffd04a'; c.fillRect(x + wide / 2 - 5, y + tall / 2 - 5, 10, 10);
+    };
+    m.gates.forEach((g) => { // dveře
+      if (g.open) return;
+      const a = Math.min(g.a, g.b), x = a % COLS, y = Math.floor(a / COLS);
+      if (Math.abs(g.a - g.b) === 1) { door((x + 1) * size - 9, y * size + 4, 18, size - 8); }
+      else { door(x * size + 4, (y + 1) * size - 9, size - 8, 18); }
+    });
+    // prošlá políčka
+    c.fillStyle = 'rgba(141, 107, 184, .45)';
+    for (const k of visited) c.fillRect((k % COLS + 0.5) * size - 5, (Math.floor(k / COLS) + 0.5) * size - 5, 10, 10);
+    const cx = (pos.x + 0.5) * size, cy = (pos.y + 0.5) * size;
+    if (held) { // kroužek pod zvířátkem ukazuje, že prst drží
+      c.fillStyle = 'rgba(255, 208, 74, .75)';
+      c.beginPath(); c.arc(cx, cy, size * 0.48, 0, Math.PI * 2); c.fill();
+    }
+    const goal = COLS * ROWS - 1;
+    const t = size * 0.6;
+    if (toy.complete) c.drawImage(toy, (goal % COLS + 0.5) * size - t / 2, (ROWS - 0.5) * size - t / 2, t, t);
+    const ph = size * 0.92, pw = ph * 84 / 104;
+    c.imageSmoothingEnabled = true;
+    c.drawImage(picture, cx - pw / 2, cy - ph / 2, pw, ph);
+  }
+
+  const observer = new ResizeObserver(() => {
+    const r = left.getBoundingClientRect();
+    const next = Math.max(30, Math.floor(Math.min((r.width - 10) / COLS, (r.height - 10) / ROWS)));
+    if (next === size && cv.width > 300) return;
+    size = next;
+    draw();
+  });
+  observer.observe(left);
+
+  function ask(gate) {
+    asking = true;
+    held = false;
+    draw();
+    question(side, questions[m.gates.indexOf(gate)], {
+      onWrong() { mistakes++; },
+      onRight() { later(1200, () => { gate.open = true; asking = false; guide(); draw(); }); },
+    });
+  }
+
+  // Vydá se za prstem. Další kus cesty si vybere, až když dochází ten předchozí.
+  function go() {
+    if (asking || over || !finger || steps.length > 1) return;
+    const r = cv.getBoundingClientRect();
+    const fx = Math.max(0, Math.min(COLS - 0.01, (finger.x - r.left - 4) / size));
+    const fy = Math.max(0, Math.min(ROWS - 0.01, (finger.y - r.top - 4) / size));
+    const { path, gate } = follow(m, at, fx, fy);
+    if (path.length) {
+      at = path[path.length - 1];
+      steps.push(...path);
+      start();
+    }
+    if (gate) waiting = gate;
+    if (!steps.length && waiting) { const g = waiting; waiting = null; ask(g); }
+  }
+
+  function start() {
+    if (moving) return;
+    moving = true;
+    last = 0;
+    requestAnimationFrame(frame);
+  }
+
+  function frame(t) {
+    if (!running) return;
+    const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
+    last = t;
+    let left = dt * 9; // políček za vteřinu
+    while (left > 0 && steps.length) {
+      const k = steps[0], x = k % COLS, y = Math.floor(k / COLS);
+      const d = Math.abs(x - pos.x) + Math.abs(y - pos.y);
+      if (d <= left) {
+        pos = { x, y };
+        left -= d;
+        visited.add(steps.shift());
+      } else {
+        pos = { x: pos.x + Math.sign(x - pos.x) * left, y: pos.y + Math.sign(y - pos.y) * left };
+        left = 0;
+      }
+    }
+    draw();
+    if (held) go();
+    if (steps.length) return requestAnimationFrame(frame);
+    moving = false;
+    if (waiting) { const g = waiting; waiting = null; ask(g); }
+    else if (at === COLS * ROWS - 1 && !over) {
+      over = true;
+      sound.star();
+      later(700, () => won({
+        clean: mistakes === 0, event: 'maze', title: 'Bludiště', again: maze,
+        text: `${w().name} ${w().g('našla', 'našel')} ${w().toy}!`,
+      }));
+    }
+  }
+
+  noLoupe(cv);
+  const point = (e) => { finger = { x: e.clientX, y: e.clientY }; };
+  cv.addEventListener('pointerdown', (e) => { held = true; cv.setPointerCapture(e.pointerId); point(e); draw(); go(); });
+  cv.addEventListener('pointermove', (e) => { if (held) { point(e); go(); } });
+  for (const type of ['pointerup', 'pointercancel']) cv.addEventListener(type, () => { held = false; draw(); });
+  guide();
+}
