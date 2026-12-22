@@ -4,6 +4,7 @@ import * as storage from './storage.js';
 import * as Pet from './pet.js';
 import * as sound from './sound.js';
 import { createScene, decorationText } from './scene.js';
+import { XMAS_TEXTS, xmasSeason } from './xmas.js';
 import { FUR, portrait } from './animals.js';
 import { words } from './kinds.js';
 import { createMath } from './math.js';
@@ -174,6 +175,19 @@ const starCount = () => Math.floor(data.points / STAR_SIZE);
 const addPoint = () => { data.points++; };
 const pips = () => `<span class="pips">${Array.from({ length: STAR_SIZE }, (_, k) => `<i class="${k < data.points % STAR_SIZE ? 'on' : ''}"></i>`).join('')}</span>`;
 
+// ---------- Vánoce ----------
+// Ozdoby se počítají od dílků získaných od chvíle, kdy letošní Vánoce začaly.
+// Vrátí počet ozdob, nebo null mimo vánoční čas.
+function xmasCount() {
+  const year = xmasSeason();
+  if (year === null) return null;
+  if (data.xmas?.year !== year) {
+    data.xmas = { year, base: data.points };
+    save();
+  }
+  return Math.min(XMAS_TEXTS.length, data.points - data.xmas.base);
+}
+
 // ---------- Úkoly ----------
 let taskCardTimer = 0;
 
@@ -255,8 +269,11 @@ function emit(event) {
 function complete(t) {
   data.tasks.done.push(t.id);
   const before = starCount();
+  const xmasBefore = xmasCount();
   addPoint();
   save();
+  const xmas = xmasCount();
+  const xmasNews = xmas > xmasBefore ? XMAS_TEXTS[xmas - 1] : '';
   const count = starCount();
   const newStar = count > before;
   newStar ? sound.star() : sound.click();
@@ -270,11 +287,12 @@ function complete(t) {
   void card.offsetWidth;
   card.classList.add('done');
   const praise = newStar ? `Hvězdička! ${decoName || ''}` : `Splněno! Dílek do hvězdičky: ${pips()}`;
-  card.innerHTML = `<span class="badge">${icon('star')}</span><span>${praise}${allDone ? ' Všechny úkoly máš splněné!' : ''}</span>`;
+  card.innerHTML = `<span class="badge">${icon('star')}</span><span>${praise}${xmasNews ? ' ' + xmasNews : ''}${allDone ? ' Všechny úkoly máš splněné!' : ''}</span>`;
   const r = card.getBoundingClientRect();
   if (newStar) starBurst({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
   scene.showDecorations(count, newStar ? count : -1);
+  scene.showXmas(xmas);
   scene.hop();
   render();
 
@@ -680,7 +698,7 @@ function mathPortrait() {
   const box = document.createElement('div');
   box.className = 'math-pet';
   let timer = 0;
-  const show = (face) => box.replaceChildren(portrait(pet.species, pet.gender, pet.color, face), ...box.querySelectorAll('.math-fly'));
+  const show = (face) => box.replaceChildren(portrait(pet.species, pet.gender, pet.color, face, (xmasCount() ?? 0) >= 2), ...box.querySelectorAll('.math-fly'));
   box.react = (face) => {
     show(face);
     if (face === 'eat' || face === 'happy') sound.meow(1.1);
@@ -703,6 +721,7 @@ const math = createMath({
     addPoint();
     mathEvents.push('solved');
     if (starCount() > before) scene.showDecorations(starCount(), starCount());
+    scene.showXmas(xmasCount());
     save();
     render();
   },
@@ -818,6 +837,11 @@ $('starsBtn').addEventListener('click', () => {
   const list = $('tasksList');
   const cur = currentTask(data.tasks.done);
   list.innerHTML = `<li><span class="mark">${icon('star')}</span><span>Do další hvězdičky: ${pips()}</span></li>`;
+  const xmas = xmasCount();
+  if (xmas !== null) {
+    const left = XMAS_TEXTS.length - xmas;
+    list.innerHTML += `<li><span class="mark">${icon('spark')}</span><span>Vánoční ozdoby: ${xmas} z ${XMAS_TEXTS.length}${left ? '. Další přibude za úkol nebo příklad.' : '. Máš všechny!'}</span></li>`;
+  }
   for (const t of TASKS) {
     const done = data.tasks.done.includes(t.id);
     const li = document.createElement('li');
@@ -950,6 +974,7 @@ function loop() {
     scene.moveCat('bed');
   }
   watchTasks();
+  scene.showXmas(xmasCount());
 
   // Občas kočička připomene, co potřebuje.
   if (!pet.asleep && mode === 'idle' && now - lastNag > 25000) {
@@ -982,6 +1007,8 @@ function applyKind() {
 function start(firstTime = false) {
   applyKind();
   scene.showDecorations(starCount());
+  const newXmas = xmasSeason() !== null && data.xmas?.year !== xmasSeason();
+  scene.showXmas(xmasCount());
   scene.moveCat(pet.asleep ? 'bed' : 'center');
 
   const away = Date.now() - pet.lastUpdate;
@@ -992,6 +1019,8 @@ function start(firstTime = false) {
 
   if (firstTime) {
     toast(`Ahoj, já jsem ${pet.name}!`, 4000);
+  } else if (newXmas) {
+    toast('Blíží se Vánoce! Plň úkoly a ozdob stromeček.', 6000);
   } else if (away > 60 * 60 * 1000 && !pet.asleep) {
     const need = Pet.biggestNeed(pet);
     toast(need ? `${pet.name} ti ${w().g('chyběla', 'chyběl')}! ${needText(need)}` : `${pet.name} ti ${w().g('chyběla', 'chyběl')}!`, 4500);

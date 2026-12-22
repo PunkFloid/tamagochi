@@ -4,6 +4,7 @@
 
 import { P, rect, box, shape, ellipse, sprite, inEllipse, ICONS } from './px.js';
 import { drawAnimal } from './animals.js';
+import { drawXmasWindow, drawStockings, drawTree, drawCookies } from './xmas.js';
 
 // Ozdoby, které dítě získá za splněné úkoly (pořadí = pořadí hvězdiček).
 export function decorationText(n, pet) {
@@ -55,6 +56,8 @@ export function createScene(holder) {
   let decoCount = 0;
   let newDeco = { index: -1, at: 0 };
   let yarnOn = true;
+  let xmas = null;            // počet vánočních ozdob, null = nejsou Vánoce
+  let newXmas = { index: -1, at: 0 };
   let spot = 'center';
   const pos = { ...SPOTS.center };
   let anim = null;
@@ -199,6 +202,10 @@ export function createScene(holder) {
     DECO[n](t);
   }
 
+  // nová vánoční ozdoba taky chvíli blikne
+  const hasXmas = (t) => (n) => xmas >= n &&
+    !(n === newXmas.index && t - newXmas.at < 1500 && Math.floor((t - newXmas.at) / 180) % 2);
+
   function drawBed() {
     ellipse(c, ox - 82, oy + 11, 39, 17, HOME[gender].bed);
     ellipse(c, ox - 82, oy + 9, 30, 10, P.white);
@@ -286,21 +293,27 @@ export function createScene(holder) {
     drawRoom();
     deco(5, t);
     drawWindow();
+    if (xmas !== null) drawXmasWindow(c, ox, oy, hasXmas(t), t);
     drawShelf();
     for (const n of [1, 2, 8, 9]) deco(n, t);
     deco(4, t);
+    if (xmas !== null) {
+      drawStockings(c, ox, oy, hasXmas(t));
+      drawTree(c, W, ox, oy, hasXmas(t), t);
+    }
     drawBed();
     drawBowl();
     if (yarnOn) drawYarn();
     drawMouse();
     for (const n of [10, 11, 12]) deco(n, t);
+    if (xmas !== null) drawCookies(c, ox, oy, hasXmas(t));
 
     const [dx, dy] = catOffset(t);
     const x = ox + Math.round(pos.x) + dx;
     const y = oy + Math.round(pos.y) + dy;
     drawAnimal(c, x, y, {
       species, gender, colorKey, face, dirt,
-      sad: flags.sad, asleep: flags.sleeping, neckBow: has(3),
+      sad: flags.sad, asleep: flags.sleeping, neckBow: has(3), hat: xmas !== null && hasXmas(t)(2),
     }, t);
     // Ležící zvířátko je celé nad okrajem pelíšku, aby mu nic nezakrylo tlapky.
     if (spot === 'bed' && !flags.sleeping) drawBedFront();
@@ -353,6 +366,10 @@ export function createScene(holder) {
     showDecorations(count, highlight = -1) {
       decoCount = count;
       newDeco = { index: highlight, at: performance.now() };
+    },
+    showXmas(count) {
+      if (count !== null && xmas !== null && count > xmas) newXmas = { index: count, at: performance.now() };
+      xmas = count;
     },
     showStaticYarn(on) { yarnOn = on; },
     mouthPoint: () => catPoint(-48),
