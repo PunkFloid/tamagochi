@@ -107,3 +107,10 @@ V horní liště klepni na hvězdičku a dole na **Začít úplně znovu**.
 
 Návštěvy mezi zvířátky přes internet a hra na iPhonu. Hra je na to připravená:
 každé zvířátko má své `id`, zařízení své `deviceId`, zvířátek může být víc a v `js/social.js` je místo pro napojení na server.
+
+## Proměny během roku
+
+Podle data v iPadu se mění barva zdi a výhled z okna (sníh, jarní a podzimní déšť, padající listí, motýlci).
+Kolem svátků přibude výzdoba: Silvestr a Nový rok, Valentýn, Velikonoce, čarodějnice, Den dětí,
+začátek školy a Halloween. O Vánocích (1. 12. – 6. 1.) stojí v domečku stromeček a za úkoly a příklady
+na něm a okolo přibývají ozdoby, mezi nimi i čepička pro zvířátko.

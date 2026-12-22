@@ -25,8 +25,8 @@ export function xmasSeason(now = new Date()) {
   return null;
 }
 
-// Sníh, sněhulák a věnec v okně.
-export function drawXmasWindow(c, ox, oy, has, t) {
+// Sněhulák a věnec v okně.
+export function drawXmasWindow(c, ox, oy, has) {
   if (has(9)) {
     const x = ox + 27, y = oy - 40;
     ellipse(c, x, y - 5, 7, 6, P.white);
@@ -35,13 +35,6 @@ export function drawXmasWindow(c, ox, oy, has, t) {
     rect(c, x - 2, y - 15, 1, 1, P.ink);
     rect(c, x + 2, y - 15, 1, 1, P.ink);
     rect(c, x, y - 13, 3, 1, P.cat);
-  }
-  { // v zimě za oknem sněží pořád
-    for (let i = 0; i < 26; i++) {
-      const x = ox - 35 + ((i * 29 + Math.floor(t / 900 + i) % 3) % 71);
-      const y = oy - 93 + ((i * 17 + Math.floor(t / 160)) % 53);
-      rect(c, x, y, i % 3 ? 1 : 2, i % 3 ? 1 : 2, P.white);
-    }
   }
   if (has(11)) {
     const x = ox - 20, y = oy - 82;

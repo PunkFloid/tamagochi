@@ -5,6 +5,7 @@ import * as Pet from './pet.js';
 import * as sound from './sound.js';
 import { createScene, decorationText } from './scene.js';
 import { XMAS_TEXTS, xmasSeason } from './xmas.js';
+import { holiday, GREETINGS } from './seasons.js';
 import { FUR, portrait } from './animals.js';
 import { words } from './kinds.js';
 import { createMath } from './math.js';
@@ -1021,6 +1022,8 @@ function start(firstTime = false) {
     toast(`Ahoj, já jsem ${pet.name}!`, 4000);
   } else if (newXmas) {
     toast('Blíží se Vánoce! Plň úkoly a ozdob stromeček.', 6000);
+  } else if (holiday()) {
+    toast(GREETINGS[holiday()], 5000);
   } else if (away > 60 * 60 * 1000 && !pet.asleep) {
     const need = Pet.biggestNeed(pet);
     toast(need ? `${pet.name} ti ${w().g('chyběla', 'chyběl')}! ${needText(need)}` : `${pet.name} ti ${w().g('chyběla', 'chyběl')}!`, 4500);

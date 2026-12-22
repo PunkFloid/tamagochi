@@ -5,6 +5,7 @@
 import { P, rect, box, shape, ellipse, sprite, inEllipse, ICONS } from './px.js';
 import { drawAnimal } from './animals.js';
 import { drawXmasWindow, drawStockings, drawTree, drawCookies } from './xmas.js';
+import { wallColors, drawOutside, drawHoliday, raining } from './seasons.js';
 
 // Ozdoby, které dítě získá za splněné úkoly (pořadí = pořadí hvězdiček).
 export function decorationText(n, pet) {
@@ -81,11 +82,12 @@ export function createScene(holder) {
 
   // ---------- Pokoj ----------
   function drawRoom() {
-    rect(c, 0, 0, W, oy, P.wall);
+    const [wall, pattern] = wallColors();
+    rect(c, 0, 0, W, oy, wall);
     for (let y = oy - 14, row = 0; y > -4; y -= 12, row++) {
       for (let x = (ox % 24) - 24 + (row % 2) * 12; x < W; x += 24) {
-        rect(c, x + 1, y, 1, 3, P.wall2);
-        rect(c, x, y + 1, 3, 1, P.wall2);
+        rect(c, x + 1, y, 1, 3, pattern);
+        rect(c, x, y + 1, 3, 1, pattern);
       }
     }
     rect(c, 0, oy, W, H - oy, P.floor);
@@ -97,18 +99,21 @@ export function createScene(holder) {
     }
   }
 
-  function drawWindow() {
+  function drawWindow(t) {
     const x = ox, y = oy - 98;
     box(c, x - 40, y, 81, 63, P.white);
     box(c, x - 36, y + 4, 73, 55, flags.night ? P.night : P.sky);
     if (flags.night) {
       ellipse(c, x + 23, y + 18, 6, 6, P.yellow);
       ellipse(c, x + 26, y + 16, 5, 5, P.night, null);
-      for (const [sx, sy] of [[-26, 14], [-12, 38], [24, 44], [-28, 48]]) rect(c, x + sx, y + sy, 1, 1, P.white);
-    } else {
+      for (const [sx, sy] of [[-26, 14], [-12, 24], [24, 36], [-30, 8]]) rect(c, x + sx, y + sy, 1, 1, P.white);
+    } else if (!raining()) {
       ellipse(c, x + 23, y + 18, 6, 6, P.yellow);
-      for (const [sx, sy] of [[-30, 16], [8, 40]]) sprite(c, x + sx, y + sy, ['....aaaa....', '..aaaaaaaa..', 'aaaaaaaaaaaa'], { a: 'white' });
     }
+    if (!flags.night) {
+      for (const [sx, sy] of [[-30, 10], [2, 16]]) sprite(c, x + sx, y + sy, ['....aaaa....', '..aaaaaaaa..', 'aaaaaaaaaaaa'], { a: 'white' });
+    }
+    drawOutside(c, ox, oy, flags.night, t);
     rect(c, x, y + 4, 1, 55, P.ink);
     rect(c, x - 36, y + 31, 73, 1, P.ink);
     for (const x0 of [x - 50, x + 37]) {
@@ -292,8 +297,8 @@ export function createScene(holder) {
 
     drawRoom();
     deco(5, t);
-    drawWindow();
-    if (xmas !== null) drawXmasWindow(c, ox, oy, hasXmas(t), t);
+    drawWindow(t);
+    if (xmas !== null) drawXmasWindow(c, ox, oy, hasXmas(t));
     drawShelf();
     for (const n of [1, 2, 8, 9]) deco(n, t);
     deco(4, t);
@@ -307,6 +312,7 @@ export function createScene(holder) {
     drawMouse();
     for (const n of [10, 11, 12]) deco(n, t);
     if (xmas !== null) drawCookies(c, ox, oy, hasXmas(t));
+    drawHoliday(c, ox, oy);
 
     const [dx, dy] = catOffset(t);
     const x = ox + Math.round(pos.x) + dx;
