@@ -374,3 +374,14 @@ test('bez limitů: žádné denní stropy, úkoly se vrací po dvou hodinách', 
   assert.equal(pace.completion(data, pet).ready, false);
   limit.setOn(false);
 });
+
+test('starým psům zůstane barva i po sjednocení barev', () => {
+  const dog = (color) => ({ species: 'dog', color });
+  const old = { pets: [dog('orange'), dog('grey'), { species: 'cat', color: 'grey' }], album: [{ pet: dog('grey'), game: { pets: [dog('orange')] } }] };
+  const data = storage.migrate(old);
+  assert.deepEqual(data.pets.map((p) => p.color), ['brown', 'gold', 'grey']);
+  assert.equal(data.album[0].pet.color, 'gold');
+  assert.equal(data.album[0].game.pets[0].color, 'brown');
+  // podruhé už se nic nepřebarví
+  assert.deepEqual(storage.migrate({ ...data, pets: [dog('grey')] }).pets[0].color, 'grey');
+});

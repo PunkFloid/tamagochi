@@ -4,18 +4,22 @@
 import { P, rect, shape, ellipse, sprite, inEllipse, inPoly, inLine, ICONS } from './px.js';
 import { HEAD, drawEyewear, drawNeck, drawBody } from './clothes.js';
 
+// Barvy jsou pro kočky i psy stejné, aby políčko při výběru znamenalo u všech totéž.
+// stripe = pruhy kočky, uši a flek psa.
+const COLORS = {
+  orange: { fur: '#f29a3f', light: '#ffe3b0', stripe: '#c96a2a', name: 'zrzavá' },
+  brown:  { fur: '#c98a52', light: '#f6dcb4', stripe: '#8f5730', name: 'hnědá' },
+  gold:   { fur: '#f2bc55', light: '#ffe9bd', stripe: '#c98a2e', name: 'zlatá' },
+  grey:   { fur: '#aaa6bd', light: '#e8e5f0', stripe: '#807a99', name: 'šedá' },
+  cream:  { fur: '#fff1dc', light: '#ffffff', stripe: '#e8c492', name: 'bílá' },
+  black:  { fur: '#5e5270', light: '#968aa8', stripe: '#443a55', name: 'černá' },
+};
 export const FUR = {
-  cat: {
-    orange: { fur: '#f29a3f', light: '#ffe3b0', stripe: '#c96a2a', name: 'zrzavá' },
-    grey:   { fur: '#aaa6bd', light: '#e8e5f0', stripe: '#807a99', name: 'šedá' },
-    cream:  { fur: '#fff1dc', light: '#ffffff', stripe: '#e8c492', name: 'bílá' },
-    black:  { fur: '#5e5270', light: '#968aa8', stripe: '#443a55', name: 'černá' },
-  },
+  cat: COLORS,
   dog: {
-    orange: { fur: '#c98a52', light: '#f6dcb4', stripe: '#8f5730', name: 'hnědý' },
-    grey:   { fur: '#f2bc55', light: '#ffe9bd', stripe: '#c98a2e', name: 'zlatý' },
-    cream:  { fur: '#fff1dc', light: '#ffffff', stripe: '#c99a70', name: 'bílý' },
-    black:  { fur: '#5e5270', light: '#b3a8c2', stripe: '#3f354f', name: 'černý' },
+    ...COLORS,
+    cream: { ...COLORS.cream, stripe: '#c99a70' },
+    black: { ...COLORS.black, light: '#b3a8c2', stripe: '#3f354f' },
   },
 };
 

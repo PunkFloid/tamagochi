@@ -22,6 +22,7 @@ function emptySave() {
     createdAt: Date.now(),
     activePetId: null,
     pets: [],
+    colors: 2,   // verze barev zvířátek
     tasks: { done: [], progress: {} }, // progress: kolikrát už se povedlo u úkolů "několikrát"
     math: { v: 2, feed: 2, shop: 2 }, // obtížnost počítání (1–3)
     points: 0,   // dílky do hvězdiček
@@ -117,6 +118,19 @@ export function migrate(data) {
     }
     merged.spent = merged.wardrobe?.spent || 0;
   }
+  if (!data.colors) {
+    // Dřív měli psi pod stejnou barvou jiný odstín než kočky. Založeným psům zůstane, jak vypadali.
+    const keep = (pet) => {
+      if (pet?.species !== 'dog') return;
+      pet.color = { orange: 'brown', grey: 'gold' }[pet.color] || pet.color;
+    };
+    merged.pets.forEach(keep);
+    for (const one of merged.album || []) {
+      keep(one.pet);
+      one.game?.pets?.forEach(keep);
+    }
+  }
+  merged.colors = 2;
   merged.version = VERSION;
   return merged;
 }
