@@ -99,6 +99,29 @@
     </div>
   </div>
 
+  <!-- Zvířátko je kompletní -->
+  <div id="donePanel" class="overlay" hidden>
+    <div class="card">
+      <h2 id="doneTitle"></h2>
+      <div id="donePic"></div>
+      <div id="doneAsk">
+        <p id="doneText"></p>
+        <p>Chceš si dál hrát se stejným zvířátkem, nebo založit nové?</p>
+        <div class="choice">
+          <button id="doneStay" class="big-choice selected">Pokračovat</button>
+          <button id="doneNew" class="big-choice">Založit nové</button>
+        </div>
+      </div>
+      <div id="doneSure" hidden>
+        <p id="doneSureText"></p>
+        <div class="choice">
+          <button id="doneBack" class="big-choice selected">Zpět</button>
+          <button id="doneYes" class="big-choice">Ano, založit nové</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Potvrzení úplného restartu -->
   <div id="resetPanel" class="overlay" hidden>
     <div class="card">

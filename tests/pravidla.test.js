@@ -7,7 +7,7 @@ import * as gen from '../js/mathgen.js';
 import * as quiz from '../js/quiz.js';
 import { makeMaze, solution, wayTo } from '../js/maze.js';
 import { dailyTasks } from '../js/daily.js';
-import { TASKS, WAIT_TASKS } from '../js/tasks.js';
+import { TASKS, WAIT_TASKS, currentWait, readyAt } from '../js/tasks.js';
 import * as Pet from '../js/pet.js';
 import { words } from '../js/kinds.js';
 import { FINDS, daysTogether, pickFind } from '../js/diary.js';
@@ -25,6 +25,8 @@ globalThis.localStorage = {
 };
 const storage = await import('../js/storage.js');
 const limit = await import('../js/limit.js');
+const pace = await import('../js/pace.js');
+const { forSale, price } = await import('../js/clothes.js');
 
 test('příklady jsou správně a do 100', () => {
   many(5000, (i) => {
@@ -271,4 +273,77 @@ test('s limity: zavřená hra v noci zvířátko uspí, po 9:00 je vzhůru', () 
   limit.advance(awake, T(22, 5), false);
   assert.equal(awake.asleep, false);
   limit.setOn(false);
+});
+
+// ---------- Tempo na týden ----------
+// Nejpilnější možné dítě: každý den splní úplně všechno, co jde, a za hvězdičky kupuje jen oblečení.
+function diligent(startHour) {
+  box.clear();
+  const data = storage.load();
+  const start = new Date(2026, 11, 22, startHour);
+  const pet = { ...storage.createPet({ species: 'cat', name: 'Mici', gender: 'f', color: 'orange' }), bornAt: start.getTime() };
+  data.wardrobe = { base: 0, owned: [] };
+  const log = {};
+  let waitSince = null;
+  for (let day = 1; day <= 30; day++) for (let m = 0; m < (24 - (day === 1 ? startHour : 0)) * 60; m += 15) {
+    const now = new Date(2026, 11, 21 + day, day === 1 ? startHour : 0, m);
+    let t;
+    const daily = data.tasks.done.includes('sleep');
+    if (daily && data.lastDaily !== day) { data.lastDaily = day; data.points += 5; } // tři dnešní a hvězdička navíc
+    while ((t = pace.newTask(data, now))) { data.tasks.done.push(t.id); pace.taskDone(data, t.id, false, now); data.points++; }
+    while ((t = pace.repeatTask(data, now))) { pace.taskDone(data, t.id, true, now); data.points++; }
+    while (pace.practice(data, now)) data.points++;
+    const wait = currentWait(data.tasks.done);
+    if (wait) {
+      waitSince ??= now.getTime();
+      if (now >= readyAt(wait, waitSince)) { data.tasks.done.push(wait.id); data.points++; waitSince = now.getTime(); }
+    }
+    let stars = Math.floor(data.points / 2) - data.spent - 1; // jedna je na věc do pokojíčku
+    for (const id of forSale('f')) if (!data.wardrobe.owned.includes(id) && price(id) <= stars) { data.wardrobe.owned.push(id); data.spent += price(id); stars -= price(id); }
+    const { rows, ready } = pace.completion(data, pet, now.getTime());
+    for (const [name, have, need] of rows) if (have >= need) log[name] ??= day;
+    if (ready) return { day, log, data, pet };
+  }
+  return { day: Infinity, log };
+}
+
+test('všechno splnit jde nejdřív po týdnu, ale pilné dítě to zvládne', () => {
+  for (const hour of [8, 14, 18]) {
+    const { day, log } = diligent(hour);
+    assert.ok(log['Hvězdičky'] >= 7 && log['Oblečení'] >= 7 && log['Úkoly'] >= 7, JSON.stringify(log));
+    assert.ok(day >= 8 && day <= 9, `kompletní ${day}. den ${JSON.stringify(log)}`);
+  }
+});
+
+test('úkoly se vrací, ale ne hned', () => {
+  box.clear();
+  const data = storage.load();
+  const d = (n) => new Date(2026, 11, n, 12);
+  for (let k = 0; k < 3; k++) { const t = pace.newTask(data, d(1)); data.tasks.done.push(t.id); pace.taskDone(data, t.id, false, d(1)); }
+  assert.equal(pace.newTask(data, d(1)), null, 'za den jen tři nové');
+  assert.equal(pace.repeatTask(data, d(1)), null);
+  assert.equal(pace.repeatTask(data, d(3)), null, 'nejdřív nové úkoly');
+  pace.today(data, d(3)).fresh = 3;
+  const first = pace.repeatTask(data, d(3));
+  assert.equal(first.id, 'feed');
+  pace.taskDone(data, first.id, true, d(3));
+  const second = pace.repeatTask(data, d(3));
+  assert.notEqual(second.id, first.id);
+  pace.taskDone(data, second.id, true, d(3));
+  assert.equal(pace.repeatTask(data, d(3)), null, 'za den nejvýš dva');
+});
+
+test('nové zvířátko: staré zůstane v albu, zbytek začne znovu', () => {
+  const { data, pet } = diligent(10);
+  data.pets.push(pet);
+  data.settings.sound = false;
+  storage.startNew(data, pet);
+  const d = storage.load();
+  assert.equal(d.pets.length, 0);
+  assert.equal(d.points, 0);
+  assert.deepEqual(d.tasks.done, []);
+  assert.equal(d.settings.sound, false);
+  assert.equal(d.album[0].pet.name, 'Mici');
+  assert.equal(d.album[0].game.points, data.points);
+  assert.equal(d.wardrobe, undefined);
 });

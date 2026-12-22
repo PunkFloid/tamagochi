@@ -7,7 +7,7 @@ import { data, game, save, w } from './state.js';
 import { scene, stage, toast, fx, local, inRect, makeItem, draggable, clearItems } from './ui.js';
 import { render, showFace, glow, unglow } from './view.js';
 import { emit, waitState } from './progress.js';
-import { currentTask } from './tasks.js';
+import { newTask, repeatTask } from './pace.js';
 import { tally } from './rewards.js';
 import { shop } from './lessons.js';
 
@@ -26,7 +26,7 @@ export function endMode() {
 // Čeká úkol na placení? Pak se smí nakoupit do zásoby, i když zrovna nic není potřeba.
 function shopTask() {
   const wait = waitState();
-  return [currentTask(data.tasks.done), wait?.ready ? wait.task : null].some((t) => t?.event === 'paid-min');
+  return [newTask(data), repeatTask(data), wait?.ready ? wait.task : null].some((t) => t?.event === 'paid-min');
 }
 
 // ---------- Nakrmit ----------

@@ -5,6 +5,7 @@ import { scene } from './ui.js';
 import { xmasSeason, XMAS_TEXTS } from './xmas.js';
 import { STEP, FREE } from './clothes.js';
 import { newBadges } from './diary.js';
+import { practice } from './pace.js';
 
 // ---------- Hvězdičky ----------
 // Každý splněný úkol i každý příklad napoprvé je jeden dílek. Dva dílky jsou hvězdička.
@@ -29,6 +30,17 @@ export function addPoint() {
   scene.showXmas(xmas);
   save();
   return starCount() > before;
+}
+
+// Dílek za příklad, hru nebo výlet. Za den jich je jen několik, zbytek hvězdiček je za úkoly.
+// Vrátí false, když už jsou dnešní vyčerpané.
+export function addPractice() {
+  if (practice(data)) { addPoint(); return true; }
+  if (!data.today.told) {
+    data.today.told = true;
+    tell('Za příklady, hry a výlety už máš dnes všechny dílky. Další budou zítra.', false, 'sun');
+  }
+  return false;
 }
 
 export function spend(stars) {

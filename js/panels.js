@@ -5,7 +5,7 @@ import * as limit from './limit.js';
 import { icon } from './px.js';
 import { data, game, save, w } from './state.js';
 import { $, el, scene, toast } from './ui.js';
-import { TASKS, WAIT_TASKS, whenText, currentTask } from './tasks.js';
+import { TASKS, WAIT_TASKS, whenText } from './tasks.js';
 import { ITEMS, SLOTS, price, forSale } from './clothes.js';
 import { portrait } from './animals.js';
 import { GROUPS, ROOM, itemName, thumbnail, used } from './room.js';
@@ -13,6 +13,7 @@ import { BADGES, FINDS, badgeValue, daysTogether } from './diary.js';
 import { XMAS_TEXTS } from './xmas.js';
 import { balance, pips, spend, starWord, xmasCount } from './rewards.js';
 import { dailyState, emit, progressText, waitState } from './progress.js';
+import { PRACTICE_PER_DAY, completion, newTask, repeatTask, today } from './pace.js';
 import { render } from './view.js';
 
 // ---------- Nákup za hvězdičky (společné pro oblečení i pokojíček) ----------
@@ -127,13 +128,16 @@ function row(cls, mark, text) {
 function tasksTab() {
   const list = el('ol', 'tasks');
   const x = w();
-  const main = currentTask(data.tasks.done);
+  const main = newTask(data);
+  const old = repeatTask(data);
   const wait = waitState();
   const day = dailyState();
   const xmas = xmasCount();
   if (main) list.append(row('current', icon('paw'), main.text(x) + progressText(main)));
   if (wait) list.append(row('current', icon('clock'), `${wait.task.text(x)}${progressText(wait.task)}<small>${wait.ready ? 'Už ho můžeš splnit!' : `Půjde splnit ${whenText(wait.at)}.`}</small>`));
-  const out = [starsLine(), list];
+  if (!main && TASKS.some((t) => !data.tasks.done.includes(t.id))) list.append(row('todo', icon('sun'), 'Další nové úkoly přijdou zítra.'));
+  if (old) list.append(row('current', icon(old.icon), `${old.text(x)}${progressText(old, data.repeat)}<small>Úkol na zopakování</small>`));
+  const out = [starsLine(), list, el('p', 'small', `Dílky za příklady, hry a výlety: dnes ${today(data).practice} z ${PRACTICE_PER_DAY}.`)];
   if (day) {
     const today = el('ol', 'tasks');
     for (const t of day.tasks) {
@@ -190,6 +194,9 @@ function roomTab() {
   return out;
 }
 
+let onNewPet = () => {};
+export const setOnNewPet = (fn) => { onNewPet = fn; };
+
 const dateText = (t) => new Date(t).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long' });
 
 function diaryTab() {
@@ -210,8 +217,26 @@ function diaryTab() {
     const got = data.badges.includes(b.id);
     badges.append(el('div', got ? 'got' : '', `${icon(b.icon)}<span><b>${b.name}</b>${b.about}${got ? '' : ` (${Math.min(b.goal, badgeValue(b, data, pet))} z ${b.goal})`}</span>`));
   }
+  const goal = completion(data, pet).rows.map(([a, have, need]) => `<div><span>${a}</span><b>${have} z ${need}</b></div>`).join('');
+  const more = [];
+  if (pet.complete) {
+    const b = el('button', 'math-btn', 'Založit nové zvířátko');
+    b.addEventListener('click', () => { sound.click(); onNewPet(); });
+    more.push(b);
+  }
+  if (data.album.length) {
+    const album = el('div', 'album');
+    for (const { pet: p } of data.album) {
+      const one = el('div', '', `<b></b><span>${dateText(p.bornAt)}</span>`);
+      one.prepend(portrait(p.species, p.gender, p.color, 'happy', p.wear));
+      one.querySelector('b').textContent = p.name;
+      album.append(one);
+    }
+    more.push(el('h3', '', 'Kompletní zvířátka'), album);
+  }
   return [
-    el('div', 'facts', facts.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')),
+    el('h3', '', pet.complete ? 'Zvířátko je kompletní!' : 'Cesta ke kompletnímu zvířátku'), el('div', 'facts', goal), ...more,
+    el('h3', '', 'O nás'), el('div', 'facts', facts.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')),
     el('h3', '', 'Nálezy z výletů'), finds, el('h3', '', 'Odznaky'), badges,
   ];
 }

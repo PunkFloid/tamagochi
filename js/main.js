@@ -21,6 +21,7 @@ import { holiday, GREETINGS } from './seasons.js';
 import { isBirthday } from './diary.js';
 import './panels.js';
 import './parent.js';
+import { checkComplete } from './complete.js';
 
 document.querySelectorAll('[data-icon]').forEach((e) => { e.innerHTML = icon(e.dataset.icon); });
 sound.setEnabled(data.settings.sound);
@@ -143,6 +144,7 @@ function loop() {
   checkBadges();
   checkGoals();
   showNews();
+  checkComplete();
 
   // Občas zvířátko připomene, co potřebuje.
   if (!pet.asleep && game.mode === 'idle' && now - lastNag > 90000) {

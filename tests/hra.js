@@ -76,7 +76,7 @@ async function play(name, width, height, part) {
   await shot('domecek');
   await fits('lišty', '#topbar *, #actions *');
 
-  await [beginning, later, rhythm][part - 1]();
+  await [beginning, later, rhythm, complete][part - 1]();
   assert.deepEqual(errors, []);
   await ctx.close();
   console.log(`${name}, část ${part}: v pořádku`);
@@ -270,6 +270,61 @@ async function play(name, width, height, part) {
   assert.equal((await saved()).pets[0].asleep, false);
   }
 
+  // Kompletní zvířátko: oznámení, pokračování a založení nového.
+  async function complete() {
+    const almost = (s) => {
+      s.points = 110; s.spent = 41;
+      s.tasks.done = 'feed pet play wash sleep count3 cz5 pr5 fewcoins allgood dayplan job trip newwear newroom count5 save5 streak5 cz10 pr10 count10 wait-food wait-pet wait-play wait-hello wait-wash wait-sleep wait-pet2 wait-count wait-feed2 wait-coins wait-count5 wait-count10'.split(' ');
+      s.wardrobe = { base: 0, owned: ['bow', 'cap', 'collar', 'santa', 'neckbow', 'scarf', 'glasses', 'flower', 'bandana', 'tshirt', 'sunglasses', 'beanie', 'sweater', 'party', 'dress'] };
+      s.pets[0].wear = { neck: 'scarf' };
+      s.pets[0].bornAt -= 9 * 86400000;
+    };
+    await setSave(page, almost);
+    await run(15000);
+    assert.equal(await page.isVisible('#donePanel'), false, 'chybí korunka');
+    await page.click('#starsBtn');
+    await page.click('[data-tab=diary]');
+    await shot('cesta');
+    assert.match(await page.textContent('#hubBody'), /Oblečení11 z 12/);
+    await page.click('#hubClose');
+    await page.click('#closetHit');
+    const crown = page.locator('.wear', { hasText: 'korunka' });
+    await crown.click();
+    await crown.click();
+    await page.click('#wardrobeClose');
+    await run(15000);
+    assert.match(await page.textContent('#doneTitle'), /Micka je kompletní/);
+    await shot('kompletni');
+    await fits('oznámení', '#donePanel .card, #donePanel button');
+    await page.click('#doneStay');
+    await run(15000);
+    assert.equal(await page.isVisible('#donePanel'), false, 'podruhé se neptá');
+    await page.click('#starsBtn');
+    await shot('ukoly-na-zopakovani');
+    assert.match(await page.textContent('#hubBody'), /na zopakování/);
+    await page.click('[data-tab=diary]');
+    await page.click('text=Založit nové zvířátko');
+    await page.click('#doneNew');
+    await shot('opravdu');
+    await fits('potvrzení', '#donePanel .card, #donePanel button');
+    await page.click('#doneYes');
+    await page.waitForSelector('#setup:not([hidden])');
+    await page.click('[data-species=dog]');
+    await page.click('[data-gender=m]');
+    await page.fill('#nameInput', 'Rek');
+    await page.click('#setupDone');
+    await run(15000);
+    const d = await saved();
+    assert.equal(d.pets.length, 1);
+    assert.equal(d.pets[0].name, 'Rek');
+    assert.equal(d.points, 0);
+    assert.equal(d.album[0].pet.name, 'Micka');
+    await page.click('#starsBtn');
+    await page.click('[data-tab=diary]');
+    await shot('album');
+    assert.match(await page.textContent('.album'), /Micka/);
+  }
+
   // Denní režim: únava, denní spánek, večerní koupel, noc a ráno.
   async function rhythm() {
     const jumpTo = async (h, m, days = 0) => {
@@ -443,7 +498,7 @@ async function setSave(page, change) {
 
 try {
   // obě otočení a všechny části naráz
-  await Promise.all([1, 2, 3].flatMap((part) => [play('nalezato', 1112, 834, part), play('nastojato', 834, 1112, part)]));
+  await Promise.all([1, 2, 3, 4].flatMap((part) => [play('nalezato', 1112, 834, part), play('nastojato', 834, 1112, part)]));
 } finally {
   await browser.close();
   server.close();

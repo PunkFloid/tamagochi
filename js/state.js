@@ -19,6 +19,14 @@ export function save() {
   if (!resetting) storage.save(data);
 }
 
+// Kompletní zvířátko se i s celou hrou uloží do alba a začne se od začátku s novým.
+export function startNewGame() {
+  save();
+  resetting = true;
+  storage.startNew(data, game.pet);
+  location.reload();
+}
+
 export function resetGame() {
   resetting = true;
   storage.reset();
