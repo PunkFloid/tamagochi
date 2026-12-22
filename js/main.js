@@ -3,6 +3,7 @@
 import * as storage from './storage.js';
 import * as Pet from './pet.js';
 import * as sound from './sound.js';
+import * as limit from './limit.js';
 import { createScene, decorationText } from './scene.js';
 import { XMAS_TEXTS, xmasSeason } from './xmas.js';
 import { holiday, GREETINGS } from './seasons.js';
@@ -854,27 +855,30 @@ scene.closetHit.addEventListener('click', () => {
 });
 $('wardrobeClose').addEventListener('click', () => { $('wardrobePanel').hidden = true; render(); });
 
-// ---------- Úplný restart: podržet 3 vteřiny a potvrdit ----------
-const resetBtn = $('resetBtn');
-let resetTimer = 0;
-function cancelReset() {
-  clearTimeout(resetTimer);
-  resetBtn.classList.remove('holding');
+// ---------- Tlačítka, která je potřeba podržet 3 vteřiny ----------
+function holdButton(button, done) {
+  let timer = 0;
+  const cancel = () => {
+    clearTimeout(timer);
+    button.classList.remove('holding');
+  };
+  button.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    cancel();
+    button.classList.add('holding');
+    timer = setTimeout(() => { cancel(); done(); }, 3000);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) button.addEventListener(type, cancel);
+  // Dotykem se "pointerleave" při sjetí prstu neozve, hlídáme to sami.
+  button.addEventListener('pointermove', (e) => {
+    if (!inRect(e.clientX, e.clientY, button.getBoundingClientRect())) cancel();
+  });
 }
-resetBtn.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  cancelReset();
-  resetBtn.classList.add('holding');
-  resetTimer = setTimeout(() => {
-    cancelReset();
-    $('tasksPanel').hidden = true;
-    $('resetPanel').hidden = false;
-  }, 3000);
-});
-for (const type of ['pointerup', 'pointercancel', 'pointerleave']) resetBtn.addEventListener(type, cancelReset);
-// Dotykem se "pointerleave" při sjetí prstu neozve, hlídáme to sami.
-resetBtn.addEventListener('pointermove', (e) => {
-  if (!inRect(e.clientX, e.clientY, resetBtn.getBoundingClientRect())) cancelReset();
+
+// ---------- Úplný restart: podržet 3 vteřiny a potvrdit ----------
+holdButton($('resetBtn'), () => {
+  $('tasksPanel').hidden = true;
+  $('resetPanel').hidden = false;
 });
 $('resetNo').addEventListener('click', () => { $('resetPanel').hidden = true; });
 $('resetYes').addEventListener('click', () => {
@@ -882,6 +886,100 @@ $('resetYes').addEventListener('click', () => {
   storage.reset();
   location.reload();
 });
+
+// ---------- Denní limit: zvířátko jde spát ----------
+function goToBed() {
+  if (!$('wardrobePanel').hidden) $('wardrobePanel').hidden = true;
+  $('tasksPanel').hidden = true;
+  $('resetPanel').hidden = true;
+  if (mode === 'math') math.close();
+  endMode();
+  unglow();
+  // Zvířátko usne samo. Úkol "Uspat" se tím nesplní.
+  pet.asleep = true;
+  scene.moveCat('bed');
+  $('toast').hidden = true;
+  clearTimeout(taskCardTimer);
+  taskCardTimer = 0;
+  $('taskCard').hidden = true;
+  $('limitTitle').textContent = `${w().name} už spí.`;
+  $('limitLock').hidden = false;
+  limit.setSlept(true);
+  sound.lullaby();
+  save();
+  render();
+}
+
+// Vrátí true, když se dnes už nehraje.
+function checkLimit() {
+  const locked = !$('limitLock').hidden;
+  if (limit.over() >= 0) {
+    // Rozpočítaný příklad se nechá dokončit, nejvýš ale 3 minuty.
+    if (!locked && (mode !== 'math' || limit.over() > 180)) goToBed();
+    return !$('limitLock').hidden;
+  }
+  if (limit.slept()) { // nový den, nebo rodič přidal čas
+    limit.setSlept(false);
+    $('limitLock').hidden = true;
+    if (pet.asleep) wakeUp(true);
+    renderTaskCard();
+  }
+  if (limit.shouldWarn()) toast(`${w().name} už zívá. Za chvilku půjde spát.`, 6000);
+  return false;
+}
+
+// ---------- Rodičovské nastavení ----------
+let gate = 0; // správný výsledek příkladu pro rodiče
+
+function askParent() {
+  const a = 12 + Math.floor(Math.random() * 8);
+  const b = 6 + Math.floor(Math.random() * 4);
+  gate = a * b;
+  $('parentQuestion').textContent = `Kolik je ${a} × ${b}?`;
+  $('parentAnswer').value = '';
+  $('parentGate').hidden = false;
+  $('parentSettings').hidden = true;
+  $('parentPanel').hidden = false;
+}
+
+function showParentSettings() {
+  $('parentGate').hidden = true;
+  $('parentSettings').hidden = false;
+  const on = limit.isOn();
+  $('parentSwitch').textContent = on ? 'Limit: ZAPNUTÝ' : 'Limit: VYPNUTÝ';
+  $('parentSwitch').classList.toggle('selected', on);
+  $('parentSwitch').setAttribute('aria-pressed', on);
+  $('parentLimits').hidden = !on;
+  $('parentUsed').textContent = `Dnes hráno: ${limit.usedMinutes()} min.`;
+  $('parentChoices').replaceChildren(...limit.CHOICES.map((m) => {
+    const b = document.createElement('button');
+    b.className = 'big-choice' + (m === limit.minutes() ? ' selected' : '');
+    b.textContent = `${m} min`;
+    b.addEventListener('click', () => { limit.setMinutes(m); showParentSettings(); });
+    return b;
+  }));
+  $('parentExtra').hidden = limit.over() < 0;
+}
+
+function closeParent() {
+  $('parentAnswer').blur();
+  $('parentPanel').hidden = true;
+  window.scrollTo(0, 0);
+  if (pet) checkLimit();
+}
+
+holdButton($('parentBtn'), () => { $('tasksPanel').hidden = true; askParent(); });
+holdButton($('limitParentBtn'), askParent);
+$('parentGate').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (Number($('parentAnswer').value) === gate) {
+    $('parentAnswer').blur();
+    showParentSettings();
+  } else askParent(); // špatně: nový příklad
+});
+$('parentSwitch').addEventListener('click', () => { limit.setOn(!limit.isOn()); showParentSettings(); });
+$('parentExtra').addEventListener('click', () => { limit.addExtra(); closeParent(); });
+for (const id of ['parentCancel', 'parentClose']) $(id).addEventListener('click', closeParent);
 
 // ---------- První spuštění: výběr zvířátka a jména ----------
 function setup() {
@@ -959,6 +1057,13 @@ function loop() {
   const live = now - pet.lastUpdate < 10000;
   Pet.tick(pet, now, live);
 
+  limit.count(!document.hidden && $('limitLock').hidden && $('parentPanel').hidden);
+  if (checkLimit()) {
+    if (now - lastSave > 5000) { lastSave = now; save(); }
+    render();
+    return;
+  }
+
   if (pet.asleep && pet.stats.energy >= 100) wakeUp(true);
   watchTasks();
   scene.showXmas(xmasCount());
@@ -1021,6 +1126,7 @@ function start(firstTime = false) {
     const need = Pet.biggestNeed(pet);
     toast(`Stýskalo se mi po tobě!${need ? ' ' + needText(need) : ''}`, 4500);
   }
+  checkLimit(); // dnes už dohráno, nebo je ráno a zvířátko se vzbudí
   setInterval(loop, 1000);
 }
 
@@ -1033,7 +1139,8 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', save);
 
 // Zvuk smí hrát až po prvním dotyku; zároveň skryje nápovědu.
-window.addEventListener('pointerdown', () => { sound.unlock(); }, { capture: true });
+window.addEventListener('pointerdown', () => { limit.touch(); sound.unlock(); }, { capture: true });
+window.addEventListener('pointermove', limit.touch, { capture: true });
 
 // Zákaz přibližování a menu při dlouhém podržení (iPad).
 document.addEventListener('gesturestart', (e) => e.preventDefault());

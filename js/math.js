@@ -224,6 +224,7 @@ export function createMath({ state, pet, portrait, sound, stars, onSolved, onPai
   }
 
   return {
+    close,
     // spočítat → koupit → done()
     food(done) {
       const dog = pet().species === 'dog';
