@@ -7,6 +7,9 @@ import { drawAnimal } from './animals.js';
 import { drawWreathAndSnowman, drawStockings, drawTree, drawCookies } from './xmas.js';
 import { wallColors, drawOutside, drawHoliday, raining } from './seasons.js';
 import { CLOSET, drawCloset } from './clothes.js';
+import { BIG } from './icons.js';
+import { skyAt, sun, roomShade } from './sun.js';
+import { drawBathroom, drawTubFront, drawShower } from './bath.js';
 
 // Ozdoby, které dítě získá za splněné úkoly (pořadí = pořadí hvězdiček).
 export function decorationText(n, pet) {
@@ -36,6 +39,8 @@ const BOWL = { x: 74, y: 16 };
 const YARN = { x: 106, y: 27 };
 // Nejmenší kus pokoje, který musí být vidět (v pixelech hry).
 const MIN_W = 250, MIN_H = 166, FLOOR_H = 52;
+// Jak dlouho se posouvá pozadí do koupelny a ve vaně se zvířátko usadí o kousek výš.
+const SLIDE_MS = 700, TUB_Y = 16;
 
 export function createScene(holder) {
   holder.innerHTML = '';
@@ -70,6 +75,9 @@ export function createScene(holder) {
   let spot = 'center';
   const pos = { ...SPOTS.center };
   let anim = null;
+  let bathing = false;
+  let slide = 0;              // 0 = pokoj, 1 = koupelna
+  let rinseUntil = 0;
 
   function fit() {
     const r = holder.getBoundingClientRect();
@@ -108,28 +116,39 @@ export function createScene(holder) {
   }
 
   function drawWindow(t) {
-    const x = ox, y = oy - 98;
-    box(c, x - 40, y, 81, 63, P.white);
-    box(c, x - 36, y + 4, 73, 55, flags.night ? P.night : P.sky);
-    if (flags.night) {
-      ellipse(c, x + 23, y + 18, 6, 6, P.yellow);
-      ellipse(c, x + 26, y + 16, 5, 5, P.night, null);
-      for (const [sx, sy] of [[-26, 14], [-12, 24], [24, 36], [-30, 8]]) rect(c, x + sx, y + sy, 1, 1, P.white);
+    const x = ox, y = oy - 104;
+    const sky = skyAt();
+    box(c, x - 48, y, 97, 76, P.white);
+    const band = 68 / sky.colors.length;
+    sky.colors.forEach((color, i) => rect(c, x - 44, y + 4 + Math.round(i * band), 89, Math.ceil(band), color));
+    rect(c, x - 44, y + 3, 89, 1, P.ink);
+    rect(c, x - 45, y + 4, 1, 68, P.ink);
+    rect(c, x + 45, y + 4, 1, 68, P.ink);
+    rect(c, x - 44, y + 72, 89, 1, P.ink);
+    if (sky.night) {
+      for (const [sx, sy] of [[-34, 14], [-17, 26], [30, 42], [-39, 9], [8, 12], [37, 30]]) rect(c, x + sx, y + sy, 1, 1, P.white);
+      if (!raining()) {
+        ellipse(c, x + 27, y + 20, 7, 7, P.yellow);
+        ellipse(c, x + 31, y + 18, 6, 6, sky.colors[0], null);
+      }
     } else if (!raining()) {
-      ellipse(c, x + 23, y + 18, 6, 6, P.yellow);
+      // slunce vychází vlevo, v poledne je nejvýš a zapadá vpravo
+      const sx = x - 32 + Math.round(sky.path * 64);
+      const sy = y + 56 - Math.round(Math.max(0, Math.sin(sky.path * Math.PI)) * Math.min(1, 0.35 + Math.max(0, sky.elevation) / 30) * 42);
+      ellipse(c, sx, sy, 7, 7, sky.phase === 'day' ? P.yellow : P.cat);
     }
-    if (!flags.night) {
-      for (const [sx, sy] of [[-30, 10], [2, 16]]) sprite(c, x + sx, y + sy, ['....aaaa....', '..aaaaaaaa..', 'aaaaaaaaaaaa'], { a: 'white' });
+    if (!sky.night) {
+      for (const [sx, sy] of [[-37, 10], [4, 18]]) sprite(c, x + sx, y + sy, ['....aaaa....', '..aaaaaaaa..', 'aaaaaaaaaaaa'], { a: 'white' });
     }
-    drawOutside(c, ox, oy, flags.night, t);
-    rect(c, x, y + 4, 1, 55, P.ink);
-    rect(c, x - 36, y + 31, 73, 1, P.ink);
-    for (const x0 of [x - 50, x + 37]) {
-      box(c, x0, y - 2, 14, 69, P.pink);
-      for (let i = 4; i < 13; i += 5) rect(c, x0 + i, y, 1, 65, P.red);
+    drawOutside(c, ox, oy, sky.night, t);
+    rect(c, x, y + 4, 1, 68, P.ink);
+    rect(c, x - 44, y + 38, 89, 1, P.ink);
+    for (const x0 of [x - 58, x + 45]) {
+      box(c, x0, y - 2, 14, 82, P.pink);
+      for (let i = 4; i < 13; i += 5) rect(c, x0 + i, y, 1, 78, P.red);
     }
-    box(c, x - 54, y - 5, 109, 5, P.purple);
-    box(c, x - 44, y + 63, 89, 5, P.panel);
+    box(c, x - 62, y - 5, 125, 5, P.purple);
+    box(c, x - 52, y + 76, 105, 5, P.panel);
   }
 
   function drawShelf() {
@@ -141,8 +160,7 @@ export function createScene(holder) {
       const x = ox - 104, y = oy - 88;
       box(c, x, y, 37, 29, P.purple);
       box(c, x + 3, y + 3, 31, 23, P.white);
-      const [rows, colors] = ICONS[species === 'dog' ? 'bone' : 'fish'];
-      sprite(c, x + 8, y + 9, rows, colors, 2);
+      bigIcon(species === 'dog' ? 'bone' : 'fish', x + 6, y + 3);
     },
     2() { // kytička na poličce
       box(c, ox + 89, oy - 64, 15, 12, P.red);
@@ -168,7 +186,7 @@ export function createScene(holder) {
       }
     },
     8() { // hvězdičky na zdi
-      for (const [x, y] of [[58, -104], [110, -98], [64, -72]]) sprite(c, ox + x, oy + y, ICONS.star[0], ICONS.star[1]);
+      for (const [x, y] of [[64, -100], [110, -98], [65, -72]]) sprite(c, ox + x, oy + y, ICONS.star[0], ICONS.star[1]);
     },
     9() { // škrabadlo nebo bouda
       if (species === 'dog') {
@@ -274,15 +292,20 @@ export function createScene(holder) {
     sprite(c, x + 8, y - 3, ['...ii', '..i..', 'ii...'], { i: 'ink' });
   }
 
+  function bigIcon(name, x, y) {
+    c.save();
+    c.translate(x, y);
+    BIG[name](c);
+    c.restore();
+  }
+
   function drawBubble(x, y, t) {
     const bob = Math.round(Math.sin(t / 500) * 1.5);
-    const [rows, colors] = ICONS[bubble];
-    const bx = x + 34, by = y - 107 + bob;
-    ellipse(c, x + 31, by + 31, 2, 2, P.white);
-    ellipse(c, x + 36, by + 27, 3, 3, P.white);
-    box(c, bx, by, 32, 24, P.white);
-    const w = Math.max(...rows.map((r) => r.length));
-    sprite(c, bx + 16 - w, by + 12 - rows.length, rows, colors, 2);
+    const bx = x + 33, by = y - 111 + bob;
+    ellipse(c, x + 31, by + 37, 2, 2, P.white);
+    ellipse(c, x + 36, by + 33, 3, 3, P.white);
+    box(c, bx, by, 34, 30, P.white);
+    bigIcon(bubble, bx + 5, by + 3);
   }
 
   // ---------- Snímek ----------
@@ -295,14 +318,8 @@ export function createScene(holder) {
     return [Math.round(Math.sin(p * Math.PI * 8) * 4), 0]; // oklepání
   }
 
-  let last = performance.now();
-  function draw(t) {
-    const step = Math.min(1, (t - last) / 300);
-    last = t;
-    const target = SPOTS[spot];
-    pos.x += (target.x - pos.x) * step;
-    pos.y += (target.y - pos.y) * step;
-
+  // Pokoj bez zvířátka.
+  function drawHome(t) {
     drawRoom();
     deco(5, t);
     drawWindow(t);
@@ -322,23 +339,61 @@ export function createScene(holder) {
     for (const n of [10, 11, 12]) deco(n, t);
     if (xmas !== null) drawCookies(c, ox, oy, hasXmas(t));
     drawHoliday(c, ox, oy);
+  }
+
+  // o kolik pixelů je pokoj odsunutý doleva (koupelna přijíždí zprava)
+  const shift = () => Math.round(W * slide * slide * (3 - 2 * slide));
+
+  let last = performance.now();
+  function draw(t) {
+    const dt = Math.max(0, t - last);
+    last = t;
+    const step = Math.min(1, dt / 300);
+    const target = SPOTS[spot];
+    pos.x += (target.x - pos.x) * step;
+    pos.y += (target.y - pos.y) * step;
+    slide = Math.max(0, Math.min(1, slide + (bathing ? dt : -dt) / SLIDE_MS));
+    const off = shift();
+
+    if (off < W) {
+      c.save();
+      c.translate(-off, 0);
+      drawHome(t);
+      c.restore();
+    }
+    if (off > 0) {
+      c.save();
+      c.translate(W - off, 0);
+      drawBathroom(c, W, H, ox, oy);
+      c.restore();
+    }
 
     const [dx, dy] = catOffset(t);
     const x = ox + Math.round(pos.x) + dx;
-    const y = oy + Math.round(pos.y) + dy;
+    const y = oy + Math.round(pos.y - (pos.y - TUB_Y) * (off / W)) + dy;
     drawAnimal(c, x, y, {
       species, gender, colorKey, face, dirt,
       sad: flags.sad, asleep: flags.sleeping, neckBow: has(3), wear,
     }, t);
     // Ležící zvířátko je celé nad okrajem pelíšku, aby mu nic nezakrylo tlapky.
-    if (spot === 'bed' && !flags.sleeping) drawBedFront();
+    if (spot === 'bed' && !flags.sleeping && !off) drawBedFront();
+    if (off > 0) {
+      c.save();
+      c.translate(W - off, 0);
+      drawTubFront(c, ox, oy, t);
+      if (t < rinseUntil) drawShower(c, ox, oy, t);
+      c.restore();
+    }
 
-    if (flags.night) {
-      c.fillStyle = 'rgba(43, 47, 92, 0.38)';
+    // spánek = zhasnuto; jinak se šeří podle toho, jak je venku
+    const shade = flags.night ? 0.38 : roomShade(sun().elevation);
+    if (shade > 0) {
+      c.fillStyle = `rgba(43, 47, 92, ${shade})`;
       c.fillRect(0, 0, W, H);
     }
     if (bubble) drawBubble(x, y, t);
 
+    closetHit.hidden = !closet || off > 0;
     Object.assign(closetHit.style, {
       left: (ox + CLOSET.x) * size + 'px', top: (oy + CLOSET.y - 4) * size + 'px',
       width: CLOSET.w * size + 'px', height: (CLOSET.h + 4) * size + 'px',
@@ -352,7 +407,9 @@ export function createScene(holder) {
 
   let prevFrame = 0;
   function frame(t) {
-    if (t - prevFrame > 60) { prevFrame = t; draw(t); } // cca 15 snímků za vteřinu stačí
+    // cca 15 snímků za vteřinu stačí, jen posun pozadí je plynulý
+    const sliding = bathing ? slide < 1 : slide > 0;
+    if (sliding || t - prevFrame > 60) { prevFrame = t; draw(t); }
     requestAnimationFrame(frame);
   }
 
@@ -365,13 +422,16 @@ export function createScene(holder) {
   }
   const catPoint = (dy) => screen(ox + pos.x, oy + pos.y + dy);
 
+  // Když je zvířátko ve vaně, blikání novinek v pokoji počká, až bude pokoj zase vidět.
+  const seenAt = () => performance.now() + (bathing ? 2200 : 0);
+
   const api = {
     catHit,
     closetHit,
     showCloset(on, isNew = false) {
       closet = on;
       closetHit.hidden = !on;
-      if (isNew) newCloset = performance.now();
+      if (isNew) newCloset = seenAt();
     },
     setPet(p) {
       wear = p.wear || {};
@@ -391,13 +451,15 @@ export function createScene(holder) {
     hop() { animate('hop', 1000); },
     showDecorations(count, highlight = -1) {
       decoCount = count;
-      newDeco = { index: highlight, at: performance.now() };
+      newDeco = { index: highlight, at: seenAt() };
     },
     showXmas(count) {
-      if (count !== null && xmas !== null && count > xmas) newXmas = { index: count, at: performance.now() };
+      if (count !== null && xmas !== null && count > xmas) newXmas = { index: count, at: seenAt() };
       xmas = count;
     },
     showStaticYarn(on) { yarnOn = on; },
+    bath(on) { bathing = on; if (!on) rinseUntil = 0; },
+    rinse(ms) { rinseUntil = performance.now() + ms; },
     mouthPoint: () => catPoint(-48),
     catCenter: () => catPoint(-30),
     catRect: () => catHit.getBoundingClientRect(),

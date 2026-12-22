@@ -47,8 +47,8 @@ export function drawWreathAndSnowman(c, ox, oy, has, wall) {
 
 export function drawStockings(c, ox, oy, has) {
   if (!has(7)) return;
-  rect(c, ox - 84, oy - 55, 32, 1, P.ink);
-  [[-82, P.red], [-67, P.green]].forEach(([dx, color]) => {
+  rect(c, ox - 93, oy - 55, 32, 1, P.ink);
+  [[-91, P.red], [-76, P.green]].forEach(([dx, color]) => {
     const x = ox + dx, y = oy - 54;
     box(c, x, y + 2, 8, 13, color);
     box(c, x, y + 11, 13, 7, color);

@@ -57,17 +57,17 @@ export function raining(now = new Date()) {
   return (s === 'spring' && n % 3 === 0) || (s === 'autumn' && n % 2 === 0);
 }
 
-// ---------- Výhled z okna (vnitřek okna je 73 × 55 pixelů od ox-36, oy-94) ----------
+// ---------- Výhled z okna (vnitřek okna je 89 × 68 pixelů od ox-44, oy-100) ----------
 export function drawOutside(c, ox, oy, night, t, now = new Date()) {
   const s = season(now), rain = raining(now), h = holiday(now);
-  const left = ox - 35, top = oy - 93, bottom = oy - 39;
+  const left = ox - 43, top = oy - 99, bottom = oy - 33;
 
-  if (rain && !night) rect(c, left, top, 71, 53, P.grey);
+  if (rain && !night) rect(c, left, top, 87, 66, P.grey);
   const ground = { winter: P.white, spring: P.green, summer: P.green, autumn: P.brown }[s];
-  rect(c, left, bottom - 8, 71, 8, ground);
+  rect(c, left, bottom - 10, 87, 10, ground);
 
   // strom za oknem
-  const x = ox - 22, y = bottom - 7;
+  const x = ox - 29, y = bottom - 9;
   rect(c, x - 1, y - 16, 3, 16, P.brown);
   if (s === 'winter') {
     for (const [dx, dy] of [[-8, -22], [8, -23], [0, -27]]) {
@@ -81,41 +81,41 @@ export function drawOutside(c, ox, oy, night, t, now = new Date()) {
     for (const [dx, dy] of [[-6, -23], [3, -27], [6, -19], [-2, -16], [0, -22]]) rect(c, x + dx, y + dy, 2, 2, dots);
   }
   if (s === 'spring' || s === 'summer') {
-    for (let i = 4; i < 70; i += 9) rect(c, left + i, bottom - 5 + (i % 2) * 2, 2, 2, i % 3 ? P.yellow : P.pink);
+    for (let i = 4; i < 86; i += 9) rect(c, left + i, bottom - 6 + (i % 2) * 2, 2, 2, i % 3 ? P.yellow : P.pink);
   }
 
   if (h === 'witches') { // ohýnek
-    const fx = ox + 22, fy = bottom - 4, k = Math.floor(t / 200) % 2;
+    const fx = ox + 30, fy = bottom - 4, k = Math.floor(t / 200) % 2;
     rect(c, fx - 8, fy, 17, 3, P.brown);
     ellipse(c, fx, fy - 6, 6, 7 + k, P.cat);
     ellipse(c, fx + k, fy - 4, 3, 4, P.yellow, null);
   }
   if (h === 'children') { // drak
-    const kx = ox + 20, ky = top + 26 + (Math.floor(t / 500) % 2);
+    const kx = ox + 28, ky = top + 30 + (Math.floor(t / 500) % 2);
     shape(c, [kx - 7, ky - 9, kx + 7, ky + 9], (px, py) => Math.abs(px - kx) / 7 + Math.abs(py - ky) / 9 <= 1, P.red);
     for (let i = 0; i < 12; i++) rect(c, kx - i, ky + 10 + Math.round(Math.sin(i / 2) * 2) + i / 2, 1, 1, P.ink);
   }
 
   if (s === 'winter') {
     for (let i = 0; i < 26; i++) {
-      const sx = left + ((i * 29 + Math.floor(t / 900 + i) % 3) % 71);
-      const sy = top + ((i * 17 + Math.floor(t / 160)) % 52);
+      const sx = left + ((i * 29 + Math.floor(t / 900 + i) % 3) % 87);
+      const sy = top + ((i * 17 + Math.floor(t / 160)) % 65);
       rect(c, sx, sy, i % 3 ? 1 : 2, i % 3 ? 1 : 2, P.white);
     }
   } else if (rain) {
     for (let i = 0; i < 24; i++) {
-      const sx = left + ((i * 31) % 70);
-      const sy = top + ((i * 19 + Math.floor(t / 60) * 4) % 50);
+      const sx = left + ((i * 31) % 86);
+      const sy = top + ((i * 19 + Math.floor(t / 60) * 4) % 63);
       rect(c, sx, sy, 1, 3, P.blue);
     }
   } else if (s === 'autumn') {
     for (let i = 0; i < 9; i++) {
-      const sx = left + ((i * 23 + Math.floor(t / 300 + i) % 4) % 69);
-      const sy = top + ((i * 13 + Math.floor(t / 240)) % 50);
+      const sx = left + ((i * 23 + Math.floor(t / 300 + i) % 4) % 85);
+      const sy = top + ((i * 13 + Math.floor(t / 240)) % 63);
       rect(c, sx, sy, 3, 2, i % 2 ? P.cat : P.yellow);
     }
   } else { // motýlci
-    for (const [bx, by, color] of [[18, -56, P.yellow], [-6, -76, P.pink]]) {
+    for (const [bx, by, color] of [[24, -56, P.yellow], [-8, -82, P.pink]]) {
       const wx = ox + bx + Math.round(Math.sin(t / 700 + by) * 6), wy = oy + by + Math.round(Math.cos(t / 500 + bx) * 3);
       const w = Math.floor(t / 250) % 2 ? 3 : 2;
       rect(c, wx - w, wy - 1, w, 3, color);
@@ -125,7 +125,7 @@ export function drawOutside(c, ox, oy, night, t, now = new Date()) {
   }
 
   if (h === 'newyear') { // ohňostroj
-    [[-18, -78, P.yellow], [20, -82, P.pink], [6, -62, P.sky]].forEach(([dx, dy, color], i) => {
+    [[-24, -82, P.yellow], [26, -86, P.pink], [8, -66, P.sky]].forEach(([dx, dy, color], i) => {
       const k = (t / 500 + i * 1.3) % 4;
       if (k > 2.6) return;
       const r = 3 + k * 3;
@@ -139,7 +139,7 @@ export function drawHoliday(c, ox, oy, now = new Date()) {
   const h = holiday(now);
   if (h === 'valentine') {
     for (let i = -3; i <= 3; i++) {
-      const x = ox + i * 14, y = oy - 112 + Math.abs(i % 2) * 3 + (9 - i * i);
+      const x = ox + i * 14, y = oy - 126 + Math.abs(i % 2) * 3 + (9 - i * i);
       sprite(c, x - 4, y, ICONS.heart[0], ICONS.heart[1]);
     }
     return;
