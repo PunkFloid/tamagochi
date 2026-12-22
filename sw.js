@@ -30,7 +30,7 @@ const FILES = [
   'js/pet.js',
   'js/progress.js',
   'js/px.js',
-  'js/quiz.js', 'js/world.js', 'js/shop.js', 'js/wares.js',
+  'js/quiz.js', 'js/words.js', 'js/world.js', 'js/shop.js', 'js/wares.js',
   'js/rewards.js',
   'js/room.js',
   'js/scene.js',

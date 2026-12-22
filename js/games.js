@@ -11,7 +11,8 @@ import { el, noLoupe } from './ui.js';
 import { screen, later, petPicture, finish, remember } from './overlay.js';
 import { addEarned, tally } from './rewards.js';
 import { emit } from './progress.js';
-import { mazeQuestions, catchRound, kindOf, kindPlural, LISTS, pairs, shuffle } from './quiz.js';
+import { mazeQuestions, catchRound, kindOf, kindPlural, LISTS, shuffle } from './quiz.js';
+import { pairs } from './words.js';
 import { makeMaze, open, follow, solution } from './maze.js';
 
 // Konec hry: zvířátko má radost, ale také se unaví, ušpiní a vyhládne mu.
@@ -33,7 +34,7 @@ export function chooseGame() {
   for (const [name, about, pic, run] of [
     ['Bludiště', `Najdi cestu. Dveře otevře správná odpověď.`, w().toyIcon, maze],
     ['Chytání písmen', 'Chytej do košíku správné souhlásky.', 'basket', catching],
-    ['Pexeso', 'Najdi dvojice slov, která znamenají opak.', 'letter', memory],
+    ['Pexeso', 'Hledej dvojice slov: opaky, nebo stejný význam.', 'letter', choosePairs],
   ]) {
     const b = el('button', 'game-card', `${icon(pic)}<b>${name}</b><span>${about}</span>`);
     b.addEventListener('click', () => { sound.click(); run(); });
@@ -376,14 +377,32 @@ export function catching() {
   requestAnimationFrame(() => { catcher.style.transform = `translateX(${field.clientWidth / 2 - catcher.offsetWidth / 2}px)`; });
 }
 
-// ---------- Pexeso s opačnými slovy ----------
-export function memory() {
+// ---------- Pexeso se slovy ----------
+const PAIR_KINDS = {
+  opposites: { name: 'Opaky', sub: 'antonyma', example: 'den a noc', ask: 'Najdi dvojice slov, která znamenají opak.', tell: 'jsou opačná slova' },
+  same: { name: 'Stejný význam', sub: 'synonyma', example: 'kluk a chlapec', ask: 'Najdi dvojice slov, která znamenají skoro totéž.', tell: 'znamenají skoro totéž' },
+};
+
+export function choosePairs() {
+  const body = screen('Jaké pexeso?', { cls: 'pick' });
+  for (const [kind, k] of Object.entries(PAIR_KINDS)) {
+    const b = el('button', 'game-card', `${icon('letter')}<b>${k.name}</b><span>${k.sub}<br>třeba ${k.example}</span>`);
+    b.addEventListener('click', () => { sound.click(); memory(kind); });
+    body.append(b);
+  }
+}
+
+export function memory(kind) {
   const N = 6;
+  const { ask, tell } = PAIR_KINDS[kind];
+  const round = pairs(kind, N, data.quiz.pairs);
+  data.quiz.pairs = [...(data.quiz.pairs || []), ...round.map((p) => p.id)].slice(-160);
+  save();
   const body = screen('Pexeso', { cls: 'memory' });
-  const say = el('p', 'math-say', 'Najdi dvojice slov, která znamenají opak.');
+  const say = el('p', 'math-say', ask);
   const grid = el('div', 'cards');
   body.append(say, grid);
-  const cards = shuffle(pairs(N).flatMap((p, k) => p.map((word) => ({ word, k }))));
+  const cards = shuffle(round.flatMap((p, k) => p.words.map((word) => ({ word, k }))));
   let first = null, busy = false, found = 0, turns = 0;
   for (const card of cards) {
     const b = el('button', 'mem', icon('paw'));
@@ -403,9 +422,9 @@ export function memory() {
         found++;
         for (const x of [other, card]) x.b.classList.add('match');
         sound.ok();
-        say.textContent = `${other.word} a ${card.word} jsou opačná slova.`;
+        say.textContent = `${other.word} a ${card.word} ${tell}.`;
         if (found === N) {
-          later(1500, () => won({ clean: true, event: 'pairs', title: 'Pexeso', again: memory, text: `Všechny dvojice jsou nalezené. Počet tahů: ${turns}.` }));
+          later(1500, () => won({ clean: true, event: 'pairs', title: 'Pexeso', again: () => memory(kind), text: `Všechny dvojice jsou nalezené. Počet tahů: ${turns}.` }));
         }
         return;
       }
