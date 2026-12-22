@@ -64,7 +64,6 @@ export function petPicture() {
   const show = (face) => box.replaceChildren(portrait(species, gender, color, face, wear));
   box.react = (face) => {
     show(face);
-    if (face === 'happy') sound.meow(1.1);
     clearTimeout(timer);
     if (face !== 'happy') timer = setTimeout(() => show('ok'), 1500);
   };

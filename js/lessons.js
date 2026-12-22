@@ -29,7 +29,7 @@ function control(kind, work) {
   return {
     miss() {
       if (!work.wrong) { work.wrong = true; save(); }
-      sound.boing();
+      sound.wrong();
       emit('miss');
     },
     // apply() se provede hned, ne až po pauze, aby o výsledek nešlo přijít.
@@ -47,7 +47,7 @@ function control(kind, work) {
       }
       save();
       refreshMeter();
-      sound.star();
+      sound.ok();
       later(1900, next);
     },
   };

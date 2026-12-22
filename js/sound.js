@@ -44,22 +44,23 @@ export function setVoice(species, gender) {
   voice.base = gender === 'm' ? 0.78 : 1.25;
 }
 
-// Haf haf: dvě krátká štěknutí.
+// Haf haf: dvě krátká veselá štěknutí, výška jde nahoru (klesající tón zněl jako chyba).
 function woof(pitch) {
-  [0, 0.22].forEach((delay) => {
+  [0, 0.2].forEach((delay) => {
     const t = ctx.currentTime + delay;
-    const g = envGain(t, 0.01, 0.04, 0.1, 0.3);
+    const g = envGain(t, 0.01, 0.03, 0.08, 0.25);
     const f = ctx.createBiquadFilter();
     f.type = 'lowpass';
-    f.frequency.value = 1100 * pitch;
+    f.frequency.value = 1800 * pitch;
     f.connect(g);
     const o = ctx.createOscillator();
     o.type = 'sawtooth';
-    o.frequency.setValueAtTime(420 * pitch, t);
-    o.frequency.exponentialRampToValueAtTime(150 * pitch, t + 0.14);
+    o.frequency.setValueAtTime(330 * pitch, t);
+    o.frequency.exponentialRampToValueAtTime(560 * pitch, t + 0.05);
+    o.frequency.exponentialRampToValueAtTime(420 * pitch, t + 0.11);
     o.connect(f);
     o.start(t);
-    o.stop(t + 0.17);
+    o.stop(t + 0.14);
   });
 }
 
@@ -162,20 +163,25 @@ export function bubble() {
   o.stop(t + 0.12);
 }
 
-// Boing (klubíčko).
-export function boing() {
+// Několik čistých tónů po sobě: [výška, za jak dlouho začne, jak dlouho doznívá].
+function notes(list, type, peak) {
   if (!ready()) return;
-  const t = ctx.currentTime;
-  const o = ctx.createOscillator();
-  o.type = 'triangle';
-  o.frequency.setValueAtTime(180, t);
-  o.frequency.exponentialRampToValueAtTime(620, t + 0.15);
-  o.frequency.exponentialRampToValueAtTime(300, t + 0.3);
-  const g = envGain(t, 0.01, 0.1, 0.2, 0.25);
-  o.connect(g);
-  o.start(t);
-  o.stop(t + 0.35);
+  for (const [freq, delay, release] of list) {
+    const t = ctx.currentTime + delay;
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.value = freq;
+    o.connect(envGain(t, 0.01, 0.05, release, peak));
+    o.start(t);
+    o.stop(t + 0.06 + release + 0.05);
+  }
 }
+
+// Správně: "cink-cink" nahoru, vysoké a jasné.
+export function ok() { notes([[1047, 0, 0.12], [1568, 0.11, 0.35]], 'sine', 0.2); }
+
+// Chyba: dva hluboké tlumené tóny dolů.
+export function wrong() { notes([[233, 0, 0.1], [175, 0.18, 0.25]], 'triangle', 0.3); }
 
 // Cinknutí za splněný úkol.
 export function star() {

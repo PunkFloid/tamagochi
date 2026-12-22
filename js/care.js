@@ -61,7 +61,7 @@ export function feed() {
     showFace('eat', 1300);
     fx(m, 'spark');
     toast('Mňam! Děkuju.');
-    setTimeout(() => { sound.meow(1.1); fx(scene.headPoint(), 'heart'); }, 900);
+    setTimeout(() => { sound.ok(); fx(scene.headPoint(), 'heart'); }, 900);
     game.mode = 'idle';
     tally('fed');
     emit('fed');
@@ -133,7 +133,7 @@ export function wash() {
           scene.rinse(1800);
           bathTimer = setTimeout(() => scene.bath(false), 2200);
           scene.shake();
-          sound.meow(1.15);
+          sound.ok();
           showFace('happy', 2000);
           fx(scene.headPoint(), 'spark');
           toast(`${w().name} je ${w().g('čisťoučká', 'čisťoučký')}!`);

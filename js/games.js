@@ -56,7 +56,7 @@ export function question(box, q, { onWrong, onRight }) {
       if (locked) return;
       if (text !== q.right) {
         b.disabled = true;
-        sound.boing();
+        sound.wrong();
         if (!wrong) emit(`miss-${q.subject}`);
         wrong = true;
         help.innerHTML = `<p>${q.hint}</p>`;
@@ -67,7 +67,7 @@ export function question(box, q, { onWrong, onRight }) {
       b.classList.add('right');
       if (q.full) box.querySelector('.math-big').textContent = q.full;
       help.innerHTML = `<p>Správně!</p>`;
-      sound.star();
+      sound.ok();
       if (!wrong) { tally(q.subject); emit(q.subject); }
       save();
       onRight(!wrong);
@@ -229,12 +229,12 @@ export function catching() {
         tile.gone = true;
         if (tile.good) {
           got++;
-          sound.bubble();
+          sound.ok();
           show('eat');
           help.textContent = '';
         } else {
           mistakes++;
-          sound.boing();
+          sound.wrong();
           show('sad');
           help.textContent = `${tile.letter} je ${kindOf(tile.letter)}. ${LISTS}`;
         }
@@ -290,7 +290,7 @@ export function memory() {
       if (other.k === card.k) {
         found++;
         for (const x of [other, card]) x.b.classList.add('match');
-        sound.star();
+        sound.ok();
         say.textContent = `${other.word} a ${card.word} jsou opačná slova.`;
         if (found === N) {
           later(1500, () => won({ clean: true, event: 'pairs', title: 'Pexeso', again: memory, text: `Všechny dvojice jsou nalezené. Počet tahů: ${turns}.` }));
