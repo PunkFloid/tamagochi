@@ -64,7 +64,7 @@ export function render() {
   const sleepBtn = btn('sleep');
   setIcon(sleepBtn.querySelector('.ico'), pet.asleep ? 'sun' : 'moon');
   sleepBtn.querySelector('.lbl').textContent = pet.asleep ? 'Vzbudit' : 'Spát';
-  for (const b of actionButtons) b.classList.toggle('disabled', pet.asleep ? b.dataset.action !== 'sleep' : !limit.allows(pet, b.dataset.action));
+  for (const b of actionButtons) b.classList.toggle('disabled', pet.asleep ? b.dataset.action !== 'sleep' : !limit.allows(pet, b.dataset.action, Date.now(), data.stock.shampoo));
 }
 
 export const unglow = () => actionButtons.forEach((b) => b.classList.remove('glow'));

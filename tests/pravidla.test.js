@@ -320,6 +320,9 @@ test('s limity: večer jen koupel a spánek, ve 21:00 je spánek na nule', () =>
     assert.equal(limit.stage(pet, T(20, 15)), 'bath');
     assert.equal(limit.allows(pet, 'sleep', T(20, 15)), false, 'neumyté spát nejde');
     assert.equal(limit.allows(pet, 'play', T(20, 15)), false);
+    assert.equal(limit.allows(pet, 'shop', T(20, 15), 2), false, 'šampon doma je');
+    assert.ok(limit.allows(pet, 'shop', T(20, 15), 0), 'pro šampon se smí');
+    assert.match(limit.notice(pet, words(null), T(20, 15), 0).text, /šampon/);
     playUntil(pet, T(21));
     assert.equal(pet.stats.energy, 0);
     pet.bathAt = T(20, 20);

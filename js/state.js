@@ -9,6 +9,7 @@ export const game = {
   pet: data.pets.find((p) => p.id === data.activePetId) || null,
   // idle | feeding | washing | falling-asleep | busy (otevřená hra, výlet, nákup nebo brigáda)
   mode: 'idle',
+  errand: false, // večerní nákup šamponu: tuhle obrazovku denní režim nezavře
 };
 
 // Čeština: tvary slov podle zvířátka (kočička, kocourek, fenka, pejsek).

@@ -80,7 +80,7 @@ for (const b of actionButtons) {
       glow('sleep');
       return;
     }
-    if (!limit.allows(pet, a)) {
+    if (!limit.allows(pet, a, Date.now(), data.stock.shampoo)) {
       petSays(limit.refusal(pet, w()), 4000);
       return;
     }
@@ -89,7 +89,7 @@ for (const b of actionButtons) {
   });
 }
 // Po návratu do pokojíčku se ukážou nové odměny.
-setOnClosed(() => { save(); render(); renderTaskCard(); showNews(); });
+setOnClosed(() => { game.errand = false; save(); render(); renderTaskCard(); showNews(); });
 
 $('soundBtn').addEventListener('click', () => {
   data.settings.sound = !data.settings.sound;
@@ -128,7 +128,7 @@ function followStage(now) {
     stageSince = now;
     if (stage) sound.sadMeow();
   }
-  if (!stage || now - stageSince < limit.GRACE || game.mode !== 'busy') return;
+  if (!stage || now - stageSince < limit.GRACE || game.mode !== 'busy' || game.errand) return;
   closeOverlay();
   petSays(limit.refusal(game.pet, w()), 5000);
 }

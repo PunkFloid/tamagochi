@@ -1,7 +1,7 @@
 // Denní režim zvířátka ("limity"). Zapíná a vypíná ho rodič. Když je vypnutý, nic z toho neplatí.
 //
 //  9:00–19:30  den: 10 minut hraní zvířátko úplně unaví, pak potřebuje hodinu spát
-// 19:30–21:00  večer: jde jen koupel a potom spánek, únava klesá tak, aby byla ve 21:00 na nule
+// 19:30–21:00  večer: jde jen koupel (a nákup šamponu, když došel) a potom spánek, únava klesá tak, aby byla ve 21:00 na nule
 // 21:00– 9:00  noc: spí se do 9:00; kdo zvířátko vzbudí dřív, má ho vyspané jen zčásti
 //
 // Nastavení se ukládá zvlášť, takže ho "Začít úplně znovu" nesmaže.
@@ -119,8 +119,10 @@ export function stage(pet, now = Date.now()) {
   }
   return pet.tired ? 'nap' : null;
 }
-export function allows(pet, action, now = Date.now()) {
+// shampoo = kolik šamponu je doma. Když večer došel, smí se pro něj do obchodu.
+export function allows(pet, action, now = Date.now(), shampoo = 1) {
   const s = stage(pet, now);
+  if (s === 'bath' && action === 'shop') return !shampoo;
   if (s === 'nap' && action === 'wash') return !!pet.muddy; // po výletě se smí umýt i unavené
   return !s || action === (s === 'bath' ? 'wash' : 'sleep');
 }
@@ -143,11 +145,13 @@ export function need(pet, now = Date.now()) {
 const clock = (t) => { const d = new Date(Math.ceil(t / MIN) * MIN); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
 // Karta nahoře v pokojíčku: co se právě děje. x = tvary slov podle zvířátka.
-export function notice(pet, x, now = Date.now()) {
+export function notice(pet, x, now = Date.now(), shampoo = 1) {
   if (!on) return null;
   if (pet.asleep) return { icon: 'moon', text: `${x.name} spí. Vzbudí se v ${clock(wakesAt(pet, now))}.` };
   return {
-    bath: { icon: 'sponge', text: `Je čas jít spát. ${x.name} se ale nejdřív potřebuje umýt.` },
+    bath: shampoo
+      ? { icon: 'sponge', text: `Je čas jít spát. ${x.name} se ale nejdřív potřebuje umýt.` }
+      : { icon: 'shampoo', text: `Je čas na koupel a spaní. Došel ale šampon, zajdi pro něj do obchodu.` },
     bed: { icon: 'moon', text: `${x.name} je po koupeli ${x.g('čistá', 'čistý')} a chce spát.` },
     nap: { icon: 'moon', text: `${x.name} je ${x.g('unavená', 'unavený')} a potřebuje si odpočinout.` },
   }[stage(pet, now)] || null;

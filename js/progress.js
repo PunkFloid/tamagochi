@@ -64,7 +64,7 @@ export function shopTask() {
 }
 
 let cardKey = '';
-const keyNow = () => { const s = shownTask(), wait = waitState(); return `${limit.notice(game.pet, w())?.text}|${s?.kind}|${s?.t.id}|${wait?.task.id}|${wait?.ready}`; };
+const keyNow = () => { const s = shownTask(), wait = waitState(); return `${limit.notice(game.pet, w(), Date.now(), data.stock.shampoo)?.text}|${s?.kind}|${s?.t.id}|${wait?.task.id}|${wait?.ready}`; };
 
 export function renderTaskCard() {
   const card = $('taskCard');
@@ -72,7 +72,7 @@ export function renderTaskCard() {
   const wait = waitState();
   cardKey = keyNow();
   card.classList.remove('done');
-  const now = limit.notice(game.pet, w());
+  const now = limit.notice(game.pet, w(), Date.now(), data.stock.shampoo);
   if (now) {
     card.hidden = false;
     card.innerHTML = `<span class="badge">${icon(now.icon)}</span><span>${now.text}</span>`;

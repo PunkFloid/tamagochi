@@ -441,6 +441,7 @@ async function play(name, width, height, part) {
     assert.ok((await pet()).stats.energy > 98);
 
     // večer: nejdřív koupel, potom spánek
+    await setSave(page, (s) => { s.stock.shampoo = 1; });
     await jumpTo(19, 40);
     assert.match(await card(), /umýt/);
     await act('feed');
@@ -450,6 +451,47 @@ async function play(name, width, height, part) {
     await run(3000);
     assert.equal((await pet()).asleep, false, 'neumyté spát nejde');
     await shot('vecer');
+
+    // došel šampon a nejsou peníze: obchod, brigáda (denní strop už je vyčerpaný) a zpátky ke koupeli
+    await setSave(page, (s) => {
+      s.stock = { food: 3, milk: 0, treat: 0, shampoo: 0 }; s.money = 0;
+      s.today = { ...s.today, earned: 90 };
+      s.basket = { items: ['food', 'milk'], step: 'pay', wrong: false };
+    });
+    await run(1500);
+    assert.match(await card(), /šampon/);
+    await act('wash');
+    assert.equal(await page.$('.sponge'), null, 'bez šamponu se nemyje');
+    await act('shop');
+    assert.equal(await page.locator('.good').count(), 1, 'večer jen šampon');
+    assert.equal(await page.locator('.door').count(), 1, 'večer jen brigáda');
+    await shot('vecerni-obchod');
+    await fits('večerní obchod', '.math-body *');
+    await page.click('.good');
+    await page.click('.math-btn.primary');
+    await run(200);
+    await page.click('.math-btn.primary');
+    for (let k = 0; k < 3; k++) await solve();
+    for (let k = 0; k < 20; k++) await page.clock.fastForward(9000);
+    assert.ok(await page.$('.math-head'), 'nákup šamponu se po dvou minutách nezavře');
+    await shot('sampon-za-brigadu');
+    assert.equal((await saved()).stock.shampoo, 5);
+    assert.equal((await saved()).basket, null, 'v košíku nezůstal druhý šampon');
+    await home();
+    await act('shop');
+    assert.equal(await page.$('.good'), null, 'se šamponem už se nakupovat nejde');
+
+    // a s penězi se šampon normálně koupí
+    await setSave(page, (s) => { s.stock.shampoo = 0; s.money = 300; });
+    await run(1500);
+    await act('shop');
+    assert.equal(await page.locator('.door').count(), 0);
+    await page.click('.good');
+    await page.click('.math-btn.primary');
+    await run(200);
+    if (await page.$('.math-purse')) await payExact(); else await solve();
+    assert.equal((await saved()).stock.shampoo, 5);
+    await home();
     await act('wash');
     await run(900);
     for (let k = 0; k < 40 && await page.$('.sponge'); k++) {
