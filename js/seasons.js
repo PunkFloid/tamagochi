@@ -1,7 +1,7 @@
 // Proměny během roku: počasí za oknem, barva zdi a výzdoba k svátkům.
 // Všechno se pozná jen z data v iPadu, internet není potřeba.
 
-import { P, rect, box, shape, ellipse, sprite, inEllipse, inLine, ICONS } from './px.js';
+import { P, rect, box, shape, ellipse, sprite, inEllipse, ICONS } from './px.js';
 
 export function season(now = new Date()) {
   return ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][now.getMonth()];
@@ -66,19 +66,20 @@ export function drawOutside(c, ox, oy, night, t, now = new Date()) {
   const ground = { winter: P.white, spring: P.green, summer: P.green, autumn: P.brown }[s];
   rect(c, left, bottom - 10, 87, 10, ground);
 
-  // strom za oknem
-  const x = ox - 29, y = bottom - 9;
-  rect(c, x - 1, y - 16, 3, 16, P.brown);
-  if (s === 'winter') {
-    for (const [dx, dy] of [[-8, -22], [8, -23], [0, -27]]) {
-      shape(c, [x - 9, y - 28, x + 9, y - 12], inLine([[x, y - 14], [x + dx, y + dy]], 1), P.brown, null);
-      rect(c, x + dx - 1, y + dy - 1, 3, 1, P.white);
+  // strom za oknem (vysoký, aby byl vidět i vedle zvířátka)
+  const x = ox - 31, y = bottom - 8;
+  rect(c, x - 1, y - 30, 3, 30, P.brown);
+  if (s === 'winter') { // zasněžený smrček
+    for (const [base, tip, half] of [[-8, -30, 13], [-22, -43, 11], [-35, -55, 9]]) {
+      const inside = (px, py) => py <= y + base && py >= y + tip && Math.abs(px - x - 0.5) <= 1 + ((py - y - tip) / (base - tip)) * half;
+      shape(c, [x - half - 1, y + tip, x + half + 2, y + base], inside, P.green);
+      shape(c, [x - half, y + tip, x + half, y + tip + 7], (px, py) => inside(px, py) && py < y + tip + 6, P.white, null);
     }
   } else {
     const leaves = { spring: P.green, summer: P.green, autumn: P.cat }[s];
-    ellipse(c, x, y - 21, 11, 10, leaves);
+    ellipse(c, x, y - 37, 13, 15, leaves);
     const dots = { spring: P.pink, summer: P.red, autumn: P.yellow }[s];
-    for (const [dx, dy] of [[-6, -23], [3, -27], [6, -19], [-2, -16], [0, -22]]) rect(c, x + dx, y + dy, 2, 2, dots);
+    for (const [dx, dy] of [[-7, -40], [3, -47], [6, -35], [-3, -30], [0, -39]]) rect(c, x + dx, y + dy, 2, 2, dots);
   }
   if (s === 'spring' || s === 'summer') {
     for (let i = 4; i < 86; i += 9) rect(c, left + i, bottom - 6 + (i % 2) * 2, 2, 2, i % 3 ? P.yellow : P.pink);
@@ -98,7 +99,7 @@ export function drawOutside(c, ox, oy, night, t, now = new Date()) {
 
   if (s === 'winter') {
     for (let i = 0; i < 26; i++) {
-      const sx = left + ((i * 29 + Math.floor(t / 900 + i) % 3) % 87);
+      const sx = left + ((i * 29 + Math.floor(t / 900 + i) % 3) % 85);
       const sy = top + ((i * 17 + Math.floor(t / 160)) % 65);
       rect(c, sx, sy, i % 3 ? 1 : 2, i % 3 ? 1 : 2, P.white);
     }

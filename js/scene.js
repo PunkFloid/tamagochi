@@ -117,12 +117,21 @@ export function createScene(holder) {
     }
   }
 
+  // barva mezi několika barvami, p = 0 až 1
+  function blend(colors, p) {
+    if (colors.length === 1) return colors[0];
+    const k = Math.min(colors.length - 2, Math.floor(p * (colors.length - 1)));
+    const q = p * (colors.length - 1) - k;
+    const part = (color, i) => parseInt(color.slice(1 + 2 * i, 3 + 2 * i), 16);
+    return `rgb(${[0, 1, 2].map((i) => Math.round(part(colors[k], i) * (1 - q) + part(colors[k + 1], i) * q)).join(',')})`;
+  }
+
   function drawWindow(t) {
     const x = ox, y = oy - 104;
     const sky = skyAt();
     box(c, x - 48, y, 97, 76, P.white);
-    const band = 68 / sky.colors.length;
-    sky.colors.forEach((color, i) => rect(c, x - 44, y + 4 + Math.round(i * band), 89, Math.ceil(band), color));
+    // barvy přecházejí plynule odshora dolů
+    for (let i = 0; i < 68; i++) rect(c, x - 44, y + 4 + i, 89, 1, blend(sky.colors, i / 67));
     rect(c, x - 44, y + 3, 89, 1, P.ink);
     rect(c, x - 45, y + 4, 1, 68, P.ink);
     rect(c, x + 45, y + 4, 1, 68, P.ink);
@@ -314,7 +323,7 @@ export function createScene(holder) {
   // Visí ze stropu. Když svítí a venku se stmívá, je pod ní teplé světlo.
   function drawLamp() {
     const y = oy - 111;
-    if (!flags.dark && sun().elevation < 3) {
+    if (!flags.dark && sun().elevation < -1) {
       c.fillStyle = 'rgba(255, 208, 74, 0.13)';
       c.beginPath();
       c.moveTo(ox - 10, y + 11);
