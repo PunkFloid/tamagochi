@@ -7,7 +7,7 @@ import { data, game, save, w } from './state.js';
 import { el } from './ui.js';
 import * as sound from './sound.js';
 import { screen, later, close, petPicture, refreshMeter, finish } from './overlay.js';
-import { addPoint, tally } from './rewards.js';
+import { addPractice, tally } from './rewards.js';
 import { emit } from './progress.js';
 import * as gen from './mathgen.js';
 
@@ -41,7 +41,7 @@ function control(kind, work) {
       work.wrong = false;
       apply();
       if (first) {
-        addPoint();
+        addPractice();
         tally('solved');
         emit('solved');
       }
