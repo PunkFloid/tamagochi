@@ -23,6 +23,7 @@ function emptySave() {
     tasks: { done: [] },
     math: { v: 2, feed: 2, shop: 2 }, // obtížnost počítání (1–3)
     points: 0,   // dílky do hvězdiček
+    starSize: 2, // kolik dílků je jedna hvězdička (podle toho jsou počítané points)
     shampoo: 0,  // na kolik koupelí ještě je
     settings: { sound: true },
   };
@@ -60,7 +61,10 @@ function migrate(data) {
   merged.tasks = { ...base.tasks, ...(data.tasks || {}) };
   merged.settings = { ...base.settings, ...(data.settings || {}) };
   // Starší uložená hra: za každý splněný úkol a kolo byla celá hvězdička, ta zůstane.
-  if (data.points === undefined) merged.points = (merged.tasks.done.length + (data.math?.stars || 0)) * 5;
+  if (data.points === undefined) merged.points = (merged.tasks.done.length + (data.math?.stars || 0)) * 2;
+  // Verze, kde bylo na hvězdičku pět dílků: hvězdičky zůstanou, rozdělaný dílek taky.
+  else if (!data.starSize) merged.points = Math.floor(data.points / 5) * 2 + (data.points % 5 >= 2 ? 1 : 0);
+  merged.starSize = 2;
   // Úrovně z lehčí verze počítání se nepřenášejí.
   if (data.math?.v !== 2) merged.math = base.math;
   merged.version = VERSION;

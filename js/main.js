@@ -168,8 +168,8 @@ function render() {
 }
 
 // ---------- Hvězdičky ----------
-// Každý splněný úkol i každý příklad napoprvé je jeden dílek. Pět dílků je hvězdička.
-const STAR_SIZE = 5;
+// Každý splněný úkol i každý příklad napoprvé je jeden dílek. Dva dílky jsou hvězdička.
+const STAR_SIZE = 2;
 const starCount = () => Math.floor(data.points / STAR_SIZE);
 const addPoint = () => { data.points++; };
 const pips = () => `<span class="pips">${Array.from({ length: STAR_SIZE }, (_, k) => `<i class="${k < data.points % STAR_SIZE ? 'on' : ''}"></i>`).join('')}</span>`;

@@ -2,7 +2,7 @@
 
 Hra pro iPad ve stylu Tamagoči. Dítě se stará o kočičku (nebo kocourka): krmí, hladí, hraje si, uspává a myje.
 Přitom plní malé úkoly, které učí ovládat iPad (klepnutí, dvojité klepnutí, přetažení, podržení, otočení iPadu, přidání na plochu).
-Každý splněný úkol a každý příklad napoprvé je jeden dílek. Pět dílků je hvězdička a nová ozdoba do domečku.
+Každý splněný úkol a každý příklad napoprvé je jeden dílek. Dva dílky jsou hvězdička a nová ozdoba do domečku.
 
 Počítání do 100 je součástí péče (2. třída): před krmením dítě spočítá, kolik jídla potřebuje, a koupí ho v obchůdku s mincemi.
 Před mytím kupuje šampon (vystačí na tři koupele). Po chybě přijde nápověda a obtížnost se přizpůsobuje.
