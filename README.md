@@ -86,6 +86,7 @@ a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.htm
 | `fonts/` | Pixelové písmo Press Start 2P (s licencí) |
 | `js/sound.js` | Zvuky (vyrábí se v prohlížeči, žádné soubory) |
 | `js/storage.js` | Ukládání hry |
+| `js/limit.js` | Denní limit hraní |
 | `js/math.js`, `js/mathgen.js` | Počítání a obchůdek při péči, příklady (úrovně obtížnosti) |
 | `js/social.js` | Příprava na 2. etapu (návštěvy), zatím nic nedělá |
 | `sw.js` | Aby hra fungovala bez internetu |
@@ -107,6 +108,15 @@ V horní liště klepni na hvězdičku a dole na **Začít úplně znovu**.
 
 Návštěvy mezi zvířátky přes internet a hra na iPhonu. Hra je na to připravená:
 každé zvířátko má své `id`, zařízení své `deviceId`, zvířátek může být víc a v `js/social.js` je místo pro napojení na server.
+
+## Denní limit
+
+Limit je **vypnutý**, dokud ho nezapneš. Po zapnutí zvířátko po 30 minutách hraní za den usne a hra se do zítřka zastaví. Počítá se jen čas, kdy je hra vidět
+a někdo se jí za poslední minutu dotkl. Rozpočítaný příklad se nechá dokončit.
+
+Limit změníš v okně **Úkoly** (nebo na obrazovce se spícím zvířátkem): podrž **Pro rodiče** 3 vteřiny a vyřeš
+příklad na násobení. Tam je přepínač zapnuto/vypnuto, výběr 15, 30, 45 nebo 60 minut a jde dnes přidat 15 minut.
+**Začít úplně znovu** limit nesmaže.
 
 ## Proměny během roku
 
