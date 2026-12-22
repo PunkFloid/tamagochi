@@ -38,7 +38,9 @@ export function createScene(holder) {
   closetHit.hidden = true;
   const lampHit = document.createElement('button');
   lampHit.id = 'lampHit';
-  holder.append(canvas, closetHit, lampHit, catHit);
+  const curtainHit = document.createElement('button');
+  curtainHit.id = 'curtainHit';
+  holder.append(canvas, closetHit, curtainHit, lampHit, catHit);
   const c = canvas.getContext('2d');
 
   let size = 4;               // kolik CSS pixelů má jeden pixel hry
@@ -48,7 +50,8 @@ export function createScene(holder) {
   let species = 'cat';
   let gender = 'f';
   let face = 'ok';
-  let flags = { sad: false, sleeping: false, dark: false };
+  let flags = { sad: false, sleeping: false, dark: false, curtains: false, wet: false };
+  let closed = 0;             // 0 = závěsy roztažené, 1 = zatažené
   let bubble = null;
   let speaking = false;       // zvířátko právě mluví, obrázek potřeby počká
   let dirt = 0;
@@ -135,10 +138,11 @@ export function createScene(holder) {
     drawOutside(c, ox, oy, sky.night, t);
     rect(c, x, y + 4, 1, 68, P.ink);
     rect(c, x - 44, y + 38, 89, 1, P.ink);
-    for (const x0 of [x - 58, x + 45]) {
+    const wide = 14 + Math.round(45 * closed);
+    for (const x0 of [x - 58, x + 59 - wide]) {
       const [cloth, fold] = ROOM[used(room, 'curtain')].colors();
-      box(c, x0, y - 2, 14, 82, cloth);
-      for (let i = 4; i < 13; i += 5) rect(c, x0 + i, y, 1, 78, fold);
+      box(c, x0, y - 2, wide, 82, cloth);
+      for (let i = 4; i < wide - 1; i += 5) rect(c, x0 + i, y, 1, 78, fold);
     }
     box(c, x - 62, y - 5, 125, 5, P.purple);
     box(c, x - 52, y + 76, 105, 5, P.panel);
@@ -283,6 +287,7 @@ export function createScene(holder) {
     pos.y += (target.y - pos.y) * step;
     slide = Math.max(0, Math.min(1, slide + (bathing ? dt : -dt) / SLIDE_MS));
     const off = shift();
+    closed = Math.max(0, Math.min(1, closed + (flags.curtains ? dt : -dt) / 500));
 
     if (off < W) {
       c.save();
@@ -304,6 +309,13 @@ export function createScene(holder) {
       species, gender, colorKey, face, dirt,
       sad: flags.sad, asleep: flags.sleeping, wear,
     }, t);
+    if (flags.wet) { // z mokrého zvířátka kape
+      for (let i = 0; i < 9; i++) {
+        const dx = ((i * 23) % 49) - 24, fall = (t / 14 + i * 31) % 66;
+        rect(c, x + dx, y - 70 + Math.round(fall), 2, 4, P.blue);
+        rect(c, x + dx, y - 70 + Math.round(fall), 1, 1, P.white);
+      }
+    }
     // Ležící zvířátko je celé nad okrajem pelíšku, aby mu nic nezakrylo tlapky.
     if (spot === 'bed' && !flags.sleeping && !off) drawBedFront();
     if (off > 0) {
@@ -331,6 +343,10 @@ export function createScene(holder) {
     lampHit.hidden = off > 0;
     const lampText = flags.dark ? 'Rozsvítit' : 'Zhasnout';
     if (lampHit.getAttribute('aria-label') !== lampText) lampHit.setAttribute('aria-label', lampText);
+    curtainHit.hidden = off > 0;
+    const curtainText = flags.curtains ? 'Roztáhnout závěsy' : 'Zatáhnout závěsy';
+    if (curtainHit.getAttribute('aria-label') !== curtainText) curtainHit.setAttribute('aria-label', curtainText);
+    place(curtainHit, ox - 58, oy - 106, 117, 82);
     place(lampHit, ox + LAMP.x - 12, oy + LAMP.y - 6, 24, 36);
     place(closetHit, ox + CLOSET.x, oy + CLOSET.y - 4, CLOSET.w, CLOSET.h + 4);
     // Neviditelná plocha pro dotyk se hýbe s kočičkou. Ležící je nízká, aby nezakrývala lampu.
@@ -372,6 +388,7 @@ export function createScene(holder) {
     catHit,
     closetHit,
     lampHit,
+    curtainHit,
     showCloset(on, isNew = false) {
       closet = on;
       closetHit.hidden = !on;

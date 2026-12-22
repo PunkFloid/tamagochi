@@ -44,10 +44,10 @@ export function render() {
   }
 
   scene.setFace(tempFace || (pet.asleep ? 'sleep' : mood));
-  if (pet.asleep) data.lightOff = true; // spí se jen potmě
-  scene.setFlags({ sad: mood === 'sad' && !pet.asleep, sleeping: pet.asleep, dark: !!data.lightOff });
-  const picture = { food: w().foodIcon, fun: w().toyIcon }[need] || Pet.NEED_PICTURE[need];
-  scene.setBubble(!pet.asleep && mode === 'idle' && need ? picture : null);
+  if (pet.asleep && limit.nightTime()) data.lightOff = data.curtains = true; // v noci se spí potmě a se zataženými závěsy
+  scene.setFlags({ sad: mood === 'sad' && !pet.asleep, sleeping: pet.asleep, dark: !!data.lightOff, curtains: !!data.curtains, wet: !!pet.wet && !pet.asleep });
+  const picture = pet.wet ? 'towel' : { food: w().foodIcon, fun: w().toyIcon }[need] || Pet.NEED_PICTURE[need];
+  scene.setBubble(!pet.asleep && mode === 'idle' && (need || pet.wet) ? picture : null);
   scene.setDirt((50 - pet.stats.clean) / 35);
 
   $('petName').textContent = pet.name;

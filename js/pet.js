@@ -66,6 +66,7 @@ export function value(pet, key) {
 // Po výletě je zvířátko od bláta a potřebuje umýt. Na koupel se pak nemusí čekat ani s limity.
 export function getMuddy(pet) {
   pet.stats.clean = clamp(Math.min(pet.stats.clean - 40, 25));
+  pet.wet = false;
   pet.muddy = true;
 }
 
