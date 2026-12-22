@@ -105,7 +105,7 @@ export function drawBody(c, item, inside, [x0, y0, x1, y1]) {
 }
 
 // ---------- Skříň vedle zvířátka ----------
-export const CLOSET = { x: 74, y: -42, w: 28, h: 50 };
+export const CLOSET = { x: 60, y: -42, w: 28, h: 50 };
 
 export function drawCloset(c, ox, oy) {
   const x = ox + CLOSET.x, y = oy + CLOSET.y, { w, h } = CLOSET;

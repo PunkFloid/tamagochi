@@ -12,9 +12,9 @@ export const XMAS_TEXTS = [
   'Pod stromečkem je dárek!',
   'Na zdi visí vánoční punčochy.',
   'Pod stromečkem přibyly další dárky.',
-  'Za oknem stojí sněhulák.',
+  'Přibyl malý sněhulák.',
   'Na stromeček přibyl řetěz.',
-  'Na okno přibyl věnec.',
+  'Na zeď přibyl věnec.',
   'Na talířku je vánoční cukroví!',
 ];
 
@@ -25,24 +25,23 @@ export function xmasSeason(now = new Date()) {
   return null;
 }
 
-// Sněhulák a věnec v okně.
-export function drawXmasWindow(c, ox, oy, has) {
+// Věnec visí na zdi nad obrázkem a sněhulák stojí vpředu na zemi, aby je zvířátko nezakrylo.
+export function drawWreathAndSnowman(c, ox, oy, has, wall) {
   if (has(9)) {
-    const x = ox + 27, y = oy - 40;
-    ellipse(c, x, y - 5, 7, 6, P.white);
-    ellipse(c, x, y - 14, 5, 4.5, P.white);
-    box(c, x - 4, y - 23, 9, 6, P.red);
-    rect(c, x - 2, y - 15, 1, 1, P.ink);
-    rect(c, x + 2, y - 15, 1, 1, P.ink);
-    rect(c, x, y - 13, 3, 1, P.cat);
+    const x = ox + 66, y = oy + 50;
+    ellipse(c, x, y - 5, 6, 5, P.white);
+    ellipse(c, x, y - 13, 4.5, 4, P.white);
+    box(c, x - 4, y - 21, 9, 5, P.red);
+    rect(c, x - 2, y - 14, 1, 1, P.ink);
+    rect(c, x + 2, y - 14, 1, 1, P.ink);
+    rect(c, x, y - 12, 3, 1, P.cat);
   }
   if (has(11)) {
-    const x = ox - 20, y = oy - 82;
-    rect(c, x, oy - 94, 1, 6, P.red);
-    ellipse(c, x, y, 10, 10, P.green);
-    ellipse(c, x, y, 4, 4, P.sky);
-    for (const [dx, dy] of [[-7, -2], [6, -4], [4, 6], [-4, 6]]) rect(c, x + dx, y + dy, 2, 2, P.red);
-    box(c, x - 5, y - 11, 11, 5, P.red);
+    const x = ox - 86, y = oy - 99;
+    ellipse(c, x, y, 9, 9, P.green);
+    ellipse(c, x, y, 3.5, 3.5, wall);
+    for (const [dx, dy] of [[-6, -2], [5, -4], [3, 5], [-4, 5]]) rect(c, x + dx, y + dy, 2, 2, P.red);
+    box(c, x - 4, y - 10, 9, 4, P.red);
   }
 }
 
@@ -123,7 +122,7 @@ export function drawTree(c, W, ox, oy, has, t) {
 
 export function drawCookies(c, ox, oy, has) {
   if (!has(12)) return;
-  const x = ox - 70, y = oy + 34;
+  const x = ox - 72, y = oy + 44;
   ellipse(c, x, y, 16, 5, P.white);
   for (const [dx, dy] of [[-9, -1], [-2, -3], [6, -2], [1, 1]]) {
     ellipse(c, x + dx, y + dy, 3.5, 3, P.cat);

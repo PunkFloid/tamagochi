@@ -144,7 +144,7 @@ export function drawHoliday(c, ox, oy, now = new Date()) {
     }
     return;
   }
-  const x = ox - 70, y = oy + 34;
+  const x = ox - 70, y = oy + 44;
   if (h === 'easter') { // košík s vajíčky
     [[-7, P.red], [0, P.yellow], [7, P.blue]].forEach(([dx, color]) => {
       ellipse(c, x + dx, y - 5, 4, 5, color);

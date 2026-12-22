@@ -4,7 +4,7 @@
 
 import { P, rect, box, shape, ellipse, sprite, inEllipse, ICONS } from './px.js';
 import { drawAnimal } from './animals.js';
-import { drawXmasWindow, drawStockings, drawTree, drawCookies } from './xmas.js';
+import { drawWreathAndSnowman, drawStockings, drawTree, drawCookies } from './xmas.js';
 import { wallColors, drawOutside, drawHoliday, raining } from './seasons.js';
 import { CLOSET, drawCloset } from './clothes.js';
 
@@ -35,7 +35,7 @@ const SPOTS = { center: { x: 0, y: 24 }, bed: { x: -82, y: 18 } };
 const BOWL = { x: 74, y: 16 };
 const YARN = { x: 106, y: 27 };
 // Nejmenší kus pokoje, který musí být vidět (v pixelech hry).
-const MIN_W = 250, MIN_H = 158, FLOOR_H = 42;
+const MIN_W = 250, MIN_H = 166, FLOOR_H = 52;
 
 export function createScene(holder) {
   holder.innerHTML = '';
@@ -186,20 +186,20 @@ export function createScene(holder) {
       box(c, x - 8, oy + 6, 27, 7, P.purple);
     },
     10() { // balónky
-      for (const [dx, dy, col] of [[59, -46, P.red], [69, -56, P.yellow], [66, -36, P.blue]]) {
-        rect(c, ox + dx, oy + dy + 6, 1, -22 - (dy + 6), P.ink);
+      for (const [dx, dy, col] of [[-126, -90, P.red], [-115, -98, P.yellow], [-113, -80, P.blue]]) {
+        rect(c, ox + dx, oy + dy + 6, 1, -62 - (dy + 6), P.ink);
         ellipse(c, ox + dx, oy + dy, 5, 6, col);
       }
     },
     11() { // hodiny
-      const x = ox + 87, y = oy - 90;
+      const x = ox + 87, y = oy - 97;
       ellipse(c, x, y, 10, 10, P.purple);
       ellipse(c, x, y, 7.5, 7.5, P.white);
       rect(c, x, y - 5, 1, 6, P.ink);
       rect(c, x, y, 5, 1, P.ink);
     },
     12() { // dort
-      const x = ox - 40, y = oy + 34;
+      const x = ox - 42, y = oy + 47;
       box(c, x - 10, y - 8, 21, 11, P.light);
       rect(c, x - 9, y - 7, 19, 3, P.pink);
       rect(c, x, y - 13, 1, 5, P.blue);
@@ -260,7 +260,7 @@ export function createScene(holder) {
 
   function drawMouse() {
     if (!has(7)) return;
-    const x = ox + 40, y = oy + 34;
+    const x = ox + 40, y = oy + 46;
     if (species === 'dog') { // gumová kachnička
       ellipse(c, x, y, 8, 5, P.yellow);
       ellipse(c, x - 5, y - 6, 4.5, 4.5, P.yellow);
@@ -306,7 +306,6 @@ export function createScene(holder) {
     drawRoom();
     deco(5, t);
     drawWindow(t);
-    if (xmas !== null) drawXmasWindow(c, ox, oy, hasXmas(t));
     drawShelf();
     for (const n of [1, 2, 8, 9]) deco(n, t);
     deco(4, t);
@@ -319,6 +318,7 @@ export function createScene(holder) {
     drawBowl();
     if (yarnOn) drawYarn();
     drawMouse();
+    if (xmas !== null) drawWreathAndSnowman(c, ox, oy, hasXmas(t), wallColors()[0]);
     for (const n of [10, 11, 12]) deco(n, t);
     if (xmas !== null) drawCookies(c, ox, oy, hasXmas(t));
     drawHoliday(c, ox, oy);
