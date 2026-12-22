@@ -135,6 +135,9 @@ async function play(name, width, height, part) {
   await home();
   await act('play');
   await page.click('.game-card >> nth=1');
+  await run(200);
+  await shot('chytani-zadani');
+  await page.click('.catch-start button');
   await run(4000);
   await shot('chytani');
   for (let k = 0; k < 400 && await page.$('.field'); k++) {
@@ -146,7 +149,7 @@ async function play(name, width, height, part) {
       const good = lists[Object.keys(lists).find((k) => document.querySelector('.math-say').textContent.includes(k))].split(' ');
       const all = [...document.querySelectorAll('.tile')].map((e) => ({ r: e.getBoundingClientRect(), ok: good.includes(e.textContent) }));
       const t = all.filter((x) => x.ok).sort((a, b) => b.r.top - a.r.top)[0];
-      const x = t ? t.r.left + 34 : f.left + 20;
+      const x = t ? t.r.left + 44 : f.left + 20;
       document.querySelector('.field').dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: f.bottom - 20, bubbles: true }));
     });
     await run(200);
