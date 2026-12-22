@@ -1,39 +1,28 @@
 # Moje kočička 🐱
 
-Hra pro iPad ve stylu Tamagoči. Dítě se stará o kočičku (nebo kocourka): krmí, hladí, hraje si, uspává a myje.
-Přitom plní úkoly o péči, počítání a šetření. Úkoly říkají, čeho dosáhnout, ne kam klepnout.
-Každý splněný úkol a každý příklad napoprvé je jeden dílek. Dva dílky jsou hvězdička a nová ozdoba do domečku.
-
-Počítání do 100 je součástí péče (2. třída): před krmením dítě spočítá, kolik jídla potřebuje, a koupí ho v obchůdku s mincemi.
-Před mytím kupuje šampon (vystačí na tři koupele). Po chybě přijde nápověda a obtížnost se přizpůsobuje.
+Hra pro iPad ve stylu Tamagoči pro druhačku. Dítě se stará o kočičku, kocourka, fenku nebo pejska.
+Učení je součástí péče a každý výsledek ve hře něco změní.
 
 - Zvířátko nikdy neumře. Když se o něj nikdo nestará, je jen smutné a v bublince ukazuje, co potřebuje.
-- Hra běží celá v iPadu, nepotřebuje server ani účet. Stav se ukládá v Safari (localStorage).
-- Funguje i bez internetu, jakmile se jednou načte.
+- Hra běží celá v iPadu, nepotřebuje internet, server ani účet.
 
-**Hra běží tady:** https://punkfloid.github.io/tamagochi/
+## Jak se hraje
 
----
+| Tlačítko | Co se děje | Co se učí |
+|---|---|---|
+| **Krmit** | Koupit jídlo v obchůdku: zaplatit mincemi a spočítat, kolik zbylo v pokladničce. | počítání do 100 |
+| **Umýt** | Koupit šampon (vystačí na tři koupele) a vydrhnout zvířátko houbičkou. | počítání do 100 |
+| **Brigáda** | Dílna na korálky: tři objednávky a výplata do pokladničky. Jde hrát kdykoli. | počítání do 100 |
+| **Hrát** | Bludiště s dveřmi, chytání písmen a pexeso s opačnými slovy. | čeština: i/y, tvrdé, měkké a obojetné souhlásky, opačná slova |
+| **Výlet** | Cesta krajinou podle ročního období. Na konci zvířátko něco najde. | prvouka: roční období a svátky |
+| **Spát** | Zhasnout lampu a uložit zvířátko do pelíšku. | |
 
-## Zvířátka a úkoly
-
-Na začátku si dítě vybere kočku nebo pejska, holku nebo kluka, barvu a jméno. Jiné zvířátko jde vybrat po **Začít úplně znovu** (v okně Úkoly, podržet 3 vteřiny).
-Holka má mašli, řasy, růžový pelíšek a vyšší hlas. Kluk má kšiltovku, obojek, modrý pelíšek a hlubší hlas.
-Kromě obyčejných úkolů jsou i **čekací**: dají se splnit až za čtvrt hodiny, za hodinu, za tři hodiny nebo další den.
-
----
-
-## Jak hru dostat na iPad
-
-1. Na iPadu otevři v **Safari** adresu https://punkfloid.github.io/tamagochi/
-2. Nahoře vpravo klepni na **Sdílet** (čtvereček se šipkou nahoru).
-3. Vyber **Přidat na plochu** a potvrď **Přidat**.
-4. Na ploše je teď ikonka **Kočička**. Spouštěj hru vždy přes ni: poběží přes celou obrazovku jako opravdová aplikace.
-
-> Pozor: hra uložená na ploše a hra otevřená v Safari mají každá své vlastní uložení.
-> Dcera by proto měla hrát vždy z ikonky na ploše.
-
-Zvuk: když hra mlčí, zkontroluj, že iPad nemá ztlumený zvuk a že v horní liště hry je reproduktor bez křížku.
+- Výsledky se píšou na číselné klávesnici. Po chybě přijde nápověda a obtížnost se přizpůsobuje.
+- V pokladničce je nejvýš 100 Kč, takže se počítá pořád do sta. Když peníze na nákup nestačí, spočítá se, kolik chybí, a jde se na brigádu.
+- Rozdělaný nákup i brigáda se pamatují. Odchodem se nic neztratí a hvězdičky se nedají získat dvakrát.
+- Splněný úkol, příklad napoprvé nebo hra bez chyby je jeden dílek. Dva dílky jsou hvězdička.
+- V okně **Úkoly** jsou tři záložky: úkoly (hlavní, čekací a tři dnešní, které se každý den mění),
+  **Pokojíček** (věci, tapety, koberce a další za hvězdičky) a **Deník** (dny spolu, nálezy z výletů, odznaky).
 
 ---
 
@@ -48,16 +37,11 @@ Po úpravě hry stačí znovu kliknout na ▶︎. S placeným účtem vydrží a
 
 ---
 
-## Jak hru zveřejnit na GitHub Pages (jednou, na začátku)
+## Webová verze
 
-GitHub Pages je zdarma hosting přímo z tohoto repozitáře. Nastavení je jednorázové:
-
-1. Na GitHubu otevři repozitář **tamagochi** → **Settings** → vlevo **Pages**.
-2. V části **Build and deployment** vyber **Source: Deploy from a branch**.
-3. Jako **Branch** vyber `main` a složku `/ (root)`, klikni **Save**.
-4. Za 1–2 minuty bude hra na adrese `https://punkfloid.github.io/tamagochi/`.
-
-Repozitář musí být **veřejný** (Public), jinak Pages zdarma nefungují.
+Hra jde spustit i jako web přes GitHub Pages, teď ale zapnutá není. Zapíná se v repozitáři:
+**Settings** → **Pages** → **Deploy from a branch** → `main` a `/ (root)`.
+Aplikace a web mají každý své vlastní uložení.
 
 ---
 
@@ -65,7 +49,7 @@ Repozitář musí být **veřejný** (Public), jinak Pages zdarma nefungují.
 
 1. Ve VS Code: **Command Palette** (Cmd+Shift+P) → **Git: Clone** → vlož `https://github.com/PunkFloid/tamagochi`.
 2. Uprav soubor, ulož, vlevo v **Source Control** napiš popis změny, klikni **Commit** a pak **Sync Changes**.
-3. Za minutu–dvě je změna na webu. Na iPadu hru zavři a znovu otevři (případně dvakrát), aby se načetla nová verze.
+3. Do aplikace na iPadu se změna dostane až novým sestavením v Xcode (▶︎).
 
 Vyzkoušet na počítači: otevři složku ve VS Code, v Terminálu spusť `python3 -m http.server 8000`
 a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.html` nestačí.)
@@ -74,45 +58,60 @@ a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.htm
 
 | Soubor | Co v něm je |
 |---|---|
-| `index.html` | Kostra stránky: horní lišta, domeček, tlačítka, okno s pojmenováním |
-| `style.css` | Barvy, rozložení na výšku i na šířku, animace |
-| `js/main.js` | Hlavní logika: co dělají tlačítka a dotyky, hlášky, nápověda |
-| `js/pet.js` | Pravidla péče: jak rychle ubývá jídlo, spánek… a kdy je kočička smutná |
-| `js/kinds.js` | Kočka a pes, holka a kluk: české tvary slov, jídlo, hračka |
-| `js/animals.js` | Obrázky kočky a psa |
-| `js/tasks.js` | Seznam úkolů (texty jdou snadno měnit) |
-| `js/scene.js` | Pixelový obrázek domečku a kočičky, barvy srsti, ozdoby za hvězdičky |
-| `js/px.js` | Barvy, ikonky a pomůcky pro pixelovou grafiku |
-| `fonts/` | Pixelové písmo Press Start 2P (s licencí) |
-| `js/sound.js` | Zvuky (vyrábí se v prohlížeči, žádné soubory) |
-| `js/storage.js` | Ukládání hry |
-| `js/limit.js` | Denní limit hraní |
-| `js/math.js`, `js/mathgen.js` | Počítání a obchůdek při péči, příklady (úrovně obtížnosti) |
-| `js/social.js` | Příprava na 2. etapu (návštěvy), zatím nic nedělá |
-| `sw.js` | Aby hra fungovala bez internetu |
+| `index.html`, `style.css` | Kostra stránky a vzhled |
+| `js/main.js` | Zapojení tlačítek a čas, který každou vteřinu běží |
+| `js/state.js`, `js/storage.js` | Uložená hra, její záloha a převod starších verzí |
+| `js/pet.js` | Pravidla péče: jak rychle ubývá jídlo, spánek… a kdy je zvířátko smutné |
+| `js/care.js` | Krmení, hlazení, mytí, spánek a lampa |
+| `js/lessons.js`, `js/mathgen.js` | Obchůdek a brigáda, příklady a ceny |
+| `js/games.js`, `js/maze.js` | Bludiště, chytání písmen a pexeso |
+| `js/trip.js` | Výlet |
+| `js/quiz.js` | Otázky z češtiny a prvouky, slova do pexesa |
+| `js/overlay.js` | Společná obrazovka pro nákup, hry a výlet |
+| `js/tasks.js`, `js/daily.js` | Texty hlavních, čekacích a dnešních úkolů |
+| `js/progress.js`, `js/rewards.js` | Postup v úkolech, hvězdičky, odměny |
+| `js/panels.js` | Okna: úkoly, pokojíček, deník, skříň |
+| `js/room.js` | Věci do pokojíčku, tapety a jejich ceny |
+| `js/clothes.js` | Oblečení a jeho ceny |
+| `js/diary.js` | Odznaky a nálezy z výletů |
+| `js/scene.js`, `js/animals.js`, `js/bath.js` | Kreslení pokojíčku, zvířátek a koupelny |
+| `js/seasons.js`, `js/xmas.js`, `js/sun.js` | Roční období, svátky, Vánoce, den a noc |
+| `js/icons.js`, `js/px.js` | Ikony, barvy a pomůcky pro pixelovou grafiku |
+| `js/kinds.js` | Kočka a pes, holka a kluk: české tvary slov |
+| `js/view.js`, `js/ui.js` | Ukazatele, tlačítka, hlášky, přetahování |
+| `js/setup.js`, `js/parent.js`, `js/limit.js` | První spuštění, rodičovské nastavení, denní limit |
+| `js/sound.js` | Zvuky (vyrábí se ve hře, žádné soubory) |
+| `sw.js` | Aby webová verze fungovala bez internetu |
+| `tests/` | Automatické zkoušky |
 
 Snadné úpravy:
-- **Rychlost, jak kočičce ubývají potřeby:** `js/pet.js`, řádek `DECAY_PER_HOUR`.
-- **Texty úkolů:** `js/tasks.js`.
-- **Barvy srsti:** `js/animals.js`, `FUR`.
+- **Rychlost, jak ubývají potřeby:** `js/pet.js`, řádek `DECAY_PER_HOUR`.
+- **Texty úkolů:** `js/tasks.js` a `js/daily.js`. **Otázky:** `js/quiz.js`.
+- **Ceny:** jídlo a šampon `js/mathgen.js`, pokojíček `js/room.js`, oblečení `js/clothes.js`.
 
-Když přidáš nový soubor, připiš ho do seznamu `FILES` v `sw.js` a zvyš číslo v `CACHE` (např. `kocicka-v3`).
+Když přidáš nový soubor, připiš ho do seznamu `FILES` v `sw.js` a zvyš číslo v `CACHE`.
+
+### Automatické zkoušky
+
+Po každém nahrání na GitHub se samy spustí zkoušky (záložka **Actions**). Zkontrolují příklady, otázky, bludiště
+i převod staré uložené hry a pak projdou celou hru v prohlížeči naležato i nastojato.
+Na počítači: `npm test` a `npm run test:hra` (co je k tomu potřeba, je na začátku `tests/hra.js`).
 
 ### Začít hru znovu
 
-V horní liště klepni na hvězdičku a dole na **Začít úplně znovu**.
+V okně **Úkoly** podrž 3 vteřiny **Začít úplně znovu** a potvrď.
 
 ---
 
 ## 2. etapa (zatím není hotová)
 
 Návštěvy mezi zvířátky přes internet a hra na iPhonu. Hra je na to připravená:
-každé zvířátko má své `id`, zařízení své `deviceId`, zvířátek může být víc a v `js/social.js` je místo pro napojení na server.
+každé zvířátko má své `id` a zařízení své `deviceId`.
 
 ## Denní limit
 
 Limit je **vypnutý**, dokud ho nezapneš. Po zapnutí zvířátko po 30 minutách hraní za den usne a hra se do zítřka zastaví. Počítá se jen čas, kdy je hra vidět
-a někdo se jí za poslední minutu dotkl. Rozpočítaný příklad se nechá dokončit.
+a někdo se jí za poslední minutu dotkl. Rozdělaná hra nebo příklad se nechá dokončit.
 
 Limit změníš v okně **Úkoly** (nebo na obrazovce se spícím zvířátkem): podrž **Pro rodiče** 3 vteřiny a vyřeš
 příklad na násobení. Tam je přepínač zapnuto/vypnuto, výběr 15, 30, 45 nebo 60 minut a jde dnes přidat 15 minut.
@@ -125,7 +124,7 @@ Kolem svátků přibude výzdoba: Silvestr a Nový rok, Valentýn, Velikonoce, �
 začátek školy a Halloween. O Vánocích (1. 12. – 6. 1.) stojí v domečku stromeček a za úkoly a příklady
 na něm a okolo přibývají ozdoby, mezi nimi i čepička pro zvířátko.
 
-## Šatník
+## Skříň
 
 Za 3 splněné dílky se v pokojíčku objeví skříň. Oblečení se v ní kupuje za hvězdičky
 (mašle, kšiltovka a obojek jsou zadarmo). Koupené oblečení se dá kdykoli měnit.

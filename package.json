@@ -1,0 +1,9 @@
+{
+  "name": "kocicka",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/pravidla.test.js",
+    "test:hra": "node tests/hra.js"
+  }
+}

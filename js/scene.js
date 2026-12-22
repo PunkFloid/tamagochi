@@ -2,36 +2,18 @@
 // Jeden "pixel hry" je několik pixelů displeje. Střed podlahy je bod (0, 0):
 // záporné y jde nahoru po zdi, kladné y dolů po podlaze.
 
-import { P, rect, box, shape, ellipse, sprite, inEllipse, ICONS } from './px.js';
+import { P, rect, box, shape, ellipse, sprite, inEllipse } from './px.js';
 import { drawAnimal } from './animals.js';
 import { drawWreathAndSnowman, drawStockings, drawTree, drawCookies } from './xmas.js';
-import { wallColors, drawOutside, drawHoliday, raining, season } from './seasons.js';
+import { drawOutside, drawHoliday, raining, season } from './seasons.js';
 import { CLOSET, drawCloset } from './clothes.js';
+import { ROOM, drawWall, drawFloor, inRoom, used } from './room.js';
 import { BIG } from './icons.js';
 import { skyAt, sun, roomShade } from './sun.js';
 import { drawBathroom, drawTubFront, drawShower } from './bath.js';
 
-// Ozdoby, které dítě získá za splněné úkoly (pořadí = pořadí hvězdiček).
-export function decorationText(n, pet) {
-  const dog = pet.species === 'dog';
-  return [
-    dog ? 'Na zeď přibyl obrázek kostičky.' : 'Na zeď přibyl obrázek rybičky.',
-    'Do domečku přibyla kytička.',
-    pet.gender === 'm' ? 'Na krk přibyl motýlek.' : 'Na krk přibyla mašlička.',
-    'Na zem přibyl kobereček.',
-    'Rozsvítila se světýlka.',
-    'Do pelíšku přibyl polštářek.',
-    dog ? 'Přibyla kachnička na hraní.' : 'Přibyla myška na hraní.',
-    'Na zeď přibyly hvězdičky.',
-    dog ? 'Přibyla bouda.' : 'Přibylo škrabadlo.',
-    'Přibyly balónky.',
-    'Na zeď přibyly hodiny.',
-    'Přibyl dort na oslavu!',
-  ][n - 1] || '';
-}
-
-// Pelíšek a miska mají jinou barvu pro holku a pro kluka.
-const HOME = { f: { bed: P.pink, bowl: P.purple }, m: { bed: P.blue, bowl: P.green } };
+// Miska má jinou barvu pro holku a pro kluka.
+const BOWL_COLOR = { f: P.purple, m: P.green };
 
 // Kde sedí kočička (střed spodku).
 const SPOTS = { center: { x: 0, y: 24 }, bed: { x: -82, y: 18 } };
@@ -69,9 +51,9 @@ export function createScene(holder) {
   let flags = { sad: false, sleeping: false, dark: false };
   let bubble = null;
   let dirt = 0;
-  let decoCount = 0;
-  let newDeco = { index: -1, at: 0 };
-  let yarnOn = true;
+  let room = { owned: [], use: {}, hidden: [] }; // co je v pokojíčku
+  let newThing = { id: null, at: 0 };
+  let birthday = false;
   let wear = {};
   let closet = false;
   let newCloset = -1e9;
@@ -103,21 +85,8 @@ export function createScene(holder) {
 
   // ---------- Pokoj ----------
   function drawRoom() {
-    const [wall, pattern] = wallColors();
-    rect(c, 0, 0, W, oy, wall);
-    for (let y = oy - 14, row = 0; y > -4; y -= 12, row++) {
-      for (let x = (ox % 24) - 24 + (row % 2) * 12; x < W; x += 24) {
-        rect(c, x + 1, y, 1, 3, pattern);
-        rect(c, x, y + 1, 3, 1, pattern);
-      }
-    }
-    rect(c, 0, oy, W, H - oy, P.floor);
-    rect(c, 0, oy - 1, W, 1, P.ink);
-    rect(c, 0, oy, W, 1, P.light);
-    for (let y = oy + 10, i = 0; y < H + 10; y += 10, i++) {
-      rect(c, 0, y, W, 1, P.floor2);
-      for (let x = ((i * 37) % 60) - 60 + (ox % 60); x < W; x += 60) rect(c, x, y - 9, 1, 9, P.floor2);
-    }
+    drawWall(c, W, oy, ox, used(room, 'wall'));
+    drawFloor(c, W, H, ox, oy, used(room, 'floor'));
   }
 
   // barva mezi několika barvami, p = 0 až 1
@@ -166,8 +135,9 @@ export function createScene(holder) {
     rect(c, x, y + 4, 1, 68, P.ink);
     rect(c, x - 44, y + 38, 89, 1, P.ink);
     for (const x0 of [x - 58, x + 45]) {
-      box(c, x0, y - 2, 14, 82, P.pink);
-      for (let i = 4; i < 13; i += 5) rect(c, x0 + i, y, 1, 78, P.red);
+      const [cloth, fold] = ROOM[used(room, 'curtain')].colors();
+      box(c, x0, y - 2, 14, 82, cloth);
+      for (let i = 4; i < 13; i += 5) rect(c, x0 + i, y, 1, 78, fold);
     }
     box(c, x - 62, y - 5, 125, 5, P.purple);
     box(c, x - 52, y + 76, 105, 5, P.panel);
@@ -177,104 +147,37 @@ export function createScene(holder) {
     box(c, ox + 76, oy - 52, 45, 5, P.floor2);
   }
 
-  const DECO = {
-    1() { // obrázek rybičky
-      const x = ox - 117, y = oy - 88;
-      box(c, x, y, 37, 29, P.purple);
-      box(c, x + 3, y + 3, 31, 23, P.white);
-      bigIcon(species === 'dog' ? 'bone' : 'fish', x + 6, y + 3);
-    },
-    2() { // kytička na poličce
-      box(c, ox + 89, oy - 64, 15, 12, P.red);
-      for (const [x, y] of [[85, -76], [96, -82], [103, -72]]) {
-        rect(c, ox + 96, oy + y + 4, 1, -64 - (y + 4), P.ink);
-        ellipse(c, ox + x + 4, oy + y + 3, 5, 4, P.green);
-      }
-    },
-    4() { // kobereček
-      ellipse(c, ox, oy + 26, 52, 10, P.blue);
-      shape(c, [ox - 42, oy + 18, ox + 42, oy + 34],
-        (x, y) => inEllipse(ox, oy + 26, 42, 8)(x, y) && !inEllipse(ox, oy + 26, 40, 6.6)(x, y), P.white, null);
-    },
-    5(t) { // světýlka
-      const colors = [P.yellow, P.pink, P.blue, P.purple];
-      const y0 = oy - 122;
-      let prev = null;
-      for (let x = 0; x <= W; x += 2) {
-        const y = y0 + Math.round(Math.abs(Math.sin((x - ox) / 38)) * 8);
-        if (prev !== null) rect(c, x, Math.min(y, prev), 2, Math.abs(y - prev) + 1, P.green);
-        prev = y;
-        if (x % 18 === 0) box(c, x - 2, y + 1, 5, 5, colors[(x / 18 + Math.floor(t / 700)) % 4]);
-      }
-    },
-    8() { // hvězdičky na zdi
-      for (const [x, y] of [[64, -100], [110, -98], [65, -72]]) sprite(c, ox + x, oy + y, ICONS.star[0], ICONS.star[1]);
-    },
-    9() { // škrabadlo nebo bouda
-      if (species === 'dog') {
-        const x = ox - 122;
-        box(c, x, oy - 34, 33, 40, P.floor2);
-        shape(c, [x - 4, oy - 56, x + 37, oy - 33], (px, py) => py < oy - 33 && Math.abs(px - x - 16.5) < (py - (oy - 57)) * 0.95, P.red);
-        ellipse(c, x + 16.5, oy - 16, 9, 10, P.ink, null);
-        rect(c, x + 8, oy - 16, 17, 22, P.ink);
-        return;
-      }
-      const x = ox - 116;
-      box(c, x, oy - 46, 11, 54, P.light);
-      for (let y = oy - 40; y < oy + 4; y += 6) rect(c, x + 1, y, 9, 1, P.floor);
-      box(c, x - 7, oy - 52, 25, 7, P.purple);
-      box(c, x - 8, oy + 6, 27, 7, P.purple);
-    },
-    10() { // balónky
-      for (const [dx, dy, col] of [[-133, -90, P.red], [-126, -101, P.yellow], [-124, -79, P.blue]]) {
-        rect(c, ox + dx, oy + dy + 6, 1, -62 - (dy + 6), P.ink);
-        ellipse(c, ox + dx, oy + dy, 5, 6, col);
-      }
-    },
-    11() { // hodiny
-      const x = ox + 87, y = oy - 97;
-      ellipse(c, x, y, 10, 10, P.purple);
-      ellipse(c, x, y, 7.5, 7.5, P.white);
-      rect(c, x, y - 5, 1, 6, P.ink);
-      rect(c, x, y, 5, 1, P.ink);
-    },
-    12() { // dort
-      const x = ox - 42, y = oy + 47;
-      box(c, x - 10, y - 8, 21, 11, P.light);
-      rect(c, x - 9, y - 7, 19, 3, P.pink);
-      rect(c, x, y - 13, 1, 5, P.blue);
-      rect(c, x, y - 15, 1, 2, P.yellow);
-    },
-  };
-  const has = (n) => decoCount >= n;
+  // Nastojato je volné místo nahoře na zdi, naležato po stranách.
+  const env = (t) => ({ species, t, W, tall: W < 330, lying: flags.sleeping || spot === 'bed' });
 
-  function deco(n, t) {
-    if (!has(n)) return;
-    // nová ozdoba chvíli blikne
-    if (n === newDeco.index && t - newDeco.at < 1500 && Math.floor((t - newDeco.at) / 180) % 2) return;
-    DECO[n](t);
+  function thing(id, t) {
+    if (!inRoom(room, id) && !(id === 'cake' && birthday)) return;
+    // nová věc chvíli bliká
+    if (id === newThing.id && t - newThing.at < 1500 && Math.floor((t - newThing.at) / 180) % 2) return;
+    ROOM[id].draw(c, ox, oy, env(t));
   }
 
   // nová vánoční ozdoba taky chvíli blikne
   const hasXmas = (t) => (n) => xmas >= n &&
     !(n === newXmas.index && t - newXmas.at < 1500 && Math.floor((t - newXmas.at) / 180) % 2);
 
-  function drawBed() {
-    ellipse(c, ox - 82, oy + 11, 39, 17, HOME[gender].bed);
-    ellipse(c, ox - 82, oy + 9, 30, 10, P.white);
-    if (has(6)) sprite(c, ox - 68, oy + 4, ICONS.heart[0], ICONS.heart[1]);
+  function drawBed(t) {
+    const [edge, inside] = ROOM[used(room, 'bed')].colors(gender);
+    ellipse(c, ox - 82, oy + 11, 39, 17, edge);
+    ellipse(c, ox - 82, oy + 9, 30, 10, inside);
+    thing('pillow', t);
   }
 
   // přední okraj pelíšku se kreslí přes kočičku
   function drawBedFront() {
     shape(c, [ox - 122, oy + 10, ox - 42, oy + 29],
-      (x, y) => y > oy + 11 && inEllipse(ox - 82, oy + 11, 39, 17)(x, y) && !inEllipse(ox - 82, oy + 9, 33, 12)(x, y), HOME[gender].bed);
+      (x, y) => y > oy + 11 && inEllipse(ox - 82, oy + 11, 39, 17)(x, y) && !inEllipse(ox - 82, oy + 9, 33, 12)(x, y), ROOM[used(room, 'bed')].colors(gender)[0]);
   }
 
   function drawBowl() {
     const x = ox + BOWL.x, y = oy + BOWL.y;
     shape(c, [x - 21, y - 6, x + 21, y + 17],
-      (px, py) => inEllipse(x, y, 21, 6)(px, py) || (py > y && inEllipse(x, y, 21, 17)(px, py)), HOME[gender].bowl);
+      (px, py) => inEllipse(x, y, 21, 6)(px, py) || (py > y && inEllipse(x, y, 21, 17)(px, py)), BOWL_COLOR[gender]);
     ellipse(c, x, y, 18, 4, P.floor2);
     if (species === 'dog') { // granule
       for (const [dx, dy] of [[-12, 0], [-8, -2], [-4, 1], [0, -2], [4, 0], [8, -1], [12, 0], [-2, -4], [5, -3]]) {
@@ -296,22 +199,6 @@ export function createScene(holder) {
     ellipse(c, x, y, 9, 8, P.pink);
     sprite(c, x - 6, y - 5, ['...iiiii....', '.ii.....ii..', 'i..iiiii..i.', '..i.....i..i', '........i..i', '.........i..', '.........i..'], { i: 'ink' });
     sprite(c, x + 7, y + 6, ['ii.....', '..iiii.', '......i'], { i: 'ink' });
-  }
-
-  function drawMouse() {
-    if (!has(7)) return;
-    const x = ox + 40, y = oy + 46;
-    if (species === 'dog') { // gumová kachnička
-      ellipse(c, x, y, 8, 5, P.yellow);
-      ellipse(c, x - 5, y - 6, 4.5, 4.5, P.yellow);
-      rect(c, x - 12, y - 6, 4, 2, P.cat);
-      rect(c, x - 6, y - 7, 1, 1, P.ink);
-      return;
-    }
-    ellipse(c, x, y, 7, 4, P.grey);
-    ellipse(c, x - 5, y - 4, 2.5, 2.5, P.pink);
-    rect(c, x - 4, y - 1, 1, 1, P.ink);
-    sprite(c, x + 8, y - 3, ['...ii', '..i..', 'ii...'], { i: 'ink' });
   }
 
   function bigIcon(name, x, y) {
@@ -362,22 +249,22 @@ export function createScene(holder) {
   // Pokoj bez zvířátka.
   function drawHome(t) {
     drawRoom();
-    deco(5, t);
+    thing('lights', t);
     drawWindow(t);
     drawShelf();
-    for (const n of [1, 2, 8, 9]) deco(n, t);
-    deco(4, t);
+    for (const id of ['map', 'aqua', 'books', 'rocket', 'picture', 'plant', 'stars', 'clock', 'post']) thing(id, t);
+    ROOM[used(room, 'rug')].draw(c, ox, oy, env(t));
     if (xmas !== null) {
-      drawStockings(c, ox, oy, hasXmas(t));
+      drawStockings(c, ox, oy, hasXmas(t), W < 330);
       drawTree(c, W, ox, oy, hasXmas(t), t);
     }
     if (closet && !(t - newCloset < 2400 && Math.floor((t - newCloset) / 180) % 2)) drawCloset(c, ox, oy);
-    drawBed();
+    drawBed(t);
     drawBowl();
-    if (yarnOn) drawYarn();
-    drawMouse();
-    if (xmas !== null) drawWreathAndSnowman(c, ox, oy, hasXmas(t), wallColors()[0]);
-    for (const n of [10, 11, 12]) deco(n, t);
+    drawYarn();
+    thing('mouse', t);
+    if (xmas !== null) drawWreathAndSnowman(c, ox, oy, hasXmas(t), ROOM[used(room, 'wall')].colors()[0]);
+    for (const id of ['balloons', 'cake']) thing(id, t);
     if (xmas !== null) drawCookies(c, ox, oy, hasXmas(t));
     drawHoliday(c, ox, oy);
   }
@@ -414,7 +301,7 @@ export function createScene(holder) {
     const y = oy + Math.round(pos.y - (pos.y - TUB_Y) * (off / W)) + dy;
     drawAnimal(c, x, y, {
       species, gender, colorKey, face, dirt,
-      sad: flags.sad, asleep: flags.sleeping, neckBow: has(3), wear,
+      sad: flags.sad, asleep: flags.sleeping, wear,
     }, t);
     // Ležící zvířátko je celé nad okrajem pelíšku, aby mu nic nezakrylo tlapky.
     if (spot === 'bed' && !flags.sleeping && !off) drawBedFront();
@@ -450,10 +337,11 @@ export function createScene(holder) {
       left: (ox + CLOSET.x) * size + 'px', top: (oy + CLOSET.y - 4) * size + 'px',
       width: CLOSET.w * size + 'px', height: (CLOSET.h + 4) * size + 'px',
     });
-    // neviditelná plocha pro dotyk se hýbe s kočičkou
+    // Neviditelná plocha pro dotyk se hýbe s kočičkou. Ležící je nízká, aby nezakrývala lampu.
+    const [hx, hy, hw, hh] = flags.sleeping ? [-52, -46, 110, 56] : [-32, -94, 64, 96];
     Object.assign(catHit.style, {
-      left: (x - 32) * size + 'px', top: (y - 94) * size + 'px',
-      width: 64 * size + 'px', height: 96 * size + 'px',
+      left: (x + hx) * size + 'px', top: (y + hy) * size + 'px',
+      width: hw * size + 'px', height: hh * size + 'px',
     });
   }
 
@@ -493,24 +381,23 @@ export function createScene(holder) {
       colorKey = p.color || 'orange';
     },
     setFace(f) { face = f; },
-    getFace() { return face; },
     setFlags(f) { flags = { ...flags, ...f }; },
     setBubble(name) { bubble = name; },
     setDirt(level) { dirt = Math.max(0, Math.min(1, level)); },
     moveCat(where) { spot = where; },
-    get spot() { return spot; },
     jump() { animate('jump', 600); },
     shake() { animate('shake', 600); },
     hop() { animate('hop', 1000); },
-    showDecorations(count, highlight = -1) {
-      decoCount = count;
-      newDeco = { index: highlight, at: seenAt() };
+    // co je v pokojíčku; "fresh" je věc, která má zablikat
+    setRoom(next, fresh = null) {
+      room = next;
+      if (fresh) newThing = { id: fresh, at: seenAt() };
     },
+    setBirthday(on) { birthday = on; },
     showXmas(count) {
       if (count !== null && xmas !== null && count > xmas) newXmas = { index: count, at: seenAt() };
       xmas = count;
     },
-    showStaticYarn(on) { yarnOn = on; },
     bath(on) { bathing = on; if (!on) rinseUntil = 0; },
     rinse(ms) { rinseUntil = performance.now() + ms; },
     mouthPoint: () => catPoint(-48),
@@ -518,7 +405,6 @@ export function createScene(holder) {
     catRect: () => catHit.getBoundingClientRect(),
     headPoint: () => catPoint(-66),
     bowlPoint: () => screen(ox + BOWL.x, oy + BOWL.y),
-    yarnPoint: () => screen(ox + YARN.x, oy + YARN.y),
   };
 
   if (window.ResizeObserver) new ResizeObserver(fit).observe(holder);

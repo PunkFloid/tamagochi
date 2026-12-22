@@ -70,7 +70,8 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 }
 #petName {
   font-family: var(--title);
-  font-size: clamp(16px, 2.4vw, 24px);
+  /* dlouhé jméno se zmenší, aby ukazatele zůstaly v jedné řadě */
+  font-size: min(clamp(16px, 2.4vw, 24px), calc(190px / var(--len, 5)));
   text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
@@ -125,19 +126,50 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 #catHit { position: absolute; touch-action: none; }
 #closetHit, #lampHit { position: absolute; background: none; border: 0; padding: 0; }
 #closetHit[hidden], #lampHit[hidden] { display: none; }
-#wardrobeLook .portrait { width: 126px; height: 156px; image-rendering: pixelated; margin: 0 auto; display: block; }
-#wardrobeList h3 { font-size: 20px; margin: 14px 0 8px; }
-#wardrobePanel p { font-size: 18px; margin: 4px 0; min-height: 1.2em; }
-#wardrobeStars img, .wear .cost img { width: auto; height: 24px; vertical-align: -6px; }
+
+/* ---------- Okna se záložkami a obchody ---------- */
+.card.panel { width: min(940px, 100%); height: 100%; max-height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+.panel > * { flex: none; }
+.panel .scroll { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; padding: 0 8px 10px; }
+.panel h3 { font-size: 21px; margin: 16px 0 8px; }
+.panel .note { font-size: 19px; margin: 6px 0 0; min-height: 1.3em; }
+.panel .small { font-size: 17px; font-weight: 600; opacity: .8; margin: 8px 0; }
+.panel .primary { align-self: center; margin-top: 8px; padding: 12px 30px; }
+.stars-line { margin: 4px 0 8px !important; }
+.panel p img, .wear .cost img { width: auto; height: 26px; vertical-align: -6px; }
+#hubTabs { display: flex; gap: 10px; margin-bottom: 10px; }
+#hubTabs button { flex: 1; padding: 12px 4px; background: var(--panel); border: 3px solid var(--ink); font-size: 21px; font-weight: 800; }
+#hubTabs button.selected { background: var(--yellow); }
+#hubFoot { display: flex; gap: 16px; margin-top: 12px; }
+#hubFoot .hold-btn { margin: 0; padding: 6px; font-size: 17px; }
+#hubFoot small { font-size: 13px; }
+.wardrobe { flex: 1 !important; min-height: 0; display: flex; gap: 14px; }
+.wardrobe-pet { flex: none; width: 200px; align-self: center; }
+#wardrobeLook .portrait { width: 168px; height: 208px; image-rendering: pixelated; margin: 0 auto; display: block; }
+@media (orientation: portrait) {
+  .wardrobe { flex-direction: column; }
+  #wardrobeLook .portrait { width: 126px; height: 156px; }
+}
 .wear .cost { display: block; }
-.wear.shop .pic { opacity: .55; }
+.wear.shop .pic { opacity: .6; }
 .wear.asking { background: var(--green); }
 .wear.asking .pic { opacity: 1; }
-.wardrobe-foot { position: sticky; bottom: -20px; background: var(--white); padding-bottom: 10px; }
-.wardrobe-foot .primary { margin-top: 4px; }
-.wear { background: var(--white); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); width: 108px; padding: 4px; font-size: 16px; font-weight: 700; }
+.wear { background: var(--white); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); width: 116px; padding: 4px; font-size: 16px; font-weight: 700; line-height: 1.15; }
 .wear.selected { background: var(--yellow); }
 .wear .portrait { width: 84px; height: 104px; image-rendering: pixelated; display: block; margin: 0 auto; }
+.wear .thumb { width: 88px; height: 88px; image-rendering: pixelated; display: block; margin: 4px auto; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 28px; text-align: left; font-size: 19px; }
+.facts div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 3px dotted var(--panel); padding: 5px 2px; }
+.finds { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.finds div { border: 3px solid var(--panel); padding: 8px 2px; font-size: 16px; font-weight: 700; }
+.finds img { width: 60px; height: 60px; display: block; margin: 0 auto 4px; filter: brightness(0); opacity: .18; }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; text-align: left; }
+.badges div { display: flex; align-items: center; gap: 12px; border: 3px solid var(--panel); padding: 8px 10px; font-size: 16px; }
+.badges b { display: block; font-size: 18px; }
+.badges img { width: 48px; height: 48px; filter: grayscale(1); opacity: .35; }
+.finds .got, .badges .got { border-color: var(--ink); background: #fff; }
+.finds .got img, .badges .got img { filter: none; opacity: 1; }
+
 #layer { position: absolute; inset: 0; pointer-events: none; }
 #layer > * { pointer-events: auto; }
 #layer > .fx { pointer-events: none; }
@@ -164,7 +196,9 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 .act:active { transform: translateY(4px); }
 .act .ico { flex: 1; display: flex; align-items: center; }
 .act .ico img { width: auto; height: clamp(56px, 8vh, 72px); }
-.act .lbl { font-family: var(--title); font-size: clamp(14px, 2.3vw, 24px); line-height: 1; }
+.act { position: relative; }
+.act .lbl { font-family: var(--title); font-size: clamp(12px, 1.75vw, 20px); line-height: 1; }
+#money { position: absolute; top: 6px; right: 6px; padding: 2px 7px; background: var(--yellow); border: 2px solid var(--ink); font-size: 16px; font-weight: 800; }
 .act.disabled { opacity: .45; }
 .act.glow { animation: glow 1s steps(2) infinite; }
 
@@ -190,10 +224,11 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 /* Naležato je málo místa na výšku: nižší tlačítka i karta, aby karta nezakrývala okno. */
 @media (orientation: landscape) {
   .act { height: 112px; padding: 8px 4px 10px; }
+  #stats { flex-wrap: nowrap; }
   .act .ico img { height: 56px; }
   #taskCard { top: 8px; width: min(94%, 780px); padding: 6px 14px; font-size: 20px; line-height: 1.2; }
 }
-#taskCard small, #tasksList small { display: block; font-size: .78em; opacity: .75; }
+#taskCard small, .tasks small { display: block; font-size: .78em; opacity: .75; }
 #taskCard .badge { flex: none; display: flex; }
 #taskCard .badge img { width: auto; height: 36px; }
 #taskCard.done { background: var(--yellow); }
@@ -228,11 +263,9 @@ img.px { image-rendering: pixelated; pointer-events: none; }
   z-index: 5;
 }
 .item img { width: 96px; height: auto; }
-.item.yarn img { width: 76px; }
 .item.dragging { transform: scale(1.2); }
 .item.back { transition: left .35s steps(6), top .35s steps(6); }
 .item.appear { animation: pop .4s steps(4); }
-.item.yarn.bounce { animation: bounce .5s steps(6); }
 
 /* Efekty: srdíčka, bublinky, hvězdičky */
 .fx {
@@ -247,8 +280,6 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 .fx.bubble { animation: bubble 1.2s steps(9) forwards; }
 .fx.star { animation: burst 1s steps(9) forwards; }
 
-
-/* Kroužek při podržení prstu */
 
 /* ---------- Překryvná okna ---------- */
 .overlay {
@@ -317,13 +348,6 @@ img.px { image-rendering: pixelated; pointer-events: none; }
   padding: 16px 30px;
 }
 .primary:disabled { background: var(--panel); opacity: .6; }
-.link {
-  display: block;
-  margin: 18px auto 0;
-  background: none;
-  font-size: 17px;
-  text-decoration: underline;
-}
 .hold-btn {
   position: relative;
   display: block;
@@ -341,12 +365,12 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 .hold-btn.holding .hold-fill { width: 100%; transition: width 3s linear; }
 .hold-text { position: relative; }
 .hold-text small { display: block; font-size: 16px; font-weight: 600; }
-#tasksList { text-align: left; font-size: 20px; padding-left: 0; list-style: none; margin: 0; }
-#tasksList li { display: flex; align-items: center; gap: 12px; padding: 7px 4px; border-bottom: 3px dotted var(--panel); }
-#tasksList li .mark { flex: none; width: 30px; display: flex; justify-content: center; }
-#tasksList li .mark img { width: auto; height: 30px; }
-#tasksList li.todo { opacity: .65; }
-#tasksList li.current { font-weight: 700; }
+ol.tasks { text-align: left; font-size: 20px; padding-left: 0; list-style: none; margin: 0; }
+ol.tasks li { display: flex; align-items: center; gap: 12px; padding: 7px 4px; border-bottom: 3px dotted var(--panel); }
+ol.tasks li .mark { flex: none; width: 30px; display: flex; justify-content: center; }
+ol.tasks li .mark img { width: auto; height: 30px; }
+ol.tasks li.todo { opacity: .65; }
+ol.tasks li.current { font-weight: 700; }
 
 /* ---------- Denní limit a rodičovské nastavení ---------- */
 #limitLock {
@@ -361,7 +385,6 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 #limitLock .card { width: min(520px, 100%); padding: 12px 20px 18px; }
 #limitLock .hold-btn { margin: 12px auto 0; width: auto; padding: 8px 24px; font-size: 18px; }
 #limitLock .hold-text small { font-size: 13px; }
-#tasksPanel #parentBtn { margin-top: 14px; font-size: 18px; }
 #parentAnswer {
   font: inherit;
   font-size: 28px;
@@ -388,7 +411,6 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 @keyframes bubble { 0% { opacity: 0; transform: scale(.3); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx, 10px), -70px) scale(1.2); } }
 @keyframes burst { 0% { opacity: 1; transform: translate(0,0) scale(.5); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.3) rotate(90deg); } }
 @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
-@keyframes bounce { 0%,100% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-40px) rotate(180deg); } }
 @keyframes wiggle { 0%,100% { transform: rotate(0); } 10% { transform: rotate(-4deg); } 20% { transform: rotate(4deg); } 30% { transform: rotate(0); } }
 @keyframes glow { 50% { border-color: var(--yellow); background: var(--yellow); } }
 @keyframes fadeUp { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
@@ -420,23 +442,22 @@ img.px { image-rendering: pixelated; pointer-events: none; }
   padding: 14px 16px calc(var(--safe-bottom) + 16px);
   text-align: center;
 }
-.math-dots { display: flex; gap: 12px; }
-.math-dots i { width: 20px; height: 20px; border: 3px solid var(--ink); background: var(--white); }
-.math-dots i.done { background: var(--green); }
-.math-dots i.now { background: var(--yellow); }
 .math-say { margin: 0; max-width: 640px; font-size: clamp(21px, 2.8vw, 28px); font-weight: 700; line-height: 1.3; }
-.math-note { margin: 0; font-size: 20px; }
 /* Čísla schválně nejsou pixelovým písmem, to se v příkladech špatně četlo. */
-.math-big { display: flex; align-items: center; gap: 18px; font-weight: 800; font-size: clamp(34px, 5.6vw, 56px); line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.math-big { display: flex; align-items: center; justify-content: center; gap: 14px; font-weight: 800; font-size: clamp(38px, 5.6vw, 60px); line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .math-big img { height: 48px; width: auto; }
-.math-big .q { color: var(--purple); }
-.math-answers { display: flex; gap: clamp(14px, 3vw, 30px); }
+.math-big .q { color: var(--purple); min-width: 2.1em; padding: 2px 8px; border: 4px solid var(--ink); background: #fff; }
+.math-big.right .q { background: var(--green); color: var(--ink); }
+.math-answers { display: flex; justify-content: center; gap: clamp(12px, 2vw, 24px); }
 .math-answer {
   width: clamp(92px, 17vw, 140px); height: clamp(84px, 11vh, 112px);
   background: var(--white); border: 4px solid var(--ink); box-shadow: 5px 5px 0 var(--ink);
   font-size: clamp(32px, 4.8vw, 46px); font-weight: 800; font-variant-numeric: tabular-nums;
 }
 .math-answer.right { background: var(--green); }
+/* Odpovědi se slovy: tlačítka podle délky textu */
+.math-answers.words { flex-wrap: wrap; justify-content: center; }
+.math-answers.words .math-answer { width: auto; min-width: 110px; padding: 0 22px; font-size: clamp(24px, 3.4vw, 34px); }
 .math-answer:disabled { opacity: .35; box-shadow: none; }
 .math-help { min-height: 30px; max-width: 720px; font-size: clamp(19px, 2.4vw, 24px); font-weight: 600; }
 .math-help p { margin: 0 0 8px; }
@@ -457,7 +478,7 @@ img.px { image-rendering: pixelated; pointer-events: none; }
   font-size: 24px;
 }
 .math-ware img { height: 72px; width: auto; }
-.math-ware .tag { background: var(--yellow); border: 3px solid var(--ink); padding: 6px 12px; font-size: 26px; font-weight: 800; }
+.math-ware .tag { white-space: nowrap; background: var(--yellow); border: 3px solid var(--ink); padding: 6px 12px; font-size: 26px; font-weight: 800; }
 .math-ware.bought { background: var(--yellow); animation: pop .4s steps(4); }
 .math-tray {
   width: min(680px, 100%); min-height: 88px; padding: 8px;
@@ -477,16 +498,70 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 .coin.c50 { background: #e0915a; }
 .coin.c20 { background: var(--yellow); }
 .coin.c10 { background: #e8a878; }
-.math-fly { position: absolute; left: 50%; top: -10px; opacity: 0; animation: mathFly .9s steps(8) forwards; }
-.math-fly img { width: auto; height: 28px; }
-@keyframes mathFly { 0% { opacity: 1; transform: translate(var(--x), -40px); } 100% { opacity: 0; transform: translate(0, 80px) scale(.6); } }
 /* Na nízké obrazovce (iPad naležato) ať se vše vejde */
 @media (max-height: 850px) {
   .coin { width: 60px; height: 60px; font-size: 24px; }
   .math-tray { min-height: 72px; }
 }
 .math-pet { position: relative; flex: none; }
-.math-pet .portrait { width: auto; height: clamp(104px, 17vh, 208px); image-rendering: pixelated; display: block; }
+.math-pet .portrait { width: auto; height: clamp(104px, 24vh, 312px); image-rendering: pixelated; display: block; }
 .pips { display: inline-flex; gap: 4px; vertical-align: middle; }
 .pips i { width: 14px; height: 14px; border: 3px solid var(--ink); background: var(--white); box-sizing: content-box; width: 10px; height: 10px; }
 .pips i.on { background: var(--yellow); }
+
+/* Nadpis s krokem */
+.math-head h2 small { display: block; margin-top: 6px; font-family: var(--text); font-size: 17px; font-weight: 700; text-align: center; }
+/* Dvě poloviny: naležato vedle sebe, nastojato pod sebou */
+.math-body.two { flex-direction: row; justify-content: center; align-items: stretch; gap: 20px; }
+.half { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: clamp(8px, 1.6vh, 18px); }
+.with-pet { max-width: 100%; display: flex; align-items: center; justify-content: center; gap: 22px; }
+.with-pet .math-pet .portrait { height: clamp(104px, 28vh, 312px); }
+.with-pet .math-ware { padding: 10px 14px; gap: 12px; }
+.end .math-pet .portrait { height: 36vh; }
+/* Číselná klávesnice */
+.half.pad { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; align-items: stretch; gap: 14px; max-width: 440px; max-height: 560px; align-self: center; width: 100%; height: 100%; }
+.key { background: var(--white); border: 4px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); font-size: clamp(32px, 4.4vw, 46px); font-weight: 800; font-variant-numeric: tabular-nums; }
+.key.soft { background: var(--panel); }
+.key.primary { background: var(--green); font-family: inherit; margin: 0; padding: 0; }
+.key.primary:disabled { background: var(--panel); opacity: .6; }
+.key:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--ink); }
+/* Krabička 10 × 10 korálků */
+.beads { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; padding: 6px; background: var(--panel); border: 4px solid var(--ink); width: clamp(170px, 29vh, 250px); }
+.beads i { aspect-ratio: 1; border-radius: 50%; background: rgba(43, 33, 55, .1); }
+.beads i.a { background: var(--red); box-shadow: inset -2px -2px 0 rgba(43, 33, 55, .3); }
+.beads i.b { background: var(--blue); box-shadow: inset -2px -2px 0 rgba(43, 33, 55, .3); }
+/* Výběr hry */
+.math-body.pick { flex-direction: row; gap: 24px; align-items: center; }
+.game-card { flex: 1 1 0; max-width: 310px; min-height: min(440px, 80%); padding: 24px 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: var(--white); border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); font-size: 21px; font-weight: 600; line-height: 1.3; }
+.game-card img { width: 120px; height: 120px; }
+.game-card b { font-family: var(--title); font-weight: 400; font-size: 19px; line-height: 1.5; }
+/* Bludiště a výlet */
+.maze .board, .trip .land { flex: 1.9 1 0; }
+.maze canvas { touch-action: none; }
+.trip canvas { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.trip .math-answers.words, .maze .math-answers.words { gap: 14px; }
+/* Chytání písmen */
+.math-body.catch { gap: 8px; }
+.catch-top { width: 100%; display: flex; justify-content: space-around; align-items: center; gap: 20px; }
+.field { position: relative; flex: 1; width: 100%; min-height: 0; overflow: hidden; touch-action: none; background: #cfe3f0; border: 4px solid var(--ink); }
+.catcher { position: absolute; left: 0; bottom: 0; pointer-events: none; }
+.catcher .portrait { display: block; width: 126px; height: 156px; image-rendering: pixelated; }
+.tile { position: absolute; left: 0; top: 0; width: 68px; height: 68px; display: flex; align-items: center; justify-content: center; background: var(--white); border: 4px solid var(--ink); font-size: 36px; font-weight: 800; pointer-events: none; }
+.catch .math-help { max-width: 100%; }
+/* Pexeso */
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: 16px; width: min(960px, 100%); flex: 1; min-height: 0; max-height: 600px; }
+.mem { background: var(--blue); border: 4px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); font-size: clamp(22px, 3vw, 32px); font-weight: 800; overflow: hidden; }
+.mem img { width: 64px; height: 64px; opacity: .85; }
+.mem.up { background: var(--white); }
+.mem.match { background: var(--green); }
+.end-pic img { width: 96px; height: 96px; }
+@media (orientation: portrait) {
+  .with-pet .math-pet .portrait { height: 23vh; }
+  .beads { width: 23vh; }
+  .math-body.two { flex-direction: column; align-items: center; }
+  .half { flex: 0 1 auto; width: 100%; }
+  .half.pad { flex: 1 1 0; max-height: 440px; }
+  .maze .board, .trip .land { flex: 1 1 0; }
+  .maze .half:last-child, .trip .half:last-child { flex: 0 0 340px; }
+  .game-card { min-height: 380px; }
+}

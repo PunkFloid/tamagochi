@@ -5,7 +5,7 @@ export const NEEDS = ['food', 'energy', 'clean', 'fun'];
 // Od téhle hodnoty už zvířátko nechce jíst, spát ani se koupat (hrát si chce vždycky).
 export const FULL = 85;
 
-// Ukazatele nahoře. Štěstí se nepočítá samo pro sebe, skládá se z péče a hlazení.
+// Ukazatele nahoře. Štěstí se nepočítá samo pro sebe, je to průměr ostatních.
 export const STATS = [
   { key: 'food',   icon: 'fish',  label: 'Jídlo' },
   { key: 'energy', icon: 'zzz',   label: 'Spánek' },

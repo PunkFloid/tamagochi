@@ -129,20 +129,6 @@ export const BIG = {
     glint(c, 7, 6);
     rect(c, 15, 17, 3, 1, P.white);
   },
-  kibble(c) {
-    for (const [x, y] of [[8, 8], [16, 14], [7, 17]]) {
-      solid(c, el(x, y, 5.5, 4.8), '#a8653f', P.brown);
-      rect(c, x - 2, y - 2, 2, 1, P.light);
-    }
-  },
-  bow(c) {
-    solid(c, any(inPoly([[12, 12], [1.5, 4], [1.5, 20]]), inPoly([[12, 12], [22.5, 4], [22.5, 20]])), P.pink, '#b83f68');
-    solid(c, el(12, 12, 3.8, 4.2), P.red, '#a82f42', 1, 1);
-  },
-  cushion(c) {
-    solid(c, inPoly([[2, 4], [12, 7], [22, 4], [20, 12], [22, 20], [12, 17], [2, 20], [4, 12]]), P.purple, '#6a4c96');
-    ellipse(c, 12, 12, 2.5, 2.5, P.yellow);
-  },
   shampoo(c) {
     solid(c, (x, y) => x > 9 && x < 15 && y > 2 && y < 9, P.white, P.grey, 1, 1);
     rect(c, 14, 3, 5, 2, P.ink);
@@ -157,15 +143,88 @@ export const BIG = {
     all(c, both(f, (x, y) => y > 13 && y < 21 && Math.floor(x / 3) % 2 === Math.floor(y / 3) % 2), '#a8683c', null);
     solid(c, (x, y) => x > 2 && x < 22 && y > 9 && y < 13, '#d89a5c', '#a8683c', 1, 1);
   },
-  // ručička s nataženým ukazováčkem (nápověda)
-  hand(c) {
-    const f = any(inLine([[8, 3.5], [8, 17]], 2.6), inLine([[13, 12], [13, 17]], 2.4), inLine([[17, 13], [17, 17]], 2.3),
-      inLine([[3.5, 15], [8, 19]], 2.5), inPoly([[6, 13], [19.5, 13], [19.5, 19], [16, 23], [9, 23], [4, 17]]));
-    shape(c, [1, 1, 21, 25], f, P.white);
-    shape(c, [1, 1, 21, 25], (x, y) => f(x, y) && !f(x + 2, y), '#e9d3ae', null);
-    for (const x of [11, 15]) rect(c, x, 12, 1, 5, P.ink);
+  coin(c) {
+    solid(c, el(12, 12, 10.5, 10.5), P.yellow, '#e8a530', 2, 3);
+    all(c, (x, y) => Math.abs(Math.hypot(x - 12, y - 12) - 7.5) < 0.8, '#e8a530', null);
+    all(c, any(inLine([[9.5, 7], [9.5, 17]], 1), inLine([[14.5, 7.5], [10, 12], [14.5, 17]], 1)), P.brown, null);
+  },
+  beads(c) {
+    const colors = [P.red, P.blue, P.yellow, P.green, P.purple, P.pink];
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2 - Math.PI / 2;
+      ellipse(c, 12 + Math.cos(a) * 8.2, 12 + Math.sin(a) * 8.2, 2.7, 2.7, colors[k % 6]);
+    }
+  },
+  letter(c) {
+    solid(c, (x, y) => x > 2 && x < 22 && y > 2 && y < 22, P.white, P.panel, 2, 2);
+    all(c, any(inLine([[7, 17], [12, 6], [17, 17]], 1.3), inLine([[9, 14], [15, 14]], 1.1)), P.purple, null);
+  },
+  boot(c) {
+    solid(c, any((x, y) => x > 6 && x < 14 && y > 2 && y < 18, el(14.5, 16, 7, 4.5), (x, y) => x > 6 && x < 16 && y > 11 && y < 20), '#b8734f', P.brown);
+    rect(c, 6, 20, 16, 3, P.ink);
+    rect(c, 6, 3, 8, 3, P.light);
+    for (const y of [8, 11, 14]) rect(c, 10, y, 4, 1, P.light);
+  },
+  // ---------- Nálezy z výletů ----------
+  cone(c) {
+    const f = any(el(12, 13, 7, 9), inPoly([[6, 14], [18, 14], [12, 23]]));
+    solid(c, f, '#a8683c', P.brown);
+    all(c, both(f, (x, y) => (Math.floor(y) % 4 === 0) || (Math.floor(x + (Math.floor(y / 4) % 2) * 3) % 6 === 0)), P.brown, null);
+    rect(c, 11, 1, 2, 4, P.brown);
+  },
+  feather(c) {
+    solid(c, both(el(13, 10, 6, 11), (x, y) => x + y > 8), P.blue, '#4a8fc8');
+    line(c, [[15, 3], [10, 16], [7, 23]], 0.8, P.white);
+  },
+  stone(c) {
+    solid(c, any(el(12, 14, 10, 7), el(9, 11, 6, 5)), P.grey, '#8c88a3');
+    glint(c, 7, 9);
+  },
+  snowdrop(c) {
+    line(c, [[8, 23], [9, 10], [14, 5]], 1, '#47705a');
+    line(c, [[8, 22], [3, 13]], 1.2, P.green);
+    solid(c, any(inPoly([[14, 5], [10, 14], [14, 16]]), inPoly([[15, 5], [19.5, 14], [15, 17]]), el(14.7, 10, 3, 5)), P.white, P.grey, 1, 2);
+    rect(c, 13, 14, 3, 2, P.green);
+  },
+  dandelion(c) {
+    line(c, [[12, 10], [12, 23]], 1, P.green);
+    line(c, [[12, 22], [5, 17]], 1.3, P.green);
+    solid(c, el(12, 8, 7, 6.5), P.yellow, '#e8a530');
+    for (const [x, y] of [[9, 6], [14, 5], [11, 9], [15, 9]]) rect(c, x, y, 2, 1, P.cat);
+  },
+  clover(c) {
+    line(c, [[12, 12], [15, 23]], 1, '#4c8a46');
+    solid(c, any(el(7.5, 7.5, 4.7, 4.7), el(16.5, 7.5, 4.7, 4.7), el(7.5, 15, 4.7, 4.7), el(16.5, 15, 4.7, 4.7)), P.green, '#4c8a46');
+  },
+  shell(c) {
+    const f = any(both(el(12, 14, 10.5, 12), (x, y) => y < 17), inPoly([[2, 16], [22, 16], [14, 22], [10, 22]]));
+    solid(c, f, '#ffcfb8', '#e8a08a');
+    for (const x of [5, 9, 15, 19]) all(c, both(f, inLine([[12, 21], [x, 4]], 0.5)), '#d8807a', null);
+  },
+  strawberry(c) {
+    solid(c, any(el(12, 11, 8.5, 6), inPoly([[4, 13], [20, 13], [12, 23]])), P.red, '#a82f42');
+    for (const [x, y] of [[8, 11], [14, 12], [11, 15], [15, 16], [12, 19]]) rect(c, x, y, 1, 2, P.yellow);
+    all(c, inPoly([[5, 5], [12, 7], [19, 5], [15, 9], [9, 9]]), P.green);
+  },
+  wheat(c) {
+    line(c, [[12, 6], [12, 23]], 0.8, '#c98a2e');
+    for (const y of [5, 9, 13]) for (const s of [-1, 1]) solid(c, el(12 + s * 3.6, y + 1, 2.6, 3), P.yellow, '#e8a530', 1, 1);
+    solid(c, el(12, 3.5, 2, 2.6), P.yellow, '#e8a530', 1, 1);
+  },
+  chestnut(c) {
+    solid(c, any(el(12, 13, 10, 8.5), inPoly([[8, 6], [12, 2], [16, 6]])), '#8f4a2c', '#5c3322');
+    ellipse(c, 12, 19, 5.5, 2.5, P.light, null);
+    glint(c, 7, 8);
+  },
+  acorn(c) {
+    solid(c, any(el(12, 13, 6.5, 8), inPoly([[8, 19], [16, 19], [12, 23.5]])), '#d89a5c', '#a8683c');
+    solid(c, both(el(12, 9, 9, 6.5), (x, y) => y < 11), P.brown, '#5c3322', 1, 1);
+    rect(c, 11, 0, 2, 4, P.ink);
+  },
+  leaf(c) {
+    solid(c, inPoly([[12, 1], [15, 7], [21, 6], [18, 12], [22, 16], [14, 17], [12, 20], [10, 17], [2, 16], [6, 12], [3, 6], [9, 7]]), P.cat, '#c96a2a');
+    line(c, [[12, 5], [12, 23]], 0.6, '#c96a2a');
   },
 };
 
-const SIZE = { hand: [22, 26] };
-export const bigSize = (name) => SIZE[name] || [24, 24];
+export const bigSize = () => [24, 24];

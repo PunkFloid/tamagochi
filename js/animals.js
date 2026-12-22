@@ -147,7 +147,7 @@ function santaHat(c, x, hy, gender) {
 function outfit(a) {
   const boy = a.gender === 'm';
   const wear = a.wear || {};
-  const neck = wear.neck ? [wear.neck] : [...(boy ? ['collar'] : []), ...(a.neckBow ? ['neckbow'] : [])];
+  const neck = wear.neck ? [wear.neck] : boy ? ['collar'] : [];
   return { head: wear.head || (boy ? 'cap' : 'bow'), eyes: wear.eyes, neck, body: wear.body };
 }
 
@@ -195,7 +195,7 @@ function drawZzz(c, x, y, t) {
   }
 }
 
-// a = { species, gender, colorKey, face, sad, asleep, dirt (0–1), neckBow, wear }
+// a = { species, gender, colorKey, face, sad, asleep, dirt (0–1), wear }
 export function drawAnimal(c, x, y, a, t = 0) {
   const dog = a.species === 'dog';
   const color = furFor(a.species, a.colorKey);
@@ -233,11 +233,11 @@ export function drawAnimal(c, x, y, a, t = 0) {
 }
 
 // Malý obrázek zvířátka do tlačítka při výběru.
-export function portrait(species, gender, colorKey, face = 'ok', wear = {}, neckBow = false) {
+export function portrait(species, gender, colorKey, face = 'ok', wear = {}) {
   const cv = document.createElement('canvas');
   cv.width = 84;
   cv.height = 104;
-  drawAnimal(cv.getContext('2d'), 40, 102, { species, gender, colorKey, face, wear, neckBow }, 500);
+  drawAnimal(cv.getContext('2d'), 40, 102, { species, gender, colorKey, face, wear }, 500);
   cv.className = 'portrait';
   return cv;
 }

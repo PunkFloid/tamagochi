@@ -12,14 +12,21 @@ export const TASKS = [
   { id: 'play', icon: 'yarn', event: 'played', text: (p) => `${p.name} se nudí. Zahrajte si spolu.` },
   { id: 'wash', icon: 'sponge', event: 'washed', text: (p) => `${p.name} potřebuje koupel. Šampon koupíš v obchůdku.` },
   { id: 'sleep', icon: 'moon', event: 'slept', text: (p) => `Ulož ${p.acc} do pelíšku.` },
-  { id: 'count3', icon: 'spark', event: 'solved', times: 3, text: () => `Vyřeš 3 příklady na první pokus. Počítá se při nákupu.` },
+  { id: 'count3', icon: 'spark', event: 'solved', times: 3, text: () => `Vyřeš 3 příklady na první pokus. Počítá se na brigádě a při nákupu.` },
+  { id: 'cz5', icon: 'spark', event: 'cz', times: 5, text: () => `Odpověz na 5 otázek z češtiny na první pokus. Najdeš je v bludišti.` },
+  { id: 'pr5', icon: 'sun', event: 'pr', times: 5, text: () => `Odpověz na 5 otázek z prvouky na první pokus. Čekají na výletě.` },
   { id: 'fewcoins', icon: 'star', event: 'paid-min', text: () => `Zaplať v obchůdku co nejmenším počtem mincí.` },
   { id: 'allgood', icon: 'heart', event: 'all-good', text: () => `Postarej se o všechno: všech pět proužků nahoře musí být skoro plných.` },
   { id: 'dayplan', icon: 'sun', parts: ['fed', 'washed', 'played'], text: (p) => `Velká péče: ${p.name} potřebuje jídlo, koupel a hraní.` },
+  { id: 'job', icon: 'beads', event: 'job', text: (p) => `${p.name} si chce vydělat. Dokončete spolu brigádu.` },
+  { id: 'trip', icon: 'boot', event: 'trip', text: (p) => `Vezmi ${p.acc} na výlet a něco přineste.` },
   { id: 'newwear', icon: 'star', event: 'bought', text: () => `Našetři si hvězdičky a kup v šatníku něco nového.` },
+  { id: 'newroom', icon: 'star', event: 'bought-room', text: () => `Vyber za hvězdičky něco nového do pokojíčku. Nabídka je v okně Úkoly.` },
   { id: 'count5', icon: 'spark', event: 'solved', times: 5, text: () => `Vyřeš 5 příkladů na první pokus.` },
   { id: 'save5', icon: 'star', event: 'rich', text: () => `Šetři: měj najednou 5 hvězdiček.` },
   { id: 'streak5', icon: 'spark', event: 'solved', times: 5, resetOn: 'miss', text: () => `Vyřeš 5 příkladů v řadě bez chyby. Po chybě se počítá znovu.` },
+  { id: 'cz10', icon: 'spark', event: 'cz', times: 10, resetOn: 'miss-cz', text: () => `Čeština bez chyby: 10 správných odpovědí v bludišti v řadě.` },
+  { id: 'pr10', icon: 'sun', event: 'pr', times: 10, text: () => `Znáš rok? Odpověz na 10 otázek z prvouky na první pokus.` },
   { id: 'count10', icon: 'spark', event: 'solved', times: 10, text: () => `Velká výzva: vyřeš 10 příkladů na první pokus.` },
 ];
 
@@ -49,7 +56,7 @@ export function currentWait(done) {
   return WAIT_TASKS.find((t) => !done.includes(t.id)) || null;
 }
 
-// Kdy bude čekací úkol jde splnit (since = kdy se objevil).
+// Kdy půjde čekací úkol splnit (since = kdy se objevil).
 export function readyAt(task, since) {
   if (!task.nextDay) return since + task.minutes * 60000;
   const d = new Date(since);

@@ -36,17 +36,6 @@ export function makeExample(level, plus = Math.random() < 0.5) {
   return plus ? { a, b, op: '+', result: a + b } : { a: a + b, b, op: '−', result: a };
 }
 
-// Tři nabízené výsledky: správný a dva z typických chyb.
-export function choices(e) {
-  const r = e.result;
-  const other = e.op === '+' ? e.a - e.b : e.a + e.b;
-  const pool = [r + 1, r - 1, r + 10, r - 10, r + 2, r - 2, other]
-    .filter((n) => n !== r && n >= 0 && n <= 100);
-  const set = new Set([r]);
-  while (set.size < 3) set.add(pool[rnd(0, pool.length - 1)]);
-  return [...set].sort((x, y) => x - y);
-}
-
 // Nápověda po chybě: rozklad na kroky.
 export function hint(e) {
   const s = e.op === '+' ? 1 : -1;
@@ -86,21 +75,39 @@ export function adapt(level, streak, firstTry) {
 // Číslo z rozsahu, které není celá desítka.
 function odd(lo, hi) {
   let n;
-  if (Math.random() < TENS) return rnd(Math.ceil(lo / 10), Math.floor(hi / 10)) * 10;
+  if (Math.random() < TENS && Math.ceil(lo / 10) <= Math.floor(hi / 10)) return rnd(Math.ceil(lo / 10), Math.floor(hi / 10)) * 10;
   do { n = rnd(lo, hi); } while (n % 10 === 0);
   return n;
 }
 
-// Obchůdek: cena a kolik peněz zákazník dá. Vrací se rozdíl.
-export function makeShop(level) {
-  const paid = level <= 1 ? 50 : level === 2 ? 100 : [70, 80, 90, 100][rnd(0, 3)];
-  const price = level <= 1 ? odd(12, 38) : odd(23, paid - 12);
-  return { a: paid, b: price, op: '−', result: paid - price };
+// ---------- Obchůdek ----------
+// Ceny podle úrovně. V pokladničce je nejvýš 100 Kč, takže se počítá do 100.
+export const MAX_MONEY = 100;
+const PRICES = {
+  food: [[12, 29], [17, 39], [24, 48]],
+  shampoo: [[19, 34], [26, 49], [37, 59]],
+};
+export const makePrice = (kind, level) => odd(...PRICES[kind][level - 1]);
+
+// Co zbude po zaplacení, a kolik chybí, když peníze nestačí.
+export const restExample = (money, price) => ({ a: money, b: price, op: '−', result: money - price });
+export const missingExample = (money, price) => ({ a: price, b: money, op: '−', result: price - money });
+
+// ---------- Brigáda v dílně na korálky ----------
+// Tři objednávky a výplata. Výsledek je vždycky počet korálků, který se opravdu nasype do krabičky.
+export const ORDERS = 3;
+export function makeOrder(level, kind = ['add', 'fill', 'take'][rnd(0, 2)]) {
+  const e = makeExample(level, kind === 'add');
+  return { ...e, kind };
 }
 
-// Obchůdek, placení: cena, kterou dítě poskládá z mincí.
-export function makePrice(level) {
-  if (level <= 1) return odd(23, 49);
-  if (level === 2) return odd(36, 79);
-  return odd(57, 98);
+// Výplata se vejde do pokladničky. Když už je skoro plná, vrátí 0.
+export function makePay(money) {
+  const room = MAX_MONEY - money;
+  if (room < 12) return 0;
+  return odd(Math.min(28, room - 1), Math.min(58, room));
 }
+export const payExample = (money, pay) => ({ a: money, b: pay, op: '+', result: money + pay });
+
+// Tvary slova podle počtu: 1 korálek, 3 korálky, 27 korálků.
+export const plural = (n, one, few, many) => `${n} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
