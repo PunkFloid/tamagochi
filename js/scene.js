@@ -41,7 +41,7 @@ export function createScene(holder) {
   const curtainHit = document.createElement('button');
   curtainHit.id = 'curtainHit';
   holder.append(canvas, closetHit, curtainHit, lampHit, catHit);
-  const c = canvas.getContext('2d');
+  let c = canvas.getContext('2d');
 
   let size = 4;               // kolik CSS pixelů má jeden pixel hry
   let W = 278, H = 170;       // velikost scény v pixelech hry
@@ -413,6 +413,20 @@ export function createScene(holder) {
     setRoom(next, fresh = null) {
       room = next;
       if (fresh) newThing = { id: fresh, at: seenAt() };
+    },
+    // obrázek pokojíčku, jak by vypadal s jiným vybavením (ukázka v obchodě)
+    picture(other) {
+      const cv = document.createElement('canvas');
+      cv.width = W;
+      cv.height = H;
+      const before = [c, room, closed];
+      c = cv.getContext('2d');
+      room = other;
+      closed = 0; // v ukázce jsou závěsy vždy roztažené
+      drawHome(500);
+      drawAnimal(c, ox + SPOTS.center.x, oy + SPOTS.center.y, { species, gender, colorKey, face: 'happy', dirt: 0, wear }, 500);
+      [c, room, closed] = before;
+      return cv;
     },
     setBirthday(on) { birthday = on; },
     showXmas(count) {

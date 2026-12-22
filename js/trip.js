@@ -5,6 +5,7 @@ import * as Pet from './pet.js';
 import * as limit from './limit.js';
 import { P, rect, ellipse, shape, inEllipse, inPoly, icon } from './px.js';
 import { drawAnimal } from './animals.js';
+import { drawGirl, drawLeash } from './girl.js';
 import { season } from './seasons.js';
 import { skyAt } from './sun.js';
 import { data, game, save, w } from './state.js';
@@ -17,6 +18,7 @@ import { tripQuestions } from './quiz.js';
 import { FINDS, pickFind } from './diary.js';
 
 const W = 230, H = 190, GROUND = 128, LONG = 700;
+const AHEAD = 128, GIRL = 74; // kde je zvířátko na obrázku a jak daleko za ním jde holčička
 const LAND = {
   winter: { near: '#f4efe6', far: '#cfd9ea', path: '#d5d3df', leaf: null },
   spring: { near: '#7fbd62', far: '#a5d088', path: '#d9b98a', leaf: '#8cc96a' },
@@ -77,7 +79,7 @@ export function trip() {
   const questions = tripQuestions(data.quiz.seen);
   remember(questions.map((q) => q.id));
   const stops = questions.map((_, k) => 180 + k * 200);
-  let running = true, x = 40, target = 40, k = -1, mistakes = 0, last = 0, arrived = null;
+  let running = true, x = 60, target = 60, k = -1, mistakes = 0, last = 0, arrived = null;
   const body = screen('Výlet', { cls: 'two trip', leave: () => { running = false; } });
   const view = el('div', 'half land'), side = el('div', 'half');
   const cv = document.createElement('canvas');
@@ -86,7 +88,10 @@ export function trip() {
   view.append(cv);
   body.append(view, side);
   const c = cv.getContext('2d');
-  const { species, gender, color, wear } = game.pet;
+  const { species, gender, color } = game.pet;
+  // na vodítko je potřeba obojek
+  const wear = { ...game.pet.wear };
+  if (!wear.neck || wear.neck === 'none') wear.neck = 'collar';
   let face = 'happy';
 
   function draw(t) {
@@ -97,11 +102,14 @@ export function trip() {
     last = t;
     const walking = x < target;
     if (walking) x = Math.min(target, x + dt * 0.085);
-    const cam = Math.max(0, Math.min(LONG - W, x - 80));
+    const cam = Math.max(0, Math.min(LONG - W, x - AHEAD));
     drawLand(c, cam, t);
-    stops.forEach((s, i) => signpost(c, s + 66 - Math.round(cam), i < k));
+    stops.forEach((s, i) => signpost(c, s + 72 - Math.round(cam), i < k));
     const hop = walking ? -Math.abs(Math.round(Math.sin(t / 110) * 4)) : 0;
-    drawAnimal(c, Math.round(x - cam), 172 + hop, { species, gender, colorKey: color, face, wear, dirt: 0 }, t);
+    const px = Math.round(x - cam);
+    const hand = drawGirl(c, px - GIRL, 171, { season: season(), walking, happy: face === 'happy' }, t);
+    drawAnimal(c, px, 172 + hop, { species, gender, colorKey: color, face, wear, dirt: 0 }, t);
+    drawLeash(c, hand, { x: px - 12, y: 172 + hop - 32 });
     if (!walking && arrived) { const f = arrived; arrived = null; f(); }
   }
 

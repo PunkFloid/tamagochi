@@ -12,7 +12,7 @@ Učení je součástí péče a každý výsledek ve hře něco změní.
 |---|---|---|
 | **Krmit** | Vybrat ze zásob jídlo, mlíčko nebo pamlsky. Číslo na tlačítku říká, kolik porcí je doma. | |
 | **Umýt** | Vydrhnout zvířátko houbičkou. Číslo na tlačítku říká, na kolik koupelí je šampon. | |
-| **Obchod** | Nákup balíčků do zásoby: sečíst košík a zaplatit mincemi, nebo spočítat, kolik zbude. Je odtud vchod na **brigádu** (dílna na korálky), do nabídky pro pokojíček a do šatníku. | počítání do 100 |
+| **Obchod** | Nákup balíčků do zásoby: sečíst košík a zaplatit mincemi, nebo spočítat, kolik zbude. Je odtud vchod na **brigádu** (dílna na korálky). Záložky nahoře vedou k věcem do pokojíčku a k oblečení: klepnutí je ukáže, kupují se tlačítkem. | počítání do 100 |
 | **Hrát** | Bludiště s dveřmi, chytání písmen a pexeso s antonymy a synonymy. | čeština: i/y, tvrdé, měkké a obojetné souhlásky, antonyma a synonyma |
 | **Výlet** | Cesta krajinou podle ročního období. Na konci zvířátko něco najde. | prvouka: roční období a svátky |
 | **Spát** | Zhasnout lampu a uložit zvířátko do pelíšku. | |
@@ -28,8 +28,8 @@ Učení je součástí péče a každý výsledek ve hře něco změní.
 - Po výletě je zvířátko hodně špinavé a potřebuje umýt. Jde to hned, i když je s limity už unavené.
 - Na výletě jsou otázky k právě probíhajícímu ročnímu období (přes 50 ke každému) a k blízkým svátkům.
   Asi každá desátá je odjinud. Otázka se vrátí, až když dojdou ostatní.
-- V okně **Úkoly** jsou tři záložky: úkoly (hlavní, čekací a tři dnešní, které se každý den mění),
-  **Pokojíček** (věci, tapety, koberce a další za koruny) a **Deník** (dny spolu, nálezy z výletů, odznaky).
+- V okně **Úkoly** jsou dvě záložky: úkoly (hlavní, čekací a tři dnešní, které se každý den mění)
+  a **Deník** (dny spolu, nálezy z výletů, odznaky).
 
 ---
 
@@ -84,7 +84,9 @@ a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.htm
 | `js/tasks.js`, `js/daily.js` | Texty hlavních, čekacích a dnešních úkolů |
 | `js/pace.js`, `js/complete.js` | Tempo hry na týden a kompletní zvířátko |
 | `js/progress.js`, `js/rewards.js` | Postup v úkolech, peníze, odměny |
-| `js/panels.js` | Okna: úkoly, pokojíček, deník, skříň |
+| `js/panels.js` | Okno s úkoly a deníkem |
+| `js/catalog.js` | Věci do pokojíčku a oblečení v obchodě |
+| `js/girl.js` | Holčička s vodítkem na výletě |
 | `js/room.js` | Věci do pokojíčku, tapety a jejich ceny |
 | `js/clothes.js` | Oblečení a jeho ceny |
 | `js/diary.js` | Odznaky a nálezy z výletů |

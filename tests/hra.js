@@ -222,6 +222,7 @@ async function play(name, width, height, part) {
   await act('trip');
   await run(2500);
   await shot('vylet');
+  await page.waitForTimeout(100);
   await playTrip();
   await shot('nalez');
   d = await saved();
@@ -268,30 +269,59 @@ async function play(name, width, height, part) {
   await run(100);
   await shot('ukoly');
   await fits('okno s úkoly', '#hubFoot *, #hubClose, #hubTabs *');
-  await page.click('[data-tab=room]');
-  await shot('obchod');
-  await fits('hlavička okna', '#hubTabs, #hubTabs *');
-  await moneyStays('pokojíček', '#hubMoney');
-  await shot('obchod-dole');
-  for (const item of ['mapa', 'akvárium', 'polička s knihami', 'plakát s raketou', 'škrabadlo', 'hodiny', 'obrázek', 'kytička', 'světýlka', 'polštářek', 'myška', 'balónky', 'dort', 'hvězdičky na zeď', 'duhový']) {
-    const b = page.locator('.wear', { hasText: item }).first();
-    await b.click();
-    await page.locator('.wear.asking').click();
+  await moneyStays('úkoly', '#hubMoney');
+  await page.click('#hubClose');
+
+  // pokojíček v obchodě: klepnutí jen vyzkouší, kupuje až tlačítko
+  await act('shop');
+  await page.click('[data-shop=room]');
+  await shot('pokojicek');
+  await fits('záložky obchodu', '.shop-tabs *, .kinds *, .try *');
+  await moneyStays('pokojíček', '.math-stars');
+  await shot('pokojicek-dole');
+  await page.click('[data-id=aqua]');
+  await shot('zkousi-akvarium');
+  await fits('ukázka', '.try *');
+  assert.equal((await saved()).money, 3000, 'zkoušení nic nestojí');
+  assert.equal((await saved()).room.owned.length, 0);
+  for (const id of ['map', 'aqua', 'books', 'rocket', 'post', 'clock', 'picture', 'plant', 'lights', 'pillow', 'mouse', 'balloons', 'cake', 'stars', 'rug-rainbow']) {
+    if (id === 'rug-rainbow') await page.click('[data-kind=rug]');
+    await page.click(`[data-id=${id}]`);
+    await page.click('.buy');
+    await moneyStays('po nákupu', '.math-stars');
   }
+  await page.click('[data-kind=thing]');
+  await page.click('[data-id=clock]');
+  await page.click('.away');
+  assert.deepEqual((await saved()).room.hidden, ['clock'], 'věc jde schovat');
+  await page.click('[data-id=clock]');
+  assert.deepEqual((await saved()).room.hidden, [], 'a zase vrátit');
+  await shot('nakoupeny-pokojicek');
   const d = await saved();
   assert.equal(d.room.owned.length, 15);
   assert.ok(d.money > 0 && d.money < 3000);
+  await home();
+  await page.click('#starsBtn');
   await page.click('[data-tab=diary]');
+  await moneyStays('deník', '#hubMoney');
   await shot('denik');
   await page.click('#hubClose');
   await run(9000);
   await shot('plny-pokojicek');
   await page.click('#closetHit');
   await run(100);
-  await moneyStays('šatník', '#wardrobeMoney');
-  await shot('skrin');
-  await fits('skříň', '.wardrobe, #wardrobeClose');
-  await page.click('#wardrobeClose');
+  await shot('obleceni');
+  await fits('oblečení', '.shop-tabs *, .kinds *, .try *');
+  await moneyStays('oblečení', '.math-stars');
+  await page.click('[data-kind=body]');
+  await page.click('[data-id=dress]');
+  await shot('zkousi-saty');
+  assert.equal((await saved()).pets[0].wear?.body, undefined, 'vyzkoušené šaty ještě nejsou koupené');
+  await page.click('.buy');
+  assert.equal((await saved()).pets[0].wear.body, 'dress');
+  await page.click('.away');
+  assert.equal((await saved()).pets[0].wear.body, 'none');
+  await home();
 
   // velká peněženka: platí se stokorunou, nebo mincemi
   await act('feed');
@@ -321,10 +351,13 @@ async function play(name, width, height, part) {
   await page.click('.math-btn >> text=Zpátky do obchodu');
   await run(200);
   assert.equal(await page.locator('.in-cart').count(), 1);
-  await page.click('.door >> text=Pokojíček');
-  await run(200);
-  assert.ok(await page.isVisible('#hubPanel'));
-  await page.click('#hubClose');
+  await page.click('[data-shop=room]');
+  await page.click('[data-kind=wall]');
+  await page.click('[data-id=wall-night]');
+  assert.ok((await page.textContent('.deal')).includes(`Ještě ti chybí ${175 - (await saved()).money} Kč`));
+  assert.equal(await page.$('.buy'), null);
+  await shot('malo-penez');
+  await home();
   await run(500);
 
   // klepnutí na smutné zvířátko, spánek
@@ -384,10 +417,9 @@ async function play(name, width, height, part) {
     assert.match(await page.textContent('#hubBody'), /Oblečení11 z 12/);
     await page.click('#hubClose');
     await page.click('#closetHit');
-    const crown = page.locator('.wear', { hasText: 'korunka' });
-    await crown.click();
-    await crown.click();
-    await page.click('#wardrobeClose');
+    await page.click('[data-id=crown]');
+    await page.click('.buy');
+    await home();
     await run(15000);
     assert.match(await page.textContent('#doneTitle'), /Micka je kompletní/);
     await shot('kompletni');
@@ -500,6 +532,7 @@ async function play(name, width, height, part) {
     await act('shop');
     assert.equal(await page.locator('.good').count(), 1, 'večer jen šampon');
     assert.equal(await page.locator('.door').count(), 1, 'večer jen brigáda');
+    assert.equal(await page.$('.shop-tabs'), null, 'večer jen šampon, bez dalších oddělení');
     await shot('vecerni-obchod');
     await fits('večerní obchod', '.math-body *');
     await page.click('.good');
