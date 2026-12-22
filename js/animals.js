@@ -130,15 +130,54 @@ function boyCap(c, x, hy) {
   ellipse(c, x + 0.5, hy - 96, 2.5, 2, P.yellow);
 }
 
+// Spící zvířátko leží: tělo natažené do strany, hlava položená na tlapkách, ocásek stočený dopředu.
+function drawLying(c, x, y, a, t) {
+  const dog = a.species === 'dog';
+  const color = a.color;
+  const breathe = Math.floor(t / 1600) % 2; // při dýchání se o pixel zvedá bříško
+  y -= 4; // ať ho neschová okraj pelíšku
+
+  // dlouhé tělo natažené doprava
+  ellipse(c, x + 16, y - 18 - breathe / 2, 34, 18 + breathe / 2, color.fur);
+  ellipse(c, x + 34, y - 11, 13, 11, color.fur); // zadní nožka
+  ellipse(c, x + 35, y - 2, 9, 3.5, color.light);
+
+  const hx = x - 19;
+  const hy = y + 40; // hlava leží nízko na tlapkách
+  if (dog) dogHead(c, hx, hy, t, a);
+  else catHead(c, hx, hy, t, a);
+  if (a.gender !== 'm') girlBow(c, hx, hy);
+  else boyCap(c, hx, hy);
+
+  for (const px of [hx - 11, hx + 11]) ellipse(c, px, y + 3, 8, 3.5, color.light);
+  const tail = dog ? [[x + 48, y - 22], [x + 53, y - 10], [x + 46, y - 3]] : [[x + 48, y - 18], [x + 50, y - 4], [x + 38, y + 3], [x + 18, y + 2]];
+  shape(c, [x + 14, y - 28, x + 58, y + 8], inLine(tail, dog ? 4.4 : 3.6), color.fur);
+
+  const spots = [[20, -28, 3], [34, -20, 2], [-21, -38, 2], [12, -16, 2], [-36, -22, 2], [26, -10, 2]];
+  spots.slice(0, Math.ceil((a.dirt || 0) * spots.length)).forEach(([dx, dy, r]) => ellipse(c, x + dx, y + dy, r, r, P.brown, null));
+}
+
+function drawZzz(c, x, y, t) {
+  for (let i = 0; i < 3; i++) {
+    const k = ((t / 900) + i) % 3;
+    sprite(c, x + Math.round(k * 7), y - Math.round(k * 10), ICONS.zzz[0], ICONS.zzz[1], 1 + (k > 1.5 ? 1 : 0));
+  }
+}
+
 // a = { species, gender, colorKey, face, sad, asleep, dirt (0–1), neckBow }
 export function drawAnimal(c, x, y, a, t = 0) {
   const dog = a.species === 'dog';
   const color = furFor(a.species, a.colorKey);
   const o = { ...a, color };
+  if (a.asleep) {
+    drawLying(c, x, y, o, t);
+    drawZzz(c, x + 8, y - 54, t);
+    return;
+  }
   const girl = a.gender !== 'm';
-  const breathe = Math.floor(t / (a.asleep ? 1600 : 900)) % 2;
+  const breathe = Math.floor(t / 900) % 2;
   const speed = a.sad ? 900 : dog ? 170 : 420;
-  const wag = a.asleep ? 0 : Math.round(Math.sin(t / speed) * (dog ? 6 : 3));
+  const wag = Math.round(Math.sin(t / speed) * (dog ? 6 : 3));
   const hy = y + breathe; // hlava se při dýchání o pixel pohne
 
   const tail = dog
@@ -167,13 +206,6 @@ export function drawAnimal(c, x, y, a, t = 0) {
   // špína: čím déle neumytá, tím víc fleků
   const spots = [[-17, -22, 3], [13, -13, 3], [18, -68, 2], [-8, -6, 2], [-21, -64, 2], [6, -30, 2]];
   spots.slice(0, Math.ceil((a.dirt || 0) * spots.length)).forEach(([dx, dy, r]) => ellipse(c, x + dx, y + dy, r, r, P.brown, null));
-
-  if (a.asleep) {
-    for (let i = 0; i < 3; i++) {
-      const k = ((t / 900) + i) % 3;
-      sprite(c, x + 30 + Math.round(k * 7), y - 84 - Math.round(k * 10), ICONS.zzz[0], ICONS.zzz[1], 1 + (k > 1.5 ? 1 : 0));
-    }
-  }
 }
 
 // Malý obrázek zvířátka do tlačítka při výběru.
