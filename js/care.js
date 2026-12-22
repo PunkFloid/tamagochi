@@ -105,7 +105,9 @@ export function wash() {
   endMode();
   const { pet } = game;
   // Večerní koupel před spaním je vždycky. Když není šampon, stačí voda.
-  const evening = limit.stage(pet) === 'bath';
+  // Stejně tak unavenému zvířátku po výletě, protože do obchodu se teď nesmí.
+  const when = limit.stage(pet);
+  const evening = when === 'bath' || (when === 'nap' && pet.muddy);
   const clean = !evening && Pet.full(pet, 'clean');
   if (clean) {
     petSays(`Jsem ${w().g('čistá', 'čistý')}. Koupat se teď nechci.`, 4000);
@@ -139,6 +141,7 @@ export function wash() {
         }
         if (progress > 900 && game.mode === 'washing') {
           pet.stats.clean = 100;
+          pet.muddy = false;
           data.stock.shampoo = Math.max(0, data.stock.shampoo - 1);
           pet.bathAt = Date.now();
           sponge.remove();
