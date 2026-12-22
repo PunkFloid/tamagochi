@@ -73,6 +73,7 @@
         <button data-tab="tasks">Úkoly</button>
         <button data-tab="room">Pokojíček</button>
         <button data-tab="diary">Deník</button>
+        <span id="hubMoney" class="purse"></span>
       </div>
       <div id="hubBody" class="scroll"></div>
       <p id="hubNote" class="note"></p>
@@ -87,9 +88,9 @@
   <!-- Skříň s oblečením -->
   <div id="wardrobePanel" class="overlay" hidden>
     <div class="card panel">
-      <h2>Šatník</h2>
+      <div class="panel-head"><h2>Šatník</h2><span id="wardrobeMoney" class="purse"></span></div>
       <div class="wardrobe">
-        <div class="wardrobe-pet"><div id="wardrobeLook"></div><p id="wardrobeStars"></p></div>
+        <div class="wardrobe-pet"><div id="wardrobeLook"></div></div>
         <div id="wardrobeList" class="scroll"></div>
       </div>
       <p id="wardrobeNext" class="note"></p>
