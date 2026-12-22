@@ -10,7 +10,7 @@ import { completion } from './pace.js';
 import { daysTogether } from './diary.js';
 import { render } from './view.js';
 
-const PANELS = ['hubPanel', 'wardrobePanel', 'resetPanel', 'parentPanel', 'donePanel', 'setup'];
+const PANELS = ['hubPanel', 'resetPanel', 'parentPanel', 'donePanel', 'setup'];
 
 function show() {
   const { pet } = game;

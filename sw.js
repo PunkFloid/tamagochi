@@ -2,7 +2,7 @@
 // Když je internet, vždy se stáhne nejnovější verze. Bez internetu se použije uložená kopie.
 // Při přidání nového souboru ho připiš do seznamu FILES a zvyš číslo v CACHE.
 
-const CACHE = 'kocicka-v48';
+const CACHE = 'kocicka-v49';
 const FILES = [
   './',
   'index.html',
@@ -11,9 +11,11 @@ const FILES = [
   'js/animals.js',
   'js/bath.js',
   'js/care.js',
+  'js/catalog.js',
   'js/clothes.js',
   'js/daily.js',
   'js/diary.js',
+  'js/girl.js',
   'js/games.js', 'js/game-maze.js', 'js/game-catch.js', 'js/game-pairs.js', 'js/game-end.js', 'js/question.js',
   'js/icons.js',
   'js/kinds.js',

@@ -1,103 +1,24 @@
-// Okna nad pokojíčkem: úkoly, obchod do pokojíčku, deník a skříň s oblečením.
+// Okno nad pokojíčkem: úkoly a deník.
 
 import * as sound from './sound.js';
 import * as limit from './limit.js';
 import { icon } from './px.js';
-import { data, game, save, w } from './state.js';
-import { $, el, scene, toast } from './ui.js';
+import { data, game, w } from './state.js';
+import { $, el } from './ui.js';
 import { TASKS, WAIT_TASKS, whenText } from './tasks.js';
-import { ITEMS, SLOTS, price, forSale } from './clothes.js';
 import { portrait } from './animals.js';
-import { GROUPS, ROOM, itemName, thumbnail, used } from './room.js';
 import { BADGES, FINDS, badgeValue, daysTogether } from './diary.js';
 import { XMAS_TEXTS } from './xmas.js';
-import { balance, spend, xmasCount } from './rewards.js';
-import { dailyState, emit, progressText, waitState } from './progress.js';
+import { balance, xmasCount } from './rewards.js';
+import { dailyState, progressText, waitState } from './progress.js';
 import { EARN_PER_DAY, completion, newTask, repeatTask, today } from './pace.js';
 import { render } from './view.js';
-
-// ---------- Nákup (společné pro oblečení i pokojíček) ----------
-let asking = null; // věc, u které čekáme na druhé klepnutí "koupit"
-
-// Vrátí zprávu, nebo null, když se právě koupilo.
-function tryBuy(id, cost) {
-  const missing = cost - balance();
-  if (missing > 0) {
-    asking = null;
-    sound.click();
-    return `Ještě ti chybí ${missing} Kč.`;
-  }
-  if (asking !== id) { // první klepnutí se jen zeptá
-    asking = id;
-    sound.click();
-    return 'Klepni ještě jednou a je to tvoje.';
-  }
-  asking = null;
-  spend(cost);
-  sound.star();
-  return null;
-}
-
-function offer({ id, name, pic, cost, mine, selected, onClick }) {
-  const b = el('button', 'wear' + (selected ? ' selected' : '') + (mine ? '' : ' shop') + (asking === id ? ' asking' : ''),
-    `<span class="pic"></span><span>${name}</span>${mine ? '' : `<span class="cost">${asking === id ? 'Koupit? ' : ''}${cost}&nbsp;Kč</span>`}`);
-  b.querySelector('.pic').append(pic);
-  b.addEventListener('click', onClick);
-  return b;
-}
 
 // Kolik má dítě peněz. Je v hlavičce okna, takže při posouvání nabídky nezmizí.
 const purse = () => `${icon('coin')}<span>${balance()}&nbsp;Kč</span>`;
 
-// ---------- Skříň ----------
-export function openWardrobe(message = '') {
-  const { pet } = game;
-  const { owned } = data.wardrobe;
-  const shop = forSale(pet.gender);
-  const look = (wear) => portrait(pet.species, pet.gender, pet.color, 'happy', wear);
-  $('wardrobeLook').replaceChildren(look(pet.wear));
-  $('wardrobeMoney').innerHTML = purse();
-  $('wardrobeNext').textContent = message;
-  const list = $('wardrobeList');
-  const top = list.scrollTop;
-  list.replaceChildren();
-  for (const [slot, title] of SLOTS) {
-    const ids = Object.keys(ITEMS).filter((id) => ITEMS[id].slot === slot && (owned.includes(id) || shop.includes(id)));
-    ids.sort((x, y) => owned.includes(y) - owned.includes(x) || price(x) - price(y));
-    const row = el('div', 'choice');
-    const boy = pet.gender === 'm';
-    const fallback = { head: boy ? 'cap' : 'bow', neck: boy ? 'collar' : 'none' }[slot] || 'none';
-    for (const id of ['none', ...ids]) {
-      const mine = id === 'none' || owned.includes(id);
-      row.append(offer({
-        id, mine, cost: price(id), name: id === 'none' ? 'nic' : ITEMS[id].name,
-        pic: look({ ...pet.wear, [slot]: id }),
-        selected: (pet.wear?.[slot] || fallback) === id,
-        onClick() {
-          if (mine) { asking = null; sound.click(); }
-          else {
-            const text = tryBuy(id, price(id));
-            if (text) return openWardrobe(text);
-            owned.push(id);
-          }
-          pet.wear = { ...pet.wear, [slot]: id };
-          save();
-          scene.setPet(pet);
-          if (!mine) emit('bought');
-          render();
-          openWardrobe(mine ? '' : `Koupeno: ${ITEMS[id].name}!`);
-        },
-      }));
-    }
-    list.append(el('h3', '', title), row);
-  }
-  $('wardrobePanel').hidden = false;
-  list.scrollTop = top;
-}
-const closeWardrobe = () => { $('wardrobePanel').hidden = true; asking = null; render(); };
-
 // ---------- Okno se záložkami ----------
-const TABS = { tasks: tasksTab, room: roomTab, diary: diaryTab };
+const TABS = { tasks: tasksTab, diary: diaryTab };
 let tab = 'tasks';
 
 export function openHub(name = 'tasks', message = '') {
@@ -118,8 +39,7 @@ export function openHub(name = 'tasks', message = '') {
   body.scrollTop = top;
 }
 export function closePanels() {
-  for (const id of ['hubPanel', 'wardrobePanel', 'resetPanel']) $(id).hidden = true;
-  asking = null;
+  for (const id of ['hubPanel', 'resetPanel']) $(id).hidden = true;
 }
 
 function row(cls, mark, text) {
@@ -157,42 +77,6 @@ function tasksTab() {
     const old = el('ol', 'tasks');
     old.append(...done.map((t) => row('done', '✓', t.text(x))));
     out.push(el('h3', '', `Splněno: ${done.length}`), old);
-  }
-  return out;
-}
-
-function roomTab() {
-  const { room } = data;
-  const { species, gender } = game.pet;
-  const out = [];
-  for (const [group, title] of GROUPS) {
-    const ids = Object.keys(ROOM).filter((id) => ROOM[id].group === group).sort((a, b) => ROOM[a].price - ROOM[b].price);
-    const line = el('div', 'choice');
-    for (const id of ids) {
-      const it = ROOM[id];
-      const mine = !it.price || room.owned.includes(id);
-      const name = itemName(id, species);
-      line.append(offer({
-        id, name, mine, cost: it.price, pic: thumbnail(id, species, gender),
-        selected: group === 'thing' ? mine && !room.hidden.includes(id) : used(room, group) === id,
-        onClick() {
-          if (!mine) {
-            const text = tryBuy(id, it.price);
-            if (text) return openHub('room', text);
-            room.owned.push(id);
-          } else { asking = null; sound.click(); }
-          // Věci se dají schovat a zase vrátit, z ostatního je vždycky vybrané jedno.
-          if (group !== 'thing') room.use[group] = id;
-          else if (mine) room.hidden = room.hidden.includes(id) ? room.hidden.filter((h) => h !== id) : [...room.hidden, id];
-          save();
-          scene.setRoom(room, mine ? null : id);
-          if (!mine) emit('bought-room');
-          render();
-          openHub('room', mine ? '' : `Koupeno: ${name}!`);
-        },
-      }));
-    }
-    out.push(el('h3', '', title), line);
   }
   return out;
 }
@@ -246,13 +130,5 @@ function diaryTab() {
 
 // ---------- Zapojení ----------
 $('starsBtn').addEventListener('click', () => { if (game.pet) { sound.click(); openHub('tasks'); } });
-for (const b of document.querySelectorAll('#hubTabs button')) b.addEventListener('click', () => { sound.click(); asking = null; openHub(b.dataset.tab); });
+for (const b of document.querySelectorAll('#hubTabs button')) b.addEventListener('click', () => { sound.click(); openHub(b.dataset.tab); });
 $('hubClose').addEventListener('click', () => { closePanels(); render(); });
-scene.closetHit.addEventListener('click', () => {
-  if (!game.pet || game.mode !== 'idle') return;
-  sound.click();
-  if (limit.bedtime()) { toast('Teď je čas na spaní. Skříň počká do rána.', 4000); return; }
-  asking = null;
-  openWardrobe();
-});
-$('wardrobeClose').addEventListener('click', closeWardrobe);

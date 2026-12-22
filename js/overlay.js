@@ -43,7 +43,7 @@ const meter = () => `${icon('coin')}<span>${balance()}&nbsp;Kč</span>`;
 export const refreshMeter = () => { const m = root.querySelector('.math-stars'); if (m) m.innerHTML = meter(); };
 
 // Otevře novou obrazovku a vrátí její obsah. step = "Krok 1 ze 2".
-export function screen(title, { step = '', cls = '', leave = null } = {}) {
+export function screen(title, { step = '', cls = '', leave = null, tabs = null } = {}) {
   clear();
   onLeave = leave;
   game.mode = 'busy';
@@ -54,7 +54,9 @@ export function screen(title, { step = '', cls = '', leave = null } = {}) {
   back.addEventListener('click', () => { sound.click(); close(); });
   head.append(back, el('h2', '', `${title}${step ? `<small>${step}</small>` : ''}`), el('div', 'math-stars', meter()));
   const body = el('div', 'math-body ' + cls);
-  root.append(head, body);
+  root.append(head);
+  if (tabs) root.append(tabs);
+  root.append(body);
   return body;
 }
 

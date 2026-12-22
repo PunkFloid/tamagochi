@@ -21,6 +21,7 @@ import { holiday, GREETINGS } from './seasons.js';
 import { isBirthday } from './diary.js';
 import { greeting } from './sun.js';
 import './panels.js';
+import './catalog.js';
 import './parent.js';
 import { checkComplete } from './complete.js';
 

@@ -1,4 +1,5 @@
-// Obchod: nákup jídla, pití a šamponu do zásoby. Odtud se jde i na brigádu a pro věci a oblečení.
+// Obchod: nákup jídla, pití a šamponu do zásoby. Odtud se jde i na brigádu.
+// Další oddělení (věci do pokojíčku a oblečení) jsou v catalog.js.
 // Košík i rozdělané placení se pamatují, odchodem se nic neztratí.
 
 import * as sound from './sound.js';
@@ -7,11 +8,11 @@ import { icon } from './px.js';
 import * as limit from './limit.js';
 import { data, game, save, w } from './state.js';
 import { el } from './ui.js';
-import { screen, close, petPicture, finish } from './overlay.js';
-import { hasCloset, spend, balance } from './rewards.js';
+import { screen, petPicture, finish } from './overlay.js';
+import { spend, balance } from './rewards.js';
 import { emit, shopTask } from './progress.js';
 import { control, glue, solve, work } from './lessons.js';
-import { openHub, openWardrobe } from './panels.js';
+import { shopTabs } from './catalog.js';
 import { WARES, wareIcon, wareName } from './wares.js';
 
 const MOST = 2; // kolik balíčků se vejde do košíku
@@ -45,7 +46,7 @@ function shelf(message = '') {
   const cart = data.basket;
   const evening = bathTime();
   if (evening) eveningCart(cart);
-  const body = screen('Obchod', { cls: 'shop' });
+  const body = screen('Obchod', { cls: 'shop', tabs: evening ? null : shopTabs('food') });
   const goods = el('div', 'goods');
   for (const id of evening ? ['shampoo'] : Object.keys(WARES)) {
     const home = data.stock[id];
@@ -81,8 +82,6 @@ function shelf(message = '') {
     more.append(b);
   };
   if (!evening || balance() < shampooPrice()) door('beads', 'Brigáda', evening ? 'Vydělej si na šampon.' : 'Vydělej si peníze.', work);
-  if (!evening) door('bed', 'Pokojíček', 'Věci, koberce, tapety.', () => { close(); openHub('room'); });
-  if (!evening && hasCloset()) door('bow', 'Oblečení', 'Šatník pro parádu.', () => { close(); openWardrobe(); });
   body.append(goods, row, el('div', 'math-help', message ? `<p>${message}</p>` : ''), more);
 }
 
