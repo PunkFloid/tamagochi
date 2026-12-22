@@ -71,32 +71,35 @@ export function drawOutside(c, ox, oy, night, t, now = new Date()) {
     summer: [P.green, '#47705a'], autumn: [P.brown, '#4f3242'],
   }[s][night ? 1 : 0];
   for (let i = 0; i <= 88; i++) {
-    const hill = 10 + Math.round(2.5 * Math.sin(i / 13));
+    const hill = 5 + Math.round(Math.sin(i / 13));
     rect(c, ox - 44 + i, oy - 32 - hill, 1, hill, ground);
   }
 
   // strom za oknem vlevo, nižší než slunce
-  const x = ox - 32, y = oy - 39;
+  const x = ox - 32, y = oy - 36;
   const trunk = night ? '#4a3350' : P.brown;
-  rect(c, x - 1, y - 8, 3, 9, trunk);
+  rect(c, x - 2, y - 9, 5, 10, trunk);
   if (s === 'winter') { // zasněžený smrček jako jeden tvar
     const tier = (tip, base, half) => (px, py) =>
       py >= y + tip && py <= y + base && Math.abs(px - x - 0.5) <= 1 + ((py - y - tip) / (base - tip)) * half;
-    const tiers = [tier(-40, -26, 7), tier(-32, -16, 9), tier(-23, -5, 11)];
+    const tiers = [tier(-43, -29, 7), tier(-35, -19, 9), tier(-26, -8, 11)];
     const inside = (px, py) => tiers.some((f) => f(px, py));
-    shape(c, [x - 13, y - 40, x + 14, y - 5], inside, night ? '#3f6a5e' : P.green);
+    shape(c, [x - 13, y - 43, x + 14, y - 8], inside, night ? '#3f6a5e' : P.green);
     const snow = night ? '#aab0d8' : '#fff6e0';
-    for (const [dy, half] of [[-39, 1], [-38, 2], [-37, 2], [-26, 6], [-25, 4], [-16, 8], [-15, 6]]) {
-      rect(c, x - half, y + dy, half * 2 + 1, 1, snow);
+    // sníh na špičce a jen na koncích větví
+    for (const [dy, half] of [[-42, 1], [-41, 2], [-40, 2]]) rect(c, x - half, y + dy, half * 2 + 1, 1, snow);
+    for (const [dy, end] of [[-30, 6], [-20, 8], [-9, 10]]) {
+      rect(c, x - end, y + dy, 3, 1, snow);
+      rect(c, x + end - 2, y + dy, 3, 1, snow);
     }
   } else {
     const leaves = night ? '#47705a' : { spring: P.green, summer: P.green, autumn: P.cat }[s];
-    ellipse(c, x, y - 17, 11, 12, leaves);
+    ellipse(c, x, y - 20, 11, 12, leaves);
     const dots = { spring: P.pink, summer: P.red, autumn: P.yellow }[s];
-    for (const [dx, dy] of [[-6, -19], [3, -25], [5, -14], [-2, -11], [0, -18]]) rect(c, x + dx, y + dy, 2, 2, dots);
+    for (const [dx, dy] of [[-6, -22], [3, -28], [5, -17], [-2, -14], [0, -21]]) rect(c, x + dx, y + dy, 2, 2, dots);
   }
   if (!night && (s === 'spring' || s === 'summer')) {
-    for (let i = 4; i < 86; i += 9) rect(c, ox - 44 + i, oy - 39 + (i % 2) * 2, 2, 2, i % 3 ? P.yellow : P.pink);
+    for (let i = 4; i < 86; i += 9) rect(c, ox - 44 + i, oy - 36 + (i % 2), 2, 2, i % 3 ? P.yellow : P.pink);
   }
 
   if (h === 'witches') { // ohýnek
