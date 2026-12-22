@@ -104,7 +104,7 @@ function inRect(x, y, r, pad = 0) {
 const statEls = {};
 for (const s of Pet.STATS) {
   const el = document.createElement('button');
-  el.className = 'stat';
+  el.className = 'stat ' + s.key;
   el.innerHTML = `<span class="head">${icon(s.icon)}<span>${s.label}</span></span><span class="bar"><span class="fill"></span></span>`;
   el.addEventListener('click', () => explain(s.key));
   $('stats').appendChild(el);
@@ -120,7 +120,7 @@ function explain(key) {
     energy: [`Spánek: jak je ${x.name} ${x.g('vyspaná', 'vyspaný')}. Pomůže tlačítko Spát.`, 'sleep'],
     clean: [`Čistota: jak je ${x.name} ${x.g('čistá', 'čistý')}. Pomůže tlačítko Umýt.`, 'wash'],
     fun: [`Hraní: jak moc se ${x.name} baví. Pomůže tlačítko Hrát.`, 'play'],
-    joy: [`Štěstí: jak se ${x.name} celkově má. Pomůže péče a hlazení prstem.`, null],
+    joy: [`Štěstí: jak se ${x.name} celkově má. Je to dohromady jídlo, spánek, čistota a hraní.`, null],
   }[key];
   sound.click();
   emit('stat-tap');
@@ -515,7 +515,6 @@ function feed() {
     pet.hasFood = false;
     fish.remove();
     Pet.add(pet, 'food', 30);
-    Pet.add(pet, 'love', 3);
     sound.crunch();
     showFace('eat', 1300);
     fx(m, 'spark');
@@ -557,7 +556,6 @@ function petStroke(x, y, dist) {
   if (stroke > 70) {
     stroke = 0;
     fx({ x, y }, 'heart');
-    Pet.add(pet, 'love', 2);
     if (tempFace !== 'happy') showFace('happy', 1500);
     else { clearTimeout(tempFaceTimer); tempFaceTimer = setTimeout(() => { tempFace = null; render(); }, 1500); }
   }

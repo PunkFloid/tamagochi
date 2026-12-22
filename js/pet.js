@@ -16,7 +16,7 @@ export const STATS = [
 
 // Kolik bodů za hodinu ubude (body jsou 0–100).
 // Za den bez péče je zvířátko smutné, ale nic horšího se nestane.
-const DECAY_PER_HOUR = { food: 5, energy: 3, clean: 2.5, fun: 4, love: 4 };
+const DECAY_PER_HOUR = { food: 5, energy: 3, clean: 2.5, fun: 4 };
 
 // Během spánku: energie přibývá, ostatní ubývá pomaleji.
 const SLEEP_ENERGY_PER_HOUR = 30;
@@ -54,11 +54,10 @@ export function add(pet, key, amount) {
   pet.stats[key] = clamp(pet.stats[key] + amount);
 }
 
-// Hodnota ukazatele. Štěstí jsou ze tří čtvrtin potřeby a ze čtvrtiny hlazení (love).
+// Hodnota ukazatele. Štěstí se skládá z ostatních potřeb: je to jejich průměr.
 export function value(pet, key) {
   if (key !== 'joy') return pet.stats[key];
-  const care = NEEDS.reduce((a, k) => a + pet.stats[k], 0) / NEEDS.length;
-  return Math.round(care * 0.75 + pet.stats.love * 0.25);
+  return Math.round(NEEDS.reduce((a, k) => a + pet.stats[k], 0) / NEEDS.length);
 }
 
 export const full = (pet, key) => pet.stats[key] >= FULL;

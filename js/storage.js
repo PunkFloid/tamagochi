@@ -82,6 +82,6 @@ export function createPet({ species, name, gender, color }) {
     bornAt: now,
     lastUpdate: now,
     asleep: false,
-    stats: { food: 80, energy: 80, clean: 80, fun: 70, love: 70 },
+    stats: { food: 80, energy: 80, clean: 80, fun: 70 },
   };
 }
