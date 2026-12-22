@@ -1,6 +1,7 @@
 // Vykreslení stavu: ukazatele nahoře, tvář zvířátka a tlačítka dole.
 
 import * as Pet from './pet.js';
+import * as limit from './limit.js';
 import { icon } from './px.js';
 import { data, game, w } from './state.js';
 import { $, scene, setIcon } from './ui.js';
@@ -31,7 +32,7 @@ export function render() {
   const { pet, mode } = game;
   if (!pet) return;
   const mood = Pet.mood(pet);
-  const need = Pet.biggestNeed(pet);
+  const need = limit.need(pet);
 
   for (const s of Pet.STATS) {
     const v = Pet.value(pet, s.key);
@@ -57,7 +58,7 @@ export function render() {
   const sleepBtn = btn('sleep');
   setIcon(sleepBtn.querySelector('.ico'), pet.asleep ? 'sun' : 'moon');
   sleepBtn.querySelector('.lbl').textContent = pet.asleep ? 'Vzbudit' : 'Spát';
-  for (const b of actionButtons) b.classList.toggle('disabled', pet.asleep && b.dataset.action !== 'sleep');
+  for (const b of actionButtons) b.classList.toggle('disabled', pet.asleep ? b.dataset.action !== 'sleep' : !limit.allows(pet, b.dataset.action));
 }
 
 export const unglow = () => actionButtons.forEach((b) => b.classList.remove('glow'));

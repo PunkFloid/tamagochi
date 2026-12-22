@@ -1,9 +1,10 @@
 // Okna nad pokojíčkem: úkoly, obchod do pokojíčku, deník a skříň s oblečením.
 
 import * as sound from './sound.js';
+import * as limit from './limit.js';
 import { icon } from './px.js';
 import { data, game, save, w } from './state.js';
-import { $, el, scene } from './ui.js';
+import { $, el, scene, toast } from './ui.js';
 import { TASKS, WAIT_TASKS, whenText, currentTask } from './tasks.js';
 import { ITEMS, SLOTS, price, forSale } from './clothes.js';
 import { portrait } from './animals.js';
@@ -96,6 +97,10 @@ const TABS = { tasks: tasksTab, room: roomTab, diary: diaryTab };
 let tab = 'tasks';
 
 export function openHub(name = 'tasks', message = '') {
+  if (limit.bedtime() && name !== 'tasks') {
+    name = 'tasks';
+    message = 'Večer a v noci už se jen spí. Ráno se sem můžeš vrátit.';
+  }
   const same = tab === name && !$('hubPanel').hidden;
   tab = name;
   const body = $('hubBody');
@@ -218,6 +223,7 @@ $('hubClose').addEventListener('click', () => { closePanels(); render(); });
 scene.closetHit.addEventListener('click', () => {
   if (!game.pet || game.mode !== 'idle') return;
   sound.click();
+  if (limit.bedtime()) { toast('Teď je čas na spaní. Skříň počká do rána.', 4000); return; }
   asking = null;
   openWardrobe();
 });

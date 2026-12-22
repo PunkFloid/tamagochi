@@ -372,19 +372,7 @@ ol.tasks li .mark img { width: auto; height: 30px; }
 ol.tasks li.todo { opacity: .65; }
 ol.tasks li.current { font-weight: 700; }
 
-/* ---------- Denní limit a rodičovské nastavení ---------- */
-#limitLock {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 16px;
-}
-#limitLock .card { width: min(520px, 100%); padding: 12px 20px 18px; }
-#limitLock .hold-btn { margin: 12px auto 0; width: auto; padding: 8px 24px; font-size: 18px; }
-#limitLock .hold-text small { font-size: 13px; }
+/* ---------- Rodičovské nastavení ---------- */
 #parentAnswer {
   font: inherit;
   font-size: 28px;
@@ -397,7 +385,7 @@ ol.tasks li.current { font-weight: 700; }
   user-select: text;
 }
 #parentGate .choice, #parentSettings .primary { margin-top: 6px; }
-#parentExtra { margin: 8px auto 0; display: block; }
+#parentSettings ul { text-align: left; font-size: 18px; margin: 18px 0; padding-left: 24px; }
 
 /* Užší displej (na výšku): ukazatele na druhý řádek */
 @media (max-width: 1000px) {

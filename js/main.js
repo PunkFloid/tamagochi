@@ -10,17 +10,17 @@ import { $, scene, setIcon, toast } from './ui.js';
 import { actionButtons, btn, glow, render, statEls, unglow } from './view.js';
 import { checkBadges, hasCloset, syncWardrobe, xmasCount } from './rewards.js';
 import { checkGoals, renderTaskCard, showNews, watchTasks } from './progress.js';
-import { endMode, feed, sleepButton, wakeUp, wash } from './care.js';
-import { setOnClosed } from './overlay.js';
+import { dozeOff, endMode, feed, sleepButton, wakeUp, wash } from './care.js';
+import { setOnClosed, close as closeOverlay } from './overlay.js';
 import { work } from './lessons.js';
 import { chooseGame } from './games.js';
 import { trip } from './trip.js';
-import { checkLimit } from './parent.js';
 import { setup } from './setup.js';
 import { xmasSeason } from './xmas.js';
 import { holiday, GREETINGS } from './seasons.js';
 import { isBirthday } from './diary.js';
 import './panels.js';
+import './parent.js';
 
 document.querySelectorAll('[data-icon]').forEach((e) => { e.innerHTML = icon(e.dataset.icon); });
 sound.setEnabled(data.settings.sound);
@@ -76,6 +76,10 @@ for (const b of actionButtons) {
       glow('sleep');
       return;
     }
+    if (!limit.allows(pet, a)) {
+      toast(limit.refusal(pet, w()), 4000);
+      return;
+    }
     ACTIONS[a]();
     render();
   });
@@ -94,22 +98,45 @@ $('soundBtn').addEventListener('click', () => {
 // ---------- Hlavní smyčka ----------
 let lastSave = 0;
 let lastNag = Date.now();
+let lastStage = null; // co se podle denního režimu smělo naposledy
+let stageSince = 0;
+
+// Posune čas. S limity platí denní režim z limit.js, bez nich jen pravidla z pet.js.
+function passTime(now) {
+  const { pet } = game;
+  const before = pet.asleep;
+  const live = now - pet.lastUpdate < 10000;
+  if (limit.isOn()) {
+    limit.advance(pet, now, live && !document.hidden);
+    if (!before && pet.asleep) { closeOverlay(); dozeOff(); }
+  } else {
+    Pet.tick(pet, now, live);
+    if (pet.asleep && pet.stats.energy >= 100) pet.asleep = false;
+  }
+  if (before && !pet.asleep) wakeUp(true);
+}
+
+// Večer nebo při únavě se rozdělaná hra nechá chvíli dohrát a pak se zavře.
+function followStage(now) {
+  const stage = limit.stage(game.pet, now);
+  if (stage !== lastStage) {
+    lastStage = stage;
+    stageSince = now;
+    if (stage) sound.sadMeow();
+  }
+  if (!stage || now - stageSince < limit.GRACE || game.mode !== 'busy') return;
+  closeOverlay();
+  toast(limit.refusal(game.pet, w()), 5000);
+}
 
 function loop() {
   const { pet } = game;
   if (!pet) return;
   const now = Date.now();
-  Pet.tick(pet, now, now - pet.lastUpdate < 10000);
+  passTime(now);
+  followStage(now);
 
   const saveSometimes = () => { if (now - lastSave > 5000) { lastSave = now; save(); } };
-  limit.count(!document.hidden && $('limitLock').hidden && $('parentPanel').hidden);
-  if (checkLimit()) {
-    saveSometimes();
-    render();
-    return;
-  }
-
-  if (pet.asleep && pet.stats.energy >= 100) wakeUp(true);
   watchTasks();
   scene.showXmas(xmasCount());
   syncWardrobe();
@@ -120,7 +147,7 @@ function loop() {
   // Občas zvířátko připomene, co potřebuje.
   if (!pet.asleep && game.mode === 'idle' && now - lastNag > 90000) {
     lastNag = now;
-    const need = Pet.biggestNeed(pet);
+    const need = limit.need(pet);
     if (need) {
       sound.sadMeow();
       toast(needText(need));
@@ -156,7 +183,7 @@ function start(firstTime = false) {
   scene.moveCat(pet.asleep ? 'bed' : 'center');
 
   const away = Date.now() - pet.lastUpdate;
-  Pet.tick(pet, Date.now(), false);
+  passTime(Date.now());
   render();
   renderTaskCard();
 
@@ -169,10 +196,9 @@ function start(firstTime = false) {
   } else if (holiday()) {
     toast(GREETINGS[holiday()], 5000);
   } else if (away > 60 * 60 * 1000 && !pet.asleep) {
-    const need = Pet.biggestNeed(pet);
+    const need = limit.need(pet);
     toast(`Stýskalo se mi po tobě!${need ? ' ' + needText(need) : ''}`, 4500);
   }
-  checkLimit(); // dnes už dohráno, nebo je ráno a zvířátko se vzbudí
   setInterval(loop, 1000);
 }
 
@@ -185,8 +211,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', save);
 
 // Zvuk smí hrát až po prvním dotyku.
-window.addEventListener('pointerdown', () => { limit.touch(); sound.unlock(); }, { capture: true });
-window.addEventListener('pointermove', limit.touch, { capture: true });
+window.addEventListener('pointerdown', sound.unlock, { capture: true });
 
 // Zákaz přibližování a menu při dlouhém podržení (iPad).
 document.addEventListener('gesturestart', (e) => e.preventDefault());

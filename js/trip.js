@@ -2,6 +2,7 @@
 // odpověď dojde zvířátko o kus dál a na konci něco najde.
 
 import * as Pet from './pet.js';
+import * as limit from './limit.js';
 import * as sound from './sound.js';
 import { P, rect, ellipse, shape, inEllipse, inPoly, icon } from './px.js';
 import { drawAnimal } from './animals.js';
@@ -126,7 +127,7 @@ export function trip() {
     const isNew = !data.finds[id];
     data.finds[id] = (data.finds[id] || 0) + 1;
     Pet.add(game.pet, 'fun', 25);
-    Pet.add(game.pet, 'energy', -10);
+    if (!limit.isOn()) Pet.add(game.pet, 'energy', -10); // s limity se únava počítá podle času
     Pet.add(game.pet, 'clean', -10);
     Pet.add(game.pet, 'food', -6);
     if (!mistakes) addPoint();

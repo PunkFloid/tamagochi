@@ -111,15 +111,6 @@
     </div>
   </div>
 
-  <!-- Denní limit vyčerpaný -->
-  <div id="limitLock" hidden>
-    <div class="card">
-      <h2 id="limitTitle"></h2>
-      <p>Pro dnešek stačilo. Zítra si zase zahrajete.</p>
-      <button id="limitParentBtn" class="hold-btn"><span class="hold-fill"></span><span class="hold-text">Pro rodiče<small>podrž 3 vteřiny</small></span></button>
-    </div>
-  </div>
-
   <!-- Rodičovské nastavení -->
   <div id="parentPanel" class="overlay" hidden>
     <div class="card">
@@ -133,13 +124,15 @@
         </div>
       </form>
       <div id="parentSettings" hidden>
-        <button id="parentSwitch" class="big-choice"></button>
-        <div id="parentLimits">
-          <p>Kolik minut denně se smí hrát?</p>
-          <div class="choice" id="parentChoices"></div>
-          <p id="parentUsed"></p>
-          <button id="parentExtra" class="big-choice">Dnes přidat 15 minut</button>
+        <div class="choice">
+          <button id="limitsOff" class="big-choice">Bez limitů</button>
+          <button id="limitsOn" class="big-choice">S limity</button>
         </div>
+        <ul>
+          <li>Po 10 minutách hraní potřebuje zvířátko hodinu spát.</li>
+          <li>Od 19:30 jde jen koupel a potom spánek.</li>
+          <li>V noci se spí do 9:00.</li>
+        </ul>
         <button id="parentClose" class="primary">Hotovo</button>
       </div>
     </div>

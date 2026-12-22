@@ -27,18 +27,21 @@ export const SLEEP_ENERGY_PER_SECOND_LIVE = 0.35;
 
 const clamp = (v) => Math.max(0, Math.min(100, v));
 
+// Ubývání jídla, čistoty a hraní. Spánek se počítá zvlášť.
+export function needs(pet, hours) {
+  const factor = pet.asleep ? SLEEP_DECAY_FACTOR : 1;
+  for (const k of ['food', 'clean', 'fun']) {
+    pet.stats[k] = clamp(pet.stats[k] - DECAY_PER_HOUR[k] * hours * factor);
+  }
+}
+
 // Přepočítá potřeby podle toho, kolik času uběhlo od posledně.
 export function tick(pet, now = Date.now(), live = false) {
   const ms = Math.max(0, now - pet.lastUpdate);
   // Ochrana: maximálně 7 dní najednou (třeba po prázdninách).
   const hours = Math.min(ms, 7 * 24 * 3600 * 1000) / 3600000;
   const s = pet.stats;
-  const factor = pet.asleep ? SLEEP_DECAY_FACTOR : 1;
-
-  for (const k of Object.keys(DECAY_PER_HOUR)) {
-    if (k === 'energy') continue;
-    s[k] = clamp(s[k] - DECAY_PER_HOUR[k] * hours * factor);
-  }
+  needs(pet, hours);
   if (pet.asleep) {
     const gain = live
       ? SLEEP_ENERGY_PER_SECOND_LIVE * (ms / 1000)
