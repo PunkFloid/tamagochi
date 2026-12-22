@@ -4,7 +4,7 @@
 // event  = co ve hře musí nastat, aby byl úkol splněný
 // hint   = jakou nápovědu ukáže ručička, když dítě chvíli neví
 
-export const TASKS = [
+const ALL_TASKS = [
   {
     id: 'tap',
     icon: 'hand',
@@ -69,6 +69,9 @@ export const TASKS = [
     hint: null,
   },
 ];
+
+// V aplikaci na iPadu (window.nativeApp) se úkol s přidáním na plochu vynechá.
+export const TASKS = ALL_TASKS.filter((t) => !(window.nativeApp && t.id === 'install'));
 
 export function currentTask(done) {
   return TASKS.find((t) => !done.includes(t.id)) || null;

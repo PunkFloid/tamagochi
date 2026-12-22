@@ -26,6 +26,17 @@ Zvuk: když hra mlčí, zkontroluj, že iPad nemá ztlumený zvuk a že v horní
 
 ---
 
+## Aplikace na iPad (přes Xcode)
+
+1. Na Macu otevři `ios/Kocicka.xcodeproj` v Xcode.
+2. Klikni vlevo na projekt **Kocicka** → **Signing & Capabilities** → **Team**: vyber svůj vývojářský účet.
+3. Připoj iPad kabelem, zapni na něm **Nastavení → Soukromí a zabezpečení → Režim pro vývojáře**.
+4. Nahoře v Xcode vyber svůj iPad a klikni na ▶︎.
+
+Po úpravě hry stačí znovu kliknout na ▶︎. S placeným účtem vydrží aplikace asi rok.
+
+---
+
 ## Jak hru zveřejnit na GitHub Pages (jednou, na začátku)
 
 GitHub Pages je zdarma hosting přímo z tohoto repozitáře. Nastavení je jednorázové:

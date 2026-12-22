@@ -1,0 +1,40 @@
+// !$*UTF8*$!
+{
+archiveVersion = 1;
+classes = {};
+objectVersion = 56;
+objects = {
+AA0000000000000000000200 = {isa = PBXBuildFile; fileRef = AA0000000000000000000100; };
+AA0000000000000000000201 = {isa = PBXBuildFile; fileRef = AA0000000000000000000101; };
+AA0000000000000000000202 = {isa = PBXBuildFile; fileRef = AA0000000000000000000102; };
+AA0000000000000000000203 = {isa = PBXBuildFile; fileRef = AA0000000000000000000103; };
+AA0000000000000000000204 = {isa = PBXBuildFile; fileRef = AA0000000000000000000104; };
+AA0000000000000000000205 = {isa = PBXBuildFile; fileRef = AA0000000000000000000105; };
+AA0000000000000000000210 = {isa = PBXBuildFile; fileRef = AA0000000000000000000110; };
+AA0000000000000000000211 = {isa = PBXBuildFile; fileRef = AA0000000000000000000111; };
+AA0000000000000000000100 = {isa = PBXFileReference; lastKnownFileType = text.html; name = "index.html"; path = "../index.html"; sourceTree = "<group>"; };
+AA0000000000000000000101 = {isa = PBXFileReference; lastKnownFileType = text.css; name = "style.css"; path = "../style.css"; sourceTree = "<group>"; };
+AA0000000000000000000102 = {isa = PBXFileReference; lastKnownFileType = folder; name = "js"; path = "../js"; sourceTree = "<group>"; };
+AA0000000000000000000103 = {isa = PBXFileReference; lastKnownFileType = folder; name = "fonts"; path = "../fonts"; sourceTree = "<group>"; };
+AA0000000000000000000104 = {isa = PBXFileReference; lastKnownFileType = folder; name = "icons"; path = "../icons"; sourceTree = "<group>"; };
+AA0000000000000000000105 = {isa = PBXFileReference; lastKnownFileType = text; name = "manifest.webmanifest"; path = "../manifest.webmanifest"; sourceTree = "<group>"; };
+AA0000000000000000000110 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KocickaApp.swift; sourceTree = "<group>"; };
+AA0000000000000000000111 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+AA0000000000000000000112 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Kocicka.app; sourceTree = BUILT_PRODUCTS_DIR; };
+AA0000000000000000000001 = {isa = PBXGroup; children = (AA0000000000000000000002, AA0000000000000000000003, AA0000000000000000000004); sourceTree = "<group>"; };
+AA0000000000000000000002 = {isa = PBXGroup; children = (AA0000000000000000000110, AA0000000000000000000111); path = Kocicka; sourceTree = "<group>"; };
+AA0000000000000000000003 = {isa = PBXGroup; children = (AA0000000000000000000100, AA0000000000000000000101, AA0000000000000000000102, AA0000000000000000000103, AA0000000000000000000104, AA0000000000000000000105); name = Hra; sourceTree = "<group>"; };
+AA0000000000000000000004 = {isa = PBXGroup; children = (AA0000000000000000000112); name = Products; sourceTree = "<group>"; };
+AA0000000000000000000010 = {isa = PBXNativeTarget; buildConfigurationList = AA0000000000000000000021; buildPhases = (AA0000000000000000000011, AA0000000000000000000012); buildRules = (); dependencies = (); name = Kocicka; productName = Kocicka; productReference = AA0000000000000000000112; productType = "com.apple.product-type.application"; };
+AA0000000000000000000011 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AA0000000000000000000210); runOnlyForDeploymentPostprocessing = 0; };
+AA0000000000000000000012 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (AA0000000000000000000200, AA0000000000000000000201, AA0000000000000000000202, AA0000000000000000000203, AA0000000000000000000204, AA0000000000000000000205, AA0000000000000000000211); runOnlyForDeploymentPostprocessing = 0; };
+AA0000000000000000000019 = {isa = PBXProject; buildConfigurationList = AA0000000000000000000020; compatibilityVersion = "Xcode 14.0"; developmentRegion = cs; hasScannedForEncodings = 0; knownRegions = (cs, Base); mainGroup = AA0000000000000000000001; productRefGroup = AA0000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (AA0000000000000000000010); };
+AA0000000000000000000020 = {isa = XCConfigurationList; buildConfigurations = (AA0000000000000000000301, AA0000000000000000000302); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+AA0000000000000000000021 = {isa = XCConfigurationList; buildConfigurations = (AA0000000000000000000303, AA0000000000000000000304); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+AA0000000000000000000301 = {isa = XCBuildConfiguration; buildSettings = { IPHONEOS_DEPLOYMENT_TARGET = 16.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; ONLY_ACTIVE_ARCH = YES; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
+AA0000000000000000000302 = {isa = XCBuildConfiguration; buildSettings = { IPHONEOS_DEPLOYMENT_TARGET = 16.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; }; name = Release; };
+AA0000000000000000000303 = {isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 1.0; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "Kočička"; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UIRequiresFullScreen = NO; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; PRODUCT_BUNDLE_IDENTIFIER = "io.github.punkfloid.kocicka"; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 2; }; name = Debug; };
+AA0000000000000000000304 = {isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 1.0; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "Kočička"; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UIRequiresFullScreen = NO; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; PRODUCT_BUNDLE_IDENTIFIER = "io.github.punkfloid.kocicka"; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 2; }; name = Release; };
+};
+rootObject = AA0000000000000000000019;
+}
