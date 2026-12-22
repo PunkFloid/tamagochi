@@ -3,7 +3,6 @@
 
 import * as Pet from './pet.js';
 import * as limit from './limit.js';
-import * as sound from './sound.js';
 import { P, rect, ellipse, shape, inEllipse, inPoly, icon } from './px.js';
 import { drawAnimal } from './animals.js';
 import { season } from './seasons.js';
@@ -13,7 +12,7 @@ import { el } from './ui.js';
 import { screen, later, finish, remember } from './overlay.js';
 import { addEarned, checkBadges, tally } from './rewards.js';
 import { emit } from './progress.js';
-import { question } from './games.js';
+import { question } from './question.js';
 import { tripQuestions } from './quiz.js';
 import { FINDS, pickFind } from './diary.js';
 

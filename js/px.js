@@ -23,7 +23,11 @@ export function box(c, x, y, w, h, color) {
 export const inEllipse = (cx, cy, rx, ry) => (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
 
 export function inPoly(pts) {
+  // mimo obdélník kolem tvaru není potřeba nic počítat
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   return (x, y) => {
+    if (x < x0 || x > x1 || y < y0 || y > y1) return false;
     let inside = false;
     for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
       const [xi, yi] = pts[i];
@@ -36,23 +40,47 @@ export function inPoly(pts) {
 
 // Tlustá lomená čára (ocásek).
 export function inLine(pts, r) {
-  return (x, y) => pts.slice(1).some(([bx, by], i) => {
+  const parts = pts.slice(1).map(([bx, by], i) => {
     const [ax, ay] = pts[i];
-    const dx = bx - ax, dy = by - ay;
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
-    return Math.hypot(x - ax - t * dx, y - ay - t * dy) <= r;
+    return [ax, ay, bx - ax, by - ay];
   });
+  return (x, y) => {
+    for (const [ax, ay, dx, dy] of parts) {
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+      if (Math.hypot(x - ax - t * dx, y - ay - t * dy) <= r) return true;
+    }
+    return false;
+  };
 }
 
 // Vyplní tvar (funkce "je bod uvnitř?") v oblasti a volitelně ho obtáhne 1px obrysem.
+// Kreslí se to 15× za vteřinu, proto se každý bod zkouší jen jednou a sousední body
+// stejné barvy se vybarví naráz jedním pruhem.
+let cells = new Uint8Array(4096); // 1 = bod leží uvnitř tvaru
+
 export function shape(c, area, inside, color, outline = P.ink) {
   const [x0, y0, x1, y1] = area;
-  const has = (x, y) => inside(x + 0.5, y + 0.5);
-  for (let y = y0 - 1; y <= y1 + 1; y++) {
-    for (let x = x0 - 1; x <= x1 + 1; x++) {
-      if (has(x, y)) rect(c, x, y, 1, 1, color);
-      else if (outline && (has(x - 1, y) || has(x + 1, y) || has(x, y - 1) || has(x, y + 1) ||
-        has(x - 1, y - 1) || has(x + 1, y - 1) || has(x - 1, y + 1) || has(x + 1, y + 1))) rect(c, x, y, 1, 1, outline);
+  // mřížka má kolem oblasti dva body navíc, aby šlo vidět i na sousedy okraje
+  const left = x0 - 2, top = y0 - 2;
+  const w = Math.floor(x1 - x0) + 5, h = Math.floor(y1 - y0) + 5;
+  if (cells.length < w * h) cells = new Uint8Array(w * h);
+  for (let j = 0, k = 0; j < h; j++) {
+    for (let i = 0; i < w; i++, k++) cells[k] = inside(left + i + 0.5, top + j + 0.5) ? 1 : 0;
+  }
+  // 1 = výplň, 2 = obrys (soused vyplněného bodu), 0 = nic
+  const kind = (k) => {
+    if (cells[k]) return 1;
+    if (!outline) return 0;
+    return cells[k - 1] | cells[k + 1] | cells[k - w - 1] | cells[k - w] | cells[k - w + 1] |
+      cells[k + w - 1] | cells[k + w] | cells[k + w + 1] ? 2 : 0;
+  };
+  for (let j = 1; j < h - 1; j++) {
+    for (let i = 1, start = 1, run = 0; i < w; i++) {
+      const next = i < w - 1 ? kind(j * w + i) : 0;
+      if (next === run) continue;
+      if (run) rect(c, left + start, top + j, i - start, 1, run === 1 ? color : outline);
+      run = next;
+      start = i;
     }
   }
 }
@@ -62,11 +90,16 @@ export const ellipse = (c, cx, cy, rx, ry, color, outline) =>
 
 // Obrázek zapsaný po řádcích: každé písmeno = barva, tečka = nic.
 export function sprite(c, x, y, rows, colors, s = 1) {
-  rows.forEach((row, j) => {
-    [...row].forEach((ch, i) => {
-      if (ch !== '.') rect(c, x + i * s, y + j * s, s, s, P[colors[ch]] || colors[ch]);
-    });
-  });
+  for (let j = 0; j < rows.length; j++) {
+    const row = rows[j];
+    for (let i = 0; i < row.length;) { // stejná písmena vedle sebe = jeden pruh
+      const ch = row[i];
+      let end = i + 1;
+      while (row[end] === ch) end++;
+      if (ch !== '.') rect(c, x + i * s, y + j * s, (end - i) * s, s, P[colors[ch]] || colors[ch]);
+      i = end;
+    }
+  }
 }
 
 // ---------- Malé obrázky do pokojíčku (ikony tlačítek jsou v icons.js) ----------

@@ -1,6 +1,7 @@
 // Projde celou hru v prohlížeči jako dítě: naležato i nastojato, v rozměru iPadu Air 3.
 // Spuštění: npm i --no-save playwright && npx playwright install webkit && npm run test:hra
 // PROHLIZEC=chromium použije Chromium, OBRAZKY=slozka uloží snímky obrazovky.
+// CAST=2 projde jen druhou část (na GitHubu běží každá část zvlášť a naráz, ať se nečeká).
 
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -9,7 +10,7 @@ import { extname, join } from 'node:path';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
-const { PROHLIZEC = 'webkit', OBRAZKY } = process.env;
+const { PROHLIZEC = 'webkit', OBRAZKY, CAST, CASTI } = process.env;
 const engine = createRequire(import.meta.url)('playwright')[PROHLIZEC];
 if (OBRAZKY) mkdirSync(OBRAZKY, { recursive: true });
 
@@ -26,6 +27,9 @@ await new Promise((ok) => server.listen(0, ok));
 const url = `http://localhost:${server.address().port}/`;
 const browser = await engine.launch();
 const NOW = Date.parse(process.env.KDY || '2026-12-22T14:00:00+01:00');
+
+// Části zkoušky. Každá začíná od prvního spuštění, takže na ostatních nezávisí.
+const PARTS = [(t) => t.beginning, (t) => t.games, (t) => t.later, (t) => t.rhythm, (t) => t.complete];
 
 async function play(name, width, height, part) {
   const errors = [];
@@ -84,7 +88,7 @@ async function play(name, width, height, part) {
   await shot('domecek');
   await fits('lišty', '#topbar *, #actions *');
 
-  await [beginning, later, rhythm, complete][part - 1]();
+  await PARTS[part - 1]({ beginning, games, later, rhythm, complete })();
   assert.deepEqual(errors, []);
   await ctx.close();
   console.log(`${name}, část ${part}: v pořádku`);
@@ -153,8 +157,11 @@ async function play(name, width, height, part) {
   assert.equal(d.money, money + pay);
   assert.equal(d.job, null);
   await home();
-  await run(20000);
+  }
 
+  // Hry, výlet a koupel po něm.
+  async function games() {
+  let d;
   // hry
   await act('play');
   await shot('vyber-hry');
@@ -556,8 +563,11 @@ async function setSave(page, change) {
 }
 
 try {
-  // obě otočení a všechny části naráz
-  await Promise.all([1, 2, 3, 4].flatMap((part) => [play('nalezato', 1112, 834, part), play('nastojato', 834, 1112, part)]));
+  // obě otočení naráz, a pokud není vybraná jedna část, tak i všechny části
+  const parts = CAST ? [Number(CAST)] : PARTS.map((_, k) => k + 1);
+  if (CASTI) assert.equal(Number(CASTI), PARTS.length, 'počet částí v .github/workflows/zkousky.yml nesedí');
+  assert.ok(parts.every((part) => PARTS[part - 1]), `CAST musí být 1 až ${PARTS.length}`);
+  await Promise.all(parts.flatMap((part) => [play('nalezato', 1112, 834, part), play('nastojato', 834, 1112, part)]));
 } finally {
   await browser.close();
   server.close();

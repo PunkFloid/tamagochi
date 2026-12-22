@@ -2,10 +2,10 @@
 // Rozdělaná práce se pamatuje, takže odchodem se nic neztratí ani nejde získat dvakrát.
 
 import { icon } from './px.js';
-import { data, game, save, w } from './state.js';
+import { data, game, save } from './state.js';
 import { el } from './ui.js';
 import * as sound from './sound.js';
-import { screen, later, close, petPicture, refreshMeter, finish } from './overlay.js';
+import { screen, later, petPicture, refreshMeter, finish } from './overlay.js';
 import { addEarned, balance, tally } from './rewards.js';
 import { emit } from './progress.js';
 import { canEarn } from './pace.js';

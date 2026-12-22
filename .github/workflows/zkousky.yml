@@ -4,23 +4,42 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# Novější nahrání na stejnou pracovní větev zruší starší rozběhnuté zkoušky. Na main doběhnou všechny.
+concurrency:
+  group: zkousky-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
-  zkousky:
+  pravidla:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm test
-      # WebKit je stejné jádro prohlížeče, jaké používá iPad
-      - run: npm install --no-save playwright && npx playwright install --with-deps webkit
+  # Průchod hrou je rozdělený na části, které běží naráz každá na svém počítači.
+  hra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Hotový obraz s prohlížečem. Instalace ze serverů Ubuntu někdy trvala i přes 10 minut.
+    # WebKit je stejné jádro prohlížeče, jaké používá iPad. Verzi měň na obou místech.
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        cast: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright@1.66.1
       - run: npm run test:hra
         env:
+          HOME: /root
+          CAST: ${{ matrix.cast }}
+          CASTI: ${{ strategy.job-total }} # zkouška ohlídá, že se žádná část nevynechala
           OBRAZKY: obrazky
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: obrazky
+          name: obrazky-${{ matrix.cast }}
           path: obrazky
