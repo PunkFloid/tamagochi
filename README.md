@@ -7,6 +7,9 @@ Každý splněný úkol a každý příklad napoprvé je jeden dílek. Dva dílk
 Počítání do 100 je součástí péče (2. třída): před krmením dítě spočítá, kolik jídla potřebuje, a koupí ho v obchůdku s mincemi.
 Před mytím kupuje šampon (vystačí na tři koupele). Po chybě přijde nápověda a obtížnost se přizpůsobuje.
 
+Před hraním jsou čtyři otázky: dvě z češtiny (tvrdé, měkké a obojetné souhlásky) a dvě z prvouky
+(roční období a svátky, přednostně ty, které jsou zrovna teď). Pak si jde třikrát hrát. Otázky jsou v `js/quiz.js`.
+
 - Zvířátko nikdy neumře. Když se o něj nikdo nestará, je jen smutné a v bublince ukazuje, co potřebuje.
 - Hra běží celá v iPadu, nepotřebuje server ani účet. Stav se ukládá v Safari (localStorage).
 - Funguje i bez internetu, jakmile se jednou načte.

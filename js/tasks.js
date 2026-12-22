@@ -13,6 +13,8 @@ export const TASKS = [
   { id: 'wash', icon: 'sponge', event: 'washed', text: (p) => `${p.name} potřebuje koupel. Šampon koupíš v obchůdku.` },
   { id: 'sleep', icon: 'moon', event: 'slept', text: (p) => `Ulož ${p.acc} do pelíšku.` },
   { id: 'count3', icon: 'spark', event: 'solved', times: 3, text: () => `Vyřeš 3 příklady na první pokus. Počítá se při nákupu.` },
+  { id: 'cz5', icon: 'spark', event: 'cz', times: 5, text: () => `Odpověz na 5 otázek z češtiny na první pokus. Ptám se před hraním.` },
+  { id: 'pr5', icon: 'sun', event: 'pr', times: 5, text: () => `Odpověz na 5 otázek z prvouky na první pokus. Ptám se před hraním.` },
   { id: 'fewcoins', icon: 'star', event: 'paid-min', text: () => `Zaplať v obchůdku co nejmenším počtem mincí.` },
   { id: 'allgood', icon: 'heart', event: 'all-good', text: () => `Postarej se o všechno: všech pět proužků nahoře musí být skoro plných.` },
   { id: 'dayplan', icon: 'sun', parts: ['fed', 'washed', 'played'], text: (p) => `Velká péče: ${p.name} potřebuje jídlo, koupel a hraní.` },
@@ -20,6 +22,8 @@ export const TASKS = [
   { id: 'count5', icon: 'spark', event: 'solved', times: 5, text: () => `Vyřeš 5 příkladů na první pokus.` },
   { id: 'save5', icon: 'star', event: 'rich', text: () => `Šetři: měj najednou 5 hvězdiček.` },
   { id: 'streak5', icon: 'spark', event: 'solved', times: 5, resetOn: 'miss', text: () => `Vyřeš 5 příkladů v řadě bez chyby. Po chybě se počítá znovu.` },
+  { id: 'cz10', icon: 'spark', event: 'cz', times: 10, resetOn: 'miss-cz', text: () => `Čeština bez chyby: 10 správných odpovědí v řadě.` },
+  { id: 'pr10', icon: 'sun', event: 'pr', times: 10, text: () => `Znáš rok? Odpověz na 10 otázek z prvouky na první pokus.` },
   { id: 'count10', icon: 'spark', event: 'solved', times: 10, text: () => `Velká výzva: vyřeš 10 příkladů na první pokus.` },
 ];
 

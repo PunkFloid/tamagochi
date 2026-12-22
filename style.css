@@ -437,6 +437,9 @@ img.px { image-rendering: pixelated; pointer-events: none; }
   font-size: clamp(32px, 4.8vw, 46px); font-weight: 800; font-variant-numeric: tabular-nums;
 }
 .math-answer.right { background: var(--green); }
+/* Odpovědi se slovy: tlačítka podle délky textu */
+.math-answers.words { flex-wrap: wrap; justify-content: center; }
+.math-answers.words .math-answer { width: auto; min-width: clamp(92px, 17vw, 140px); padding: 0 22px; font-size: clamp(24px, 3.4vw, 34px); }
 .math-answer:disabled { opacity: .35; box-shadow: none; }
 .math-help { min-height: 30px; max-width: 720px; font-size: clamp(19px, 2.4vw, 24px); font-weight: 600; }
 .math-help p { margin: 0 0 8px; }

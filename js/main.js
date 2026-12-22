@@ -571,8 +571,14 @@ function petStroke(x, y, dist) {
 }
 
 // ---------- Péče: pohrát si ----------
+// Před hraním jsou čtyři otázky z češtiny a prvouky. Pak si jde třikrát hrát.
 function play() {
   endMode();
+  if (!data.playTickets) {
+    mode = 'math';
+    math.questions(() => { data.playTickets = 3; save(); play(); });
+    return;
+  }
   mode = 'playing';
   const yarn = makeItem(w().toyIcon, 'yarn', scene.yarnPoint());
   scene.showStaticYarn(false);
@@ -603,6 +609,7 @@ function play() {
 
     if (taps === 3) {
       Pet.add(pet, 'fun', 10);
+      data.playTickets--;
       toast('To byla zábava!');
       setTimeout(() => {
         if (mode === 'playing') endMode();
@@ -754,6 +761,19 @@ const math = createMath({
   portrait: mathPortrait,
   sound,
   stars: () => ({ count: starCount(), filled: data.points % STAR_SIZE, size: STAR_SIZE }),
+  quiz: data.quiz,
+  onAnswer(subject, firstTry) {
+    mathEvents.push(firstTry ? subject : `miss-${subject}`);
+    save();
+  },
+  onBonus() {
+    const before = starCount();
+    addPoint();
+    if (starCount() > before) scene.showDecorations(starCount(), starCount());
+    scene.showXmas(xmasCount());
+    save();
+    render();
+  },
   onSolved() {
     const before = starCount();
     addPoint();

@@ -25,6 +25,8 @@ function emptySave() {
     points: 0,   // dílky do hvězdiček
     starSize: 2, // kolik dílků je jedna hvězdička (podle toho jsou počítané points)
     shampoo: 0,  // na kolik koupelí ještě je
+    playTickets: 0, // na kolik hraní ještě stačí zodpovězené otázky
+    quiz: { seen: [] }, // nedávné otázky, ať se neopakují
     settings: { sound: true },
   };
 }

@@ -2,6 +2,7 @@
 // dítě spočítá, kolik potřebuje, a koupí to v obchůdku.
 
 import { icon } from './px.js';
+import { makeRound } from './quiz.js';
 import { makeExample, makeShop, makePrice, choices, hint, adapt } from './mathgen.js';
 
 // [obrázek, co to je, co si kupuje]
@@ -30,9 +31,12 @@ function blocks(n) {
  *   onSolved () => příklad vyřešený napoprvé, přičte dílek
  *   onPaid   (fewest) => zaplaceno přesně; fewest = co nejmenším počtem mincí
  *   onMiss   () => špatná odpověď
+ *   quiz     uložené nedávné otázky (data.quiz)
+ *   onAnswer (subject, firstTry) => zodpovězená otázka, subject 'cz' nebo 'pr'
+ *   onBonus  () => obě otázky z jednoho předmětu napoprvé, přičte dílek
  *   onClose  () => návrat do domečku
  */
-export function createMath({ state, pet, portrait, sound, stars, onSolved, onPaid, onMiss, onClose }) {
+export function createMath({ state, pet, portrait, sound, stars, onSolved, onPaid, onMiss, onClose, quiz: asked, onAnswer, onBonus }) {
   const root = el('div', 'math');
   root.hidden = true;
   document.body.appendChild(root);
@@ -223,8 +227,55 @@ export function createMath({ state, pet, portrait, sound, stars, onSolved, onPai
     });
   }
 
+  // ---------- Čeština a prvouka ----------
+  function ask(round, k, clean, done) {
+    const q = round[k];
+    const body = screen(q.subject === 'cz' ? 'Čeština' : 'Prvouka', k, round.length);
+    const who = portrait();
+    const help = el('div', 'math-help');
+    const row = el('div', 'math-answers words');
+    body.append(who, el('p', 'math-say', q.say));
+    if (q.big) body.append(el('div', 'math-big', q.big));
+    body.append(row, help);
+    asked.seen = [...asked.seen, q.id].slice(-30);
+    let wrong = false;
+    let locked = false;
+    for (const text of q.options) {
+      const b = el('button', 'math-answer', text);
+      b.addEventListener('click', () => {
+        if (locked || b.disabled) return;
+        if (text !== q.right) {
+          wrong = true;
+          b.disabled = true;
+          sound.boing();
+          who.react('sad');
+          help.innerHTML = `<p>${q.hint}</p>`;
+          return;
+        }
+        locked = true;
+        b.classList.add('right');
+        if (q.full) body.querySelector('.math-big').textContent = q.full;
+        help.innerHTML = '<p>Správně!</p>';
+        who.react('happy');
+        onAnswer(q.subject, !wrong);
+        clean[q.subject] = (clean[q.subject] || 0) + (wrong ? 0 : 1);
+        // Dílek je za předmět, ve kterém šly obě otázky napoprvé.
+        const last = !round.slice(k + 1).some((n) => n.subject === q.subject);
+        if (last && clean[q.subject] === round.filter((n) => n.subject === q.subject).length) onBonus();
+        root.querySelector('.math-stars').innerHTML = meter();
+        sound.star();
+        later(1600, () => (k + 1 < round.length ? ask(round, k + 1, clean, done) : (close(), done())));
+      });
+      row.appendChild(b);
+    }
+  }
+
   return {
     close,
+    // čtyři otázky → done()
+    questions(done) {
+      ask(makeRound(asked.seen), 0, {}, done);
+    },
     // spočítat → koupit → done()
     food(done, later) {
       const dog = pet().species === 'dog';
