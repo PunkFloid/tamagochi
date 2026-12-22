@@ -128,14 +128,14 @@ export function trip() {
     data.finds[id] = (data.finds[id] || 0) + 1;
     Pet.add(game.pet, 'fun', 25);
     if (!limit.isOn()) Pet.add(game.pet, 'energy', -10); // s limity se únava počítá podle času
-    Pet.add(game.pet, 'clean', -10);
+    Pet.getMuddy(game.pet);
     Pet.add(game.pet, 'food', -6);
     const point = !mistakes && addEarned();
     tally('trips');
     checkBadges();
     emit('trip');
     save();
-    finish('Výlet', `${w().name} ${w().g('našla', 'našel')} ${FINDS[id].acc}. ${isNew ? 'Nový nález je v deníku.' : 'Tenhle nález už v deníku máte.'}${point ? ' Za výlet bez chyby je 10 Kč.' : ''}`,
+    finish('Výlet', `${w().name} ${w().g('našla', 'našel')} ${FINDS[id].acc}. ${isNew ? 'Nový nález je v deníku.' : 'Tenhle nález už v deníku máte.'}${point ? ' Za výlet bez chyby je 10 Kč.' : ''} Po výletě je ${w().g('celá špinavá', 'celý špinavý')} a potřebuje umýt.`,
       { picture: icon(id) });
   }
 

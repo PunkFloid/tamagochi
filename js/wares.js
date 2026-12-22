@@ -4,7 +4,7 @@ export const WARES = {
   food: { name: 'rybičky', dog: 'kostičky', icon: 'fish', dogIcon: 'bone', pack: 4, unit: '4 porce', gives: { food: 35 } },
   milk: { name: 'mlíčko', icon: 'milk', pack: 4, unit: '4 misky', gives: { food: 20 } },
   treat: { name: 'pamlsky', icon: 'treat', pack: 4, unit: '4 kousky', gives: { food: 15, fun: 10 } },
-  shampoo: { name: 'šampon', icon: 'shampoo', pack: 3, unit: '3 koupele' },
+  shampoo: { name: 'šampon', icon: 'shampoo', pack: 5, unit: '5 koupelí' },
 };
 export const FOODS = Object.keys(WARES).filter((id) => WARES[id].gives);
 export const foodCount = (stock) => FOODS.reduce((sum, id) => sum + stock[id], 0);

@@ -249,6 +249,19 @@ test('s limity: 10 minut hraní unaví, zavřená hra ne', () => {
   assert.ok(limit.allows(pet, 'sleep', T(12, 6)));
 });
 
+test('po výletě je zvířátko špinavé a jde umýt i unavené s limity', () => {
+  const pet = petAt(T(12), 0, { tired: true });
+  assert.equal(limit.allows(pet, 'wash', T(12)), false);
+  Pet.getMuddy(pet);
+  assert.equal(pet.stats.clean, 25);
+  assert.equal(limit.stage(pet, T(12)), 'nap');
+  assert.ok(limit.allows(pet, 'wash', T(12)));
+  assert.ok(limit.allows(pet, 'sleep', T(12)));
+  assert.equal(limit.allows(pet, 'play', T(12)), false);
+  Pet.getMuddy(pet);
+  assert.equal(pet.stats.clean, 0);
+});
+
 test('s limity: denní spánek trvá hodinu, kratší doplní jen část', () => {
   const pet = petAt(T(13), 0, { asleep: true, tired: true });
   near(limit.wakesAt(pet, T(13)), T(14), 1000);

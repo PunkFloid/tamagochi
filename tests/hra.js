@@ -206,7 +206,10 @@ async function play(name, width, height, part) {
   d = await saved();
   assert.equal(d.counts.trips, 1);
   assert.equal(Object.keys(d.finds).length, 1);
+  assert.ok(d.pets[0].stats.clean <= 25, 'po výletě je špinavé');
   await home();
+  await run(1000);
+  await shot('po-vylete');
   await run(20000);
 
   // šampon dojde, a tak se koupí
@@ -217,7 +220,7 @@ async function play(name, width, height, part) {
     await page.click('.cart .primary');
     await checkout();
     await home();
-    assert.equal((await saved()).stock.shampoo, 3);
+    assert.equal((await saved()).stock.shampoo, 5);
   }
   await run(1000);
 
@@ -278,7 +281,7 @@ async function play(name, width, height, part) {
     await checkout();
     await home();
   }
-  assert.deepEqual((await saved()).stock, { food: 4, milk: 2, treat: 7, shampoo: 5 });
+  assert.deepEqual((await saved()).stock, { food: 4, milk: 2, treat: 7, shampoo: 7 });
 
   // málo peněz: spočítat, kolik chybí, a jít na brigádu; košík počká
   await setSave(page, (s) => { s.money = 5; });
