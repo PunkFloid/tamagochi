@@ -217,8 +217,8 @@ export function catching() {
   let got = 0, mistakes = 0, x = 0.5, target = 0.5, freeze = 0, last = 0, sinceGood = 0, lastX = 0.5, previous = '';
   let tiles = [];
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
-  // Padají pomalu, s plnějším košíkem jen o trochu rychleji.
-  const fallTime = () => 8 - got * 0.2;
+  // Klidné tempo, s plnějším košíkem o trochu rychlejší.
+  const fallTime = () => 6 - got * 0.15;
 
   function tell(text, ms) {
     note.textContent = text;
@@ -273,8 +273,8 @@ export function catching() {
     catcher.style.transform = `translateX(${x * W - catcher.offsetWidth / 2}px)`;
     if (freeze > 0) freeze -= dt;
     else {
-      // Nová bublinka až když je ta předchozí hodně nízko, takže nikdy nepadají vedle sebe.
-      if (!tiles.length || tiles[tiles.length - 1].y > H * 0.6) spawn();
+      // Nová bublinka až když je ta předchozí skoro v půlce, takže nikdy nepadají vedle sebe.
+      if (!tiles.length || tiles[tiles.length - 1].y > H * 0.45) spawn();
       const rim = H - catcher.offsetHeight + 56; // horní okraj košíku
       for (const tile of tiles) {
         const before = tile.y;

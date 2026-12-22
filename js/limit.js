@@ -121,6 +121,7 @@ export function stage(pet, now = Date.now()) {
 }
 export function allows(pet, action, now = Date.now()) {
   const s = stage(pet, now);
+  if (s === 'nap' && action === 'wash') return !!pet.muddy; // po výletě se smí umýt i unavené
   return !s || action === (s === 'bath' ? 'wash' : 'sleep');
 }
 

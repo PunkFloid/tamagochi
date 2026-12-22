@@ -63,6 +63,12 @@ export function value(pet, key) {
   return Math.round(NEEDS.reduce((a, k) => a + pet.stats[k], 0) / NEEDS.length);
 }
 
+// Po výletě je zvířátko od bláta a potřebuje umýt. Na koupel se pak nemusí čekat ani s limity.
+export function getMuddy(pet) {
+  pet.stats.clean = clamp(Math.min(pet.stats.clean - 40, 25));
+  pet.muddy = true;
+}
+
 export const full = (pet, key) => pet.stats[key] >= FULL;
 
 // Celková nálada: 'happy' | 'ok' | 'sad'. Řídí se jen ukazatelem Štěstí,

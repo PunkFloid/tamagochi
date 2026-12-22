@@ -25,6 +25,7 @@ Učení je součástí péče a každý výsledek ve hře něco změní.
 - Rozdělaný nákup i brigáda se pamatují. Odchodem se nic neztratí ani se nedá získat dvakrát.
 - S limity jde na brigádách, za hry a výlety vydělat nejvýš 90 Kč denně, za úkoly je to navíc.
   Další brigády ten den vynesou balíček jídla, takže zvířátko nikdy nezůstane hladové.
+- Po výletě je zvířátko hodně špinavé a potřebuje umýt. Jde to hned, i když je s limity už unavené.
 - Na výletě jsou otázky k právě probíhajícímu ročnímu období (přes 50 ke každému) a k blízkým svátkům.
   Asi každá desátá je odjinud. Otázka se vrátí, až když dojdou ostatní.
 - V okně **Úkoly** jsou tři záložky: úkoly (hlavní, čekací a tři dnešní, které se každý den mění),
