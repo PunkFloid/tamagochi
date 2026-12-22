@@ -3,12 +3,16 @@
 import * as Pet from './pet.js';
 import * as sound from './sound.js';
 import * as limit from './limit.js';
+import { greeting, goodNight } from './sun.js';
 import { data, game, save, w } from './state.js';
-import { el, scene, stage, toast, fx, local, inRect, makeItem, draggable, clearItems } from './ui.js';
+import { el, scene, stage, toast, say, fx, local, inRect, makeItem, draggable, clearItems } from './ui.js';
 import { render, showFace, glow, unglow } from './view.js';
 import { emit } from './progress.js';
 import { tally } from './rewards.js';
 import { FOODS, WARES, wareIcon } from './wares.js';
+
+// Co říká zvířátko: vždy v první osobě, v bublině.
+const petSays = (text, ms) => say(w().name, text, ms);
 
 let bathTimer = 0; // po umytí zůstane zvířátko ještě chvíli ve vaně
 let sleepTimer = 0;
@@ -34,7 +38,7 @@ export function feed() {
   const { pet } = game;
   const foods = FOODS.filter((id) => data.stock[id] > 0);
   if (Pet.full(pet, 'food')) {
-    toast(`${w().name} teď nemá hlad.`, 4000);
+    petSays('Teď nemám hlad.', 4000);
     return;
   }
   if (!foods.length) {
@@ -42,7 +46,7 @@ export function feed() {
     return;
   }
   game.mode = 'feeding';
-  toast(foods.length > 1 ? `Co si ${w().name} dá?` : `Jídlo je nachystané. ${w().name} už čeká!`);
+  petSays(foods.length > 1 ? 'Co dobrého dostanu?' : 'Už se těším na jídlo!');
   // Zásoby se vyrovnají vedle sebe kolem misky.
   const r = stage.getBoundingClientRect();
   const gap = 124;
@@ -69,7 +73,7 @@ function serve(id, start) {
     sound.crunch();
     showFace('eat', 1300);
     fx(m, 'spark');
-    toast('Mňam! Děkuju.');
+    petSays('Mňam! Děkuju.');
     setTimeout(() => { sound.ok(); fx(scene.headPoint(), 'heart'); }, 900);
     game.mode = 'idle';
     tally('fed');
@@ -104,7 +108,7 @@ export function wash() {
   const evening = limit.stage(pet) === 'bath';
   const clean = !evening && Pet.full(pet, 'clean');
   if (clean) {
-    toast(`${w().name} je ${w().g('čistá', 'čistý')}. Koupat se teď nechce.`, 4000);
+    petSays(`Jsem ${w().g('čistá', 'čistý')}. Koupat se teď nechci.`, 4000);
     return;
   }
   if (!evening && !data.stock.shampoo) {
@@ -145,7 +149,7 @@ export function wash() {
           sound.ok();
           showFace('happy', 2000);
           fx(scene.headPoint(), 'spark');
-          toast(`${w().name} je ${w().g('čisťoučká', 'čisťoučký')}!`);
+          petSays(`Jsem ${w().g('čisťoučká', 'čisťoučký')}! Děkuju.`);
           tally('washed');
           emit('washed');
           save();
@@ -161,10 +165,10 @@ export function wash() {
 // ---------- Uspat a probudit ----------
 export function sleepButton() {
   if (game.pet.asleep) return wakeUp();
-  if (game.mode === 'falling-asleep') { endMode(); toast('Tak ještě nespinkáme.'); return; }
+  if (game.mode === 'falling-asleep') { endMode(); petSays('Tak ještě nespím.'); return; }
   endMode();
   if (limit.wideAwake(game.pet)) {
-    toast(`${w().name} ještě není ${w().g('unavená', 'unavený')}. Zahrajte si spolu.`, 4000);
+    petSays(`Ještě nejsem ${w().g('unavená', 'unavený')}. Pojď si hrát!`, 4000);
     return;
   }
   if (!data.lightOff) {
@@ -178,7 +182,7 @@ export function sleepButton() {
     game.mode = 'idle';
     game.pet.asleep = true;
     sound.lullaby();
-    toast(`${limit.isOn() && !limit.bedtime() ? '' : 'Dobrou noc! '}${w().name} už spinká.`);
+    petSays(goodNight());
     emit('slept');
     save();
     render();
@@ -196,7 +200,7 @@ export function wakeUp(auto = false) {
   data.lightOff = false;
   scene.moveCat('center');
   setTimeout(() => sound.meow(), 600);
-  toast(auto ? `${w().name} se ${w().g('vyspala', 'vyspal')}. Dobré ráno!` : limit.wokenEarly(w()) || 'Dobré ráno!', 4000);
+  petSays(auto ? `${greeting()} ${w().g('Vyspala', 'Vyspal')} jsem se.` : limit.wokenEarly(w()) || greeting(), 4000);
   save();
   render();
 }
@@ -236,7 +240,7 @@ function petStroke(x, y, dist) {
   if (now - lastPurr > 1300) { sound.purr(1.3); lastPurr = now; }
   if (strokeTotal > 350) {
     strokeTotal = -100000; // jednou za pohlazení
-    toast(`${w().name} ${w().purrs}. Má tě ${w().g('ráda', 'rád')}!`);
+    petSays(`${w().species === 'dog' ? 'Haf!' : 'Mrrr!'} Mám tě ${w().g('ráda', 'rád')}!`);
     emit('petted');
     emit('cat-tap');
     save();

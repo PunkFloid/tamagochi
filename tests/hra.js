@@ -58,12 +58,21 @@ async function play(name, width, height, part) {
   const type = async (v) => { for (const d of String(v)) await page.click(`.key >> text="${d}"`); await page.click('.key.primary'); };
   const solve = async () => { await type(await result()); await run(2000); };
   const payExact = async () => {
-    let price = parseInt(await page.textContent('.math-ware .tag'), 10);
+    let price = parseInt((await page.textContent('.half .math-say')).match(/přesně (\d+)/)[1], 10);
     for (const v of [50, 20, 10, 5, 2, 1]) while (price >= v) { await page.click(`.math-purse .c${v}`); price -= v; }
     await fits('placení', '.math-body *');
     await page.click('.math-btn.primary');
     await run(2000);
   };
+  // Projde placením až k "Nákup je doma", ať se platí mincemi, nebo počítá zbytek.
+  const checkout = async () => {
+    for (let k = 0; k < 4 && !await page.$('.end'); k++) {
+      if (await page.$('.math-purse')) await payExact();
+      else { await fits('příklad v obchodě', '.math-body *'); await solve(); }
+    }
+    assert.match(await page.textContent('.end'), /Nákup je doma/);
+  };
+  const take = async (what) => { await page.locator('.good', { hasText: what }).click(); };
 
   // první spuštění
   await run(500);
@@ -81,43 +90,68 @@ async function play(name, width, height, part) {
   console.log(`${name}, část ${part}: v pořádku`);
 
   async function beginning() {
-  // nákup: odchod uprostřed nic nepřidá ani neztratí
+  // bez zásob krmení ukáže na obchod
   await act('feed');
-  await shot('placeni');
-  await payExact();
-  assert.equal((await saved()).points, 1);
+  assert.equal(await page.$('.item'), null);
+  assert.match(await page.textContent('#toast'), /obchod/);
+  await run(4000);
+
+  // nákup dvou balíčků: odchod uprostřed nic nepřidá ani neztratí
+  await act('shop');
+  await shot('obchod');
+  await fits('obchod', '.math-body *');
+  await take('rybičky');
+  await take('mlíčko');
+  await take('pamlsky');
+  assert.equal(await page.locator('.in-cart').count(), 2, 'do košíku se vejdou dva balíčky');
+  await shot('kosik');
+  await fits('košík', '.math-body *');
+  await page.click('.cart .primary');
+  await run(200);
+  await shot('soucet');
   const question = await page.textContent('.math-big');
   await home();
-  await act('feed');
+  await act('shop');
   assert.equal(await page.textContent('.math-big'), question, 'nákup pokračuje tam, kde skončil');
   await type(999);
   await run(100);
   await shot('napoveda');
   await fits('nápověda', '.math-body *');
-  const rest = await result();
-  await type(rest);
-  await page.click('.math-btn >> text=Domů'); // hned po správné odpovědi
-  await run(300);
+  const price = await result();
+  await solve();
+  await shot('placeni');
+  await payExact();
   let d = await saved();
-  assert.equal(d.money, rest);
-  assert.equal(d.pets[0].hasFood, true, 'zaplacené jídlo se neztratí');
-  assert.equal(d.points, 1, 'po chybě není dílek');
+  assert.equal(d.money, 80 - price);
+  assert.deepEqual(d.stock, { food: 4, milk: 4, treat: 0, shampoo: 0 });
+  assert.equal(d.basket, null);
+  await shot('nakoupeno');
+  await home();
   await act('feed');
-  await page.click('.item.fish');
+  await shot('krmeni');
+  assert.equal(await page.locator('.item.food').count(), 2);
+  await page.locator('.item.food').first().click();
   await run(6000);
   d = await saved();
   assert.ok(d.tasks.done.includes('feed'));
+  assert.equal(d.stock.food, 3);
+  assert.equal(d.money, 80 - price + 10, 'za úkol je 10 Kč');
 
   // brigáda: jde počítat kdykoli
-  await act('job');
+  await act('shop');
+  await page.click('.door >> text=Brigáda');
+  await run(200);
   await shot('brigada');
   await fits('brigáda', '.math-body *');
   for (let k = 0; k < 3; k++) await solve();
   const money = (await saved()).money;
-  if (await page.$('.key')) { await shot('vyplata'); await solve(); }
+  await shot('vyplata');
+  const pay = await result();
+  await solve();
   await shot('konec-brigady');
-  assert.ok((await saved()).money > money);
-  assert.equal((await saved()).job, null);
+  d = await saved();
+  assert.equal(d.money, money + pay);
+  assert.equal(d.job, null);
   await home();
   await run(20000);
 
@@ -172,17 +206,16 @@ async function play(name, width, height, part) {
   await home();
   await run(20000);
 
-  // mytí
+  // šampon dojde, a tak se koupí
   await act('wash');
-  if (await page.$('.key.primary, .math-purse')) {
-    if (await page.$('.key')) { // nestačí peníze: spočítat, kolik chybí
-      await solve();
-      d = await saved();
-      assert.ok(d.money < 100);
-      await page.evaluate(() => {});
-    } else { await payExact(); await solve(); }
+  if (!await page.$('.sponge')) {
+    await act('shop');
+    await take('šampon');
+    await page.click('.cart .primary');
+    await checkout();
+    await home();
+    assert.equal((await saved()).stock.shampoo, 3);
   }
-  if (await page.$('.math-head')) await home();
   await run(1000);
 
   }
@@ -195,14 +228,13 @@ async function play(name, width, height, part) {
 
   // bohatý a zařízený pokojíček
   await setSave(page, (s) => {
-    s.points = 400; s.spent = 0; s.shampoo = 2; s.money = 5;
+    s.points = 400; s.money = 3000; s.stock = { food: 0, milk: 2, treat: 3, shampoo: 2 };
     s.tasks.done = ['feed', 'pet', 'play', 'wash', 'sleep', 'count3'];
     s.wardrobe = { base: 0, owned: ['bow', 'cap', 'collar', 'santa'] };
     s.xmas = s.xmas && { ...s.xmas, base: 0 };
     s.pets[0].stats = { food: 30, energy: 40, clean: 20, fun: 30 };
     s.counts = { solved: 63, cz: 17, pr: 9, trips: 4, games: 11, jobs: 3, washed: 2 };
     s.finds = { cone: 2, stone: 1, leaf: 1 };
-    s.shopping = { food: { price: 38, step: 'pay', wrong: false } };
   });
   await run(30000);
   await page.click('#starsBtn');
@@ -218,7 +250,7 @@ async function play(name, width, height, part) {
   }
   const d = await saved();
   assert.equal(d.room.owned.length, 15);
-  assert.ok(d.spent > 0);
+  assert.ok(d.money > 0 && d.money < 3000);
   await page.click('[data-tab=diary]');
   await shot('denik');
   await page.click('#hubClose');
@@ -230,16 +262,39 @@ async function play(name, width, height, part) {
   await fits('skříň', '.wardrobe, #wardrobeClose');
   await page.click('#wardrobeClose');
 
-  // málo peněz: spočítat, kolik chybí, a jít na brigádu
+  // velká peněženka: platí se stokorunou, nebo mincemi
   await act('feed');
+  await shot('zasoby');
+  assert.equal(await page.locator('.item.food').count(), 2);
+  for (const what of ['rybičky', 'šampon', 'pamlsky']) {
+    await act('shop');
+    await take(what);
+    await page.click('.cart .primary');
+    await run(200);
+    if (await page.$('.key')) await shot('stokoruna');
+    await checkout();
+    await home();
+  }
+  assert.deepEqual((await saved()).stock, { food: 4, milk: 2, treat: 7, shampoo: 5 });
+
+  // málo peněz: spočítat, kolik chybí, a jít na brigádu; košík počká
+  await setSave(page, (s) => { s.money = 5; });
+  await run(3000);
+  await act('shop');
+  await take('rybičky');
+  await page.click('.cart .primary');
   assert.match(await page.textContent('.math-say'), /Kolik korun chybí/);
   await shot('chybi');
   await solve();
   await shot('na-brigadu');
-  await page.click('.math-btn.primary');
+  await page.click('.math-btn >> text=Zpátky do obchodu');
   await run(200);
-  assert.ok(await page.$('.beads'));
-  await home();
+  assert.equal(await page.locator('.in-cart').count(), 1);
+  await page.click('.door >> text=Pokojíček');
+  await run(200);
+  assert.ok(await page.isVisible('#hubPanel'));
+  await page.click('#hubClose');
+  await run(500);
 
   // klepnutí na smutné zvířátko, spánek
   await page.click('#catHit');
@@ -272,7 +327,7 @@ async function play(name, width, height, part) {
   // Kompletní zvířátko: oznámení, pokračování a založení nového.
   async function complete() {
     const almost = (s) => {
-      s.points = 110; s.spent = 41;
+      s.points = 110; s.money = 325;
       s.tasks.done = 'feed pet play wash sleep count3 cz5 pr5 fewcoins allgood dayplan job trip newwear newroom count5 save5 streak5 cz10 pr10 count10 wait-food wait-pet wait-play wait-hello wait-wash wait-sleep wait-pet2 wait-count wait-feed2 wait-coins wait-count5 wait-count10'.split(' ');
       s.wardrobe = { base: 0, owned: ['bow', 'cap', 'collar', 'santa', 'neckbow', 'scarf', 'glasses', 'flower', 'bandana', 'tshirt', 'sunglasses', 'beanie', 'sweater', 'party', 'dress'] };
       s.pets[0].wear = { neck: 'scarf' };

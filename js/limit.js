@@ -152,19 +152,18 @@ export function notice(pet, x, now = Date.now()) {
   }[stage(pet, now)] || null;
 }
 
-// Proč to teď nejde.
+// Proč to teď nejde. Říká to zvířátko samo.
 export function refusal(pet, x, now = Date.now()) {
   return {
-    bath: `Teď už ne, je večer. ${x.name} potřebuje umýt a pak spát.`,
-    bed: `Teď už ne. ${x.name} chce spát.`,
-    nap: `${x.name} je moc ${x.g('unavená', 'unavený')}. Nejdřív spánek.`,
+    bath: 'Už je večer. Chci se umýt a pak spát.',
+    bed: 'Teď už ne. Chci spát.',
+    nap: `Jsem moc ${x.g('unavená', 'unavený')}. Nejdřív se vyspím.`,
   }[stage(pet, now)] || '';
 }
 
-// Hláška, když dítě zvířátko vzbudí moc brzy.
+// Co řekne zvířátko, když ho dítě vzbudí moc brzy.
 export function wokenEarly(x, now = Date.now()) {
   if (!on) return null;
-  return phase(now) === 'day'
-    ? `${x.name} se ještě ${x.g('nevyspala', 'nevyspal')}.`
-    : `${x.name} se ještě ${x.g('nevyspala', 'nevyspal')}. V noci se spí do 9 hodin.`;
+  const sleepy = `Ještě jsem se ${x.g('nevyspala', 'nevyspal')}.`;
+  return phase(now) === 'day' ? sleepy : `${sleepy} V noci se spí do 9 hodin.`;
 }

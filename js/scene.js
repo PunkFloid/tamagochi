@@ -50,6 +50,7 @@ export function createScene(holder) {
   let face = 'ok';
   let flags = { sad: false, sleeping: false, dark: false };
   let bubble = null;
+  let speaking = false;       // zvířátko právě mluví, obrázek potřeby počká
   let dirt = 0;
   let room = { owned: [], use: {}, hidden: [] }; // co je v pokojíčku
   let newThing = { id: null, at: 0 };
@@ -324,7 +325,7 @@ export function createScene(holder) {
       drawLamp();
       c.restore();
     }
-    if (bubble) drawBubble(x, y, t);
+    if (bubble && !speaking) drawBubble(x, y, t);
 
     closetHit.hidden = !closet || off > 0;
     lampHit.hidden = off > 0;
@@ -383,6 +384,7 @@ export function createScene(holder) {
     setFace(f) { face = f; },
     setFlags(f) { flags = { ...flags, ...f }; },
     setBubble(name) { bubble = name; },
+    speaking(on) { speaking = on; },
     setDirt(level) { dirt = Math.max(0, Math.min(1, level)); },
     moveCat(where) { spot = where; },
     jump() { animate('jump', 600); },

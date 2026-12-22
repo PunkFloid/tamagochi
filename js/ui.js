@@ -22,8 +22,46 @@ export function setIcon(target, name) {
   target.innerHTML = icon(name);
 }
 
+// Dva hlasy, které se nepletou: hra radí v tmavém pruhu dole (toast),
+// zvířátko mluví v první osobě v bublině u své hlavy (say). Vidět je vždy jen jeden.
 let toastTimer = 0;
+let speechTimer = 0;
+let follow = 0;
+
+function hush() {
+  clearTimeout(speechTimer);
+  clearInterval(follow);
+  $('speech').hidden = true;
+  scene.speaking(false);
+}
+
+// Bublina sedí vpravo vedle hlavy a jde se zvířátkem, když se přesouvá do pelíšku.
+function place() {
+  const b = $('speech');
+  const s = stage.getBoundingClientRect();
+  const cat = scene.catRect();
+  const left = cat.right - s.left - 6;
+  b.style.left = left + 'px';
+  b.style.maxWidth = Math.max(180, Math.min(340, s.width - left - 10)) + 'px';
+  b.style.top = Math.max(8, cat.top - s.top + cat.height * 0.3 - b.offsetHeight) + 'px';
+}
+
+export function say(name, text, ms = 3500) {
+  clearTimeout(toastTimer);
+  $('toast').hidden = true;
+  hush();
+  const b = $('speech');
+  b.querySelector('b').textContent = name;
+  b.querySelector('span').textContent = text;
+  b.hidden = false;
+  scene.speaking(true);
+  place();
+  follow = setInterval(place, 60);
+  speechTimer = setTimeout(hush, ms);
+}
+
 export function toast(text, ms = 3000) {
+  hush();
   const t = $('toast');
   t.textContent = text;
   t.hidden = false;

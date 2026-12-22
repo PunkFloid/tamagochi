@@ -29,6 +29,42 @@ function envGain(t, attack, hold, release, peak = 0.3) {
   return g;
 }
 
+// Jemná ozvěna pro cinknutí a melodie, ať nezní tak holé. Vyrobí se jednou.
+let echo = null;
+function echoBus() {
+  if (echo?.context === ctx) return echo;
+  echo = ctx.createGain();
+  const delay = ctx.createDelay();
+  delay.delayTime.value = 0.12;
+  const soft = ctx.createBiquadFilter();
+  soft.type = 'lowpass';
+  soft.frequency.value = 2600;
+  const again = ctx.createGain();
+  again.gain.value = 0.25;
+  const wet = ctx.createGain();
+  wet.gain.value = 0.22;
+  echo.connect(delay);
+  delay.connect(soft);
+  soft.connect(again).connect(delay);
+  soft.connect(wet).connect(ctx.destination);
+  return echo;
+}
+
+// Jeden "zvonivý" tón: základ, lehce rozladěný dvojník a tichá oktáva, která rychle dozní.
+function chime(freq, t, { type = 'sine', peak = 0.2, hold = 0.05, release = 0.3, attack = 0.008 } = {}) {
+  const bus = echoBus();
+  for (const [ratio, level, shape, tail] of [[1, 0.75, type, 1], [1.004, 0.35, type, 1], [2, 0.18, 'triangle', 0.4]]) {
+    const o = ctx.createOscillator();
+    o.type = shape;
+    o.frequency.value = freq * ratio;
+    const g = envGain(t, attack, hold, release * tail, peak * level);
+    g.connect(bus);
+    o.connect(g);
+    o.start(t);
+    o.stop(t + attack + hold + release * tail + 0.05);
+  }
+}
+
 function noiseBuffer(seconds) {
   const len = Math.floor(ctx.sampleRate * seconds);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -163,38 +199,34 @@ export function bubble() {
   o.stop(t + 0.12);
 }
 
-// Několik čistých tónů po sobě: [výška, za jak dlouho začne, jak dlouho doznívá].
-function notes(list, type, peak) {
+// Správně: "cink-cink" nahoru, vysoké a jasné.
+export function ok() {
   if (!ready()) return;
-  for (const [freq, delay, release] of list) {
-    const t = ctx.currentTime + delay;
-    const o = ctx.createOscillator();
-    o.type = type;
-    o.frequency.value = freq;
-    o.connect(envGain(t, 0.01, 0.05, release, peak));
-    o.start(t);
-    o.stop(t + 0.06 + release + 0.05);
-  }
+  const t = ctx.currentTime;
+  chime(1047, t, { release: 0.14 });
+  chime(1568, t + 0.11, { release: 0.4 });
 }
 
-// Správně: "cink-cink" nahoru, vysoké a jasné.
-export function ok() { notes([[1047, 0, 0.12], [1568, 0.11, 0.35]], 'sine', 0.2); }
-
 // Chyba: dva hluboké tlumené tóny dolů.
-export function wrong() { notes([[233, 0, 0.1], [175, 0.18, 0.25]], 'triangle', 0.3); }
+export function wrong() {
+  if (!ready()) return;
+  const t = ctx.currentTime;
+  // bez zvonivé oktávy a ozvěny, ať zní dutě a jinak než správně
+  [[233, 0, 0.1], [175, 0.18, 0.25]].forEach(([freq, delay, release]) => {
+    const o = ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.value = freq;
+    o.connect(envGain(t + delay, 0.015, 0.05, release, 0.3));
+    o.start(t + delay);
+    o.stop(t + delay + 0.065 + release + 0.05);
+  });
+}
 
 // Cinknutí za splněný úkol.
 export function star() {
   if (!ready()) return;
   [784, 988, 1319, 1568].forEach((freq, i) => {
-    const t = ctx.currentTime + i * 0.09;
-    const o = ctx.createOscillator();
-    o.type = 'sine';
-    o.frequency.value = freq;
-    const g = envGain(t, 0.01, 0.05, 0.35, 0.18);
-    o.connect(g);
-    o.start(t);
-    o.stop(t + 0.45);
+    chime(freq, ctx.currentTime + i * 0.09, { peak: 0.17, release: i === 3 ? 0.6 : 0.3 });
   });
 }
 
@@ -216,13 +248,6 @@ export function click() {
 export function lullaby() {
   if (!ready()) return;
   [659, 587, 523, 392].forEach((freq, i) => {
-    const t = ctx.currentTime + i * 0.35;
-    const o = ctx.createOscillator();
-    o.type = 'sine';
-    o.frequency.value = freq;
-    const g = envGain(t, 0.05, 0.1, 0.4, 0.12);
-    o.connect(g);
-    o.start(t);
-    o.stop(t + 0.6);
+    chime(freq, ctx.currentTime + i * 0.35, { peak: 0.11, attack: 0.05, hold: 0.1, release: 0.5 });
   });
 }

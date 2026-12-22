@@ -6,7 +6,7 @@ import * as sound from './sound.js';
 import * as limit from './limit.js';
 import { icon } from './px.js';
 import { data, game, save, w } from './state.js';
-import { $, scene, setIcon, toast } from './ui.js';
+import { $, scene, setIcon, toast, say } from './ui.js';
 import { actionButtons, btn, glow, render, statEls, unglow } from './view.js';
 import { checkBadges, hasCloset, syncWardrobe, xmasCount } from './rewards.js';
 import { checkGoals, renderTaskCard, showNews, watchTasks } from './progress.js';
@@ -19,6 +19,7 @@ import { setup } from './setup.js';
 import { xmasSeason } from './xmas.js';
 import { holiday, GREETINGS } from './seasons.js';
 import { isBirthday } from './diary.js';
+import { greeting } from './sun.js';
 import './panels.js';
 import './parent.js';
 import { checkComplete } from './complete.js';
@@ -26,15 +27,17 @@ import { checkComplete } from './complete.js';
 document.querySelectorAll('[data-icon]').forEach((e) => { e.innerHTML = icon(e.dataset.icon); });
 sound.setEnabled(data.settings.sound);
 
+// Co říká zvířátko, když něco potřebuje.
 function needText(need) {
   const x = w();
   return {
-    food: `${x.name} má hlad.`,
-    energy: `${x.name} je ${x.g('unavená', 'unavený')}.`,
-    clean: `${x.name} by se ${x.g('ráda', 'rád')} umyl${x.g('a', '')}.`,
-    fun: `${x.name} se nudí.`,
+    food: 'Mám hlad.',
+    energy: `Jsem ${x.g('unavená', 'unavený')}.`,
+    clean: `Chci se umýt.`,
+    fun: 'Nudím se.',
   }[need];
 }
+const petSays = (text, ms) => say(w().name, text, ms);
 
 // ---------- Ukazatele nahoře ----------
 // Klepnutí na ukazatel vysvětlí, co znamená, a rozsvítí tlačítko, které pomůže.
@@ -62,7 +65,7 @@ const ACTIONS = {
   shop() { endMode(); shop(); },
   trip() {
     endMode();
-    if (!trip()) toast(`${w().name} je na výlet moc ${w().g('unavená', 'unavený')}. Nejdřív spánek.`, 4000);
+    if (!trip()) petSays(`Na výlet jsem moc ${w().g('unavená', 'unavený')}. Nejdřív se vyspím.`, 4000);
   },
 };
 for (const b of actionButtons) {
@@ -78,7 +81,7 @@ for (const b of actionButtons) {
       return;
     }
     if (!limit.allows(pet, a)) {
-      toast(limit.refusal(pet, w()), 4000);
+      petSays(limit.refusal(pet, w()), 4000);
       return;
     }
     ACTIONS[a]();
@@ -127,7 +130,7 @@ function followStage(now) {
   }
   if (!stage || now - stageSince < limit.GRACE || game.mode !== 'busy') return;
   closeOverlay();
-  toast(limit.refusal(game.pet, w()), 5000);
+  petSays(limit.refusal(game.pet, w()), 5000);
 }
 
 function loop() {
@@ -152,7 +155,7 @@ function loop() {
     const need = limit.need(pet);
     if (need) {
       sound.sadMeow();
-      toast(needText(need));
+      petSays(needText(need));
     } else if (Math.random() < 0.4) {
       scene.hop();
       sound.meow(1.1);
@@ -190,16 +193,16 @@ function start(firstTime = false) {
   renderTaskCard();
 
   if (firstTime) {
-    toast(`Ahoj, já jsem ${pet.name}!`, 4000);
+    petSays(`Ahoj, já jsem ${pet.name}!`, 4000);
   } else if (isBirthday(pet)) {
-    toast(`${pet.name} má dnes narozeniny!`, 6000);
+    petSays('Mám dnes narozeniny!', 6000);
   } else if (newXmas) {
     toast('Blíží se Vánoce! Plň úkoly a ozdob stromeček.', 6000);
   } else if (holiday()) {
-    toast(GREETINGS[holiday()], 5000);
+    petSays(GREETINGS[holiday()], 5000);
   } else if (away > 60 * 60 * 1000 && !pet.asleep) {
     const need = limit.need(pet);
-    toast(`Stýskalo se mi po tobě!${need ? ' ' + needText(need) : ''}`, 4500);
+    petSays(`${greeting()} Stýskalo se mi po tobě.${need ? ' ' + needText(need) : ''}`, 4500);
   }
   setInterval(loop, 1000);
 }

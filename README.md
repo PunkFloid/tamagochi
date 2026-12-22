@@ -10,20 +10,25 @@ Učení je součástí péče a každý výsledek ve hře něco změní.
 
 | Tlačítko | Co se děje | Co se učí |
 |---|---|---|
-| **Krmit** | Koupit jídlo v obchůdku: zaplatit mincemi a spočítat, kolik zbylo v pokladničce. | počítání do 100 |
-| **Umýt** | Koupit šampon (vystačí na tři koupele) a vydrhnout zvířátko houbičkou. | počítání do 100 |
-| **Brigáda** | Dílna na korálky: tři objednávky a výplata do pokladničky. Jde hrát kdykoli. | počítání do 100 |
+| **Krmit** | Vybrat ze zásob jídlo, mlíčko nebo pamlsky. Číslo na tlačítku říká, kolik porcí je doma. | |
+| **Umýt** | Vydrhnout zvířátko houbičkou. Číslo na tlačítku říká, na kolik koupelí je šampon. | |
+| **Obchod** | Nákup balíčků do zásoby: sečíst košík a zaplatit mincemi, nebo spočítat, kolik zbude. Je odtud vchod na **brigádu** (dílna na korálky), do nabídky pro pokojíček a do šatníku. | počítání do 100 |
 | **Hrát** | Bludiště s dveřmi, chytání písmen a pexeso s opačnými slovy. | čeština: i/y, tvrdé, měkké a obojetné souhlásky, opačná slova |
 | **Výlet** | Cesta krajinou podle ročního období. Na konci zvířátko něco najde. | prvouka: roční období a svátky |
 | **Spát** | Zhasnout lampu a uložit zvířátko do pelíšku. | |
 
 - Výsledky se píšou na číselné klávesnici. Po chybě přijde nápověda a obtížnost se přizpůsobuje.
-- V pokladničce je nejvýš 100 Kč, takže se počítá pořád do sta. Když peníze na nákup nestačí, spočítá se, kolik chybí, a jde se na brigádu.
-- Rozdělaný nákup i brigáda se pamatují. Odchodem se nic neztratí a hvězdičky se nedají získat dvakrát.
-- Splněný úkol, příklad napoprvé nebo hra bez chyby je jeden dílek. Dva dílky jsou hvězdička.
-  S limity je za příklady, hry a výlety nejvýš 6 dílků denně, za úkoly jsou navíc.
+- Ve hře je jedna měna, koruny. Za úkol, hru bez chyby a výlet bez chyby je 10 Kč, brigáda vynese 28 až 45 Kč.
+  Utrácí se za zásoby, věci do pokojíčku a oblečení.
+- Košík se vejde do 100 Kč a z větší částky se platí stokorunou, takže se počítá pořád do sta.
+  Když peníze nestačí, spočítá se, kolik chybí, a jde se na brigádu.
+- Rozdělaný nákup i brigáda se pamatují. Odchodem se nic neztratí ani se nedá získat dvakrát.
+- S limity jde na brigádách, za hry a výlety vydělat nejvýš 90 Kč denně, za úkoly je to navíc.
+  Další brigády ten den vynesou balíček jídla, takže zvířátko nikdy nezůstane hladové.
+- Na výletě jsou otázky k právě probíhajícímu ročnímu období (přes 50 ke každému) a k blízkým svátkům.
+  Asi každá desátá je odjinud. Otázka se vrátí, až když dojdou ostatní.
 - V okně **Úkoly** jsou tři záložky: úkoly (hlavní, čekací a tři dnešní, které se každý den mění),
-  **Pokojíček** (věci, tapety, koberce a další za hvězdičky) a **Deník** (dny spolu, nálezy z výletů, odznaky).
+  **Pokojíček** (věci, tapety, koberce a další za koruny) a **Deník** (dny spolu, nálezy z výletů, odznaky).
 
 ---
 
@@ -64,14 +69,16 @@ a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.htm
 | `js/state.js`, `js/storage.js` | Uložená hra, její záloha a převod starších verzí |
 | `js/pet.js` | Pravidla péče: jak rychle ubývá jídlo, spánek… a kdy je zvířátko smutné |
 | `js/care.js` | Krmení, hlazení, mytí, spánek a lampa |
-| `js/lessons.js`, `js/mathgen.js` | Obchůdek a brigáda, příklady a ceny |
+| `js/shop.js`, `js/wares.js` | Obchod, placení a zásoby |
+| `js/lessons.js`, `js/mathgen.js` | Brigáda, příklady a ceny jídla |
 | `js/games.js`, `js/maze.js` | Bludiště, chytání písmen a pexeso |
 | `js/trip.js` | Výlet |
-| `js/quiz.js` | Otázky z češtiny a prvouky, slova do pexesa |
+| `js/quiz.js` | Otázky z češtiny, slova do pexesa, výběr otázek na výlet |
+| `js/world.js` | Otázky z prvouky podle období a svátků |
 | `js/overlay.js` | Společná obrazovka pro nákup, hry a výlet |
 | `js/tasks.js`, `js/daily.js` | Texty hlavních, čekacích a dnešních úkolů |
 | `js/pace.js`, `js/complete.js` | Tempo hry na týden a kompletní zvířátko |
-| `js/progress.js`, `js/rewards.js` | Postup v úkolech, hvězdičky, odměny |
+| `js/progress.js`, `js/rewards.js` | Postup v úkolech, peníze, odměny |
 | `js/panels.js` | Okna: úkoly, pokojíček, deník, skříň |
 | `js/room.js` | Věci do pokojíčku, tapety a jejich ceny |
 | `js/clothes.js` | Oblečení a jeho ceny |
@@ -88,7 +95,7 @@ a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.htm
 
 Snadné úpravy:
 - **Rychlost, jak ubývají potřeby:** `js/pet.js`, řádek `DECAY_PER_HOUR`.
-- **Texty úkolů:** `js/tasks.js` a `js/daily.js`. **Otázky:** `js/quiz.js`.
+- **Texty úkolů:** `js/tasks.js` a `js/daily.js`. **Otázky:** prvouka `js/world.js`, čeština `js/quiz.js`.
 - **Ceny:** jídlo a šampon `js/mathgen.js`, pokojíček `js/room.js`, oblečení `js/clothes.js`.
 
 Když přidáš nový soubor, připiš ho do seznamu `FILES` v `sw.js` a zvyš číslo v `CACHE`.
@@ -131,13 +138,13 @@ Všechna čísla jsou nahoře v `js/limit.js`.
 **S limity** jde všechno splnit, posbírat a koupit nejdřív po týdnu pravidelného hraní:
 
 - Za den jdou splnit nejvýš 3 nové hlavní úkoly. Čekací úkoly jdou jeden po druhém a trvají přes týden.
-- Splněné úkoly se po dvou dnech vrací na zopakování, nejvýš dva denně, a dílek je za ně znovu.
-- Hvězdičky na všechno oblečení se dají nasbírat nejdřív sedmý den. Věci do pokojíčku potřeba nejsou.
+- Splněné úkoly se po dvou dnech vrací na zopakování, nejvýš dva denně, a odměna je za ně znovu.
+- Koruny na všechno oblečení se dají vydělat nejdřív sedmý den. Věci do pokojíčku potřeba nejsou.
 
 **Bez limitů** žádné denní stropy nejsou, splněné úkoly se vrací už po dvou hodinách
 a ke kompletnímu zvířátku nejsou potřeba čekací úkoly ani počet dní.
 
-Když jsou hotové všechny úkoly, nasbírané hvězdičky a koupené všechno oblečení, hra oznámí, že je zvířátko kompletní.
+Když jsou hotové všechny úkoly a koupené všechno oblečení, hra oznámí, že je zvířátko kompletní.
 Dítě pak pokračuje s ním, nebo si založí nové. Kompletní zvířátko zůstane v deníku a jeho hra se uloží do alba.
 Volba nového zvířátka je později i v deníku. Kolik chybí, ukazuje **Deník**. Čísla jsou nahoře v `js/pace.js`.
 
@@ -145,10 +152,10 @@ Volba nového zvířátka je později i v deníku. Kolik chybí, ukazuje **Dení
 
 Podle data v iPadu se mění barva zdi a výhled z okna (sníh, jarní a podzimní déšť, padající listí, motýlci).
 Kolem svátků přibude výzdoba: Silvestr a Nový rok, Valentýn, Velikonoce, čarodějnice, Den dětí,
-začátek školy a Halloween. O Vánocích (1. 12. – 6. 1.) stojí v domečku stromeček a za úkoly a příklady
+začátek školy a Halloween. O Vánocích (1. 12. – 6. 1.) stojí v domečku stromeček a za odměny
 na něm a okolo přibývají ozdoby, mezi nimi i čepička pro zvířátko.
 
 ## Skříň
 
-Za 3 splněné dílky se v pokojíčku objeví skříň. Oblečení se v ní kupuje za hvězdičky
+Po třech odměnách se v pokojíčku objeví skříň. Oblečení se v ní kupuje za koruny
 (mašle, kšiltovka a obojek jsou zadarmo). Koupené oblečení se dá kdykoli měnit.
