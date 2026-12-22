@@ -140,17 +140,11 @@ img.px { image-rendering: pixelated; pointer-events: none; }
   padding: 14px 4px 14px;
   background: var(--white);
   border: 4px solid var(--white);
-  box-shadow: inset 0 -10px 0 var(--accent);
 }
-.act:nth-child(1) { --accent: var(--blue); }
-.act:nth-child(2) { --accent: var(--pink); }
-.act:nth-child(3) { --accent: var(--yellow); }
-.act:nth-child(4) { --accent: var(--purple); }
-.act:nth-child(5) { --accent: var(--green); }
 .act:active { transform: translateY(4px); }
 .act .ico { flex: 1; display: flex; align-items: center; }
 .act .ico img { width: auto; height: clamp(46px, 7vh, 62px); }
-.act .lbl { font-family: var(--title); font-size: clamp(14px, 2.3vw, 24px); line-height: 1; padding-bottom: 6px; }
+.act .lbl { font-family: var(--title); font-size: clamp(14px, 2.3vw, 24px); line-height: 1; }
 .act.disabled { opacity: .45; }
 .act.glow { animation: glow 1s steps(2) infinite; }
 
