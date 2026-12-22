@@ -105,12 +105,29 @@ function inRect(x, y, r, pad = 0) {
 // ---------- Ukazatele nahoře ----------
 const statEls = {};
 for (const s of Pet.STATS) {
-  const el = document.createElement('div');
+  const el = document.createElement('button');
   el.className = 'stat';
-  el.title = s.label;
-  el.innerHTML = `${icon(s.icon)}<div class="bar"><div class="fill"></div></div>`;
+  el.innerHTML = `<span class="head">${icon(s.icon)}<span>${s.label}</span></span><span class="bar"><span class="fill"></span></span>`;
+  el.addEventListener('click', () => explain(s.key));
   $('stats').appendChild(el);
   statEls[s.key] = el;
+}
+
+// Klepnutí na ukazatel vysvětlí, co znamená, a rozsvítí tlačítko, které pomůže.
+function explain(key) {
+  if (!pet) return;
+  const x = w();
+  const [text, action] = {
+    food: [`Jídlo: kolik má ${x.name} v bříšku. Pomůže tlačítko Krmit.`, 'feed'],
+    energy: [`Spánek: jak je ${x.name} ${x.g('vyspaná', 'vyspaný')}. Pomůže tlačítko Spát.`, 'sleep'],
+    clean: [`Čistota: jak je ${x.name} ${x.g('čistá', 'čistý')}. Pomůže tlačítko Umýt.`, 'wash'],
+    fun: [`Hraní: jak moc se ${x.name} baví. Pomůže tlačítko Hrát.`, 'play'],
+    love: [`Mazlení: kolik lásky ${x.name} dostává. Pomůže tlačítko Hladit.`, 'pet'],
+  }[key];
+  sound.click();
+  toast(`${text} Plný proužek je nejlepší!`, 6000);
+  resetIdle();
+  if (!pet.asleep || action === 'sleep') glow(action);
 }
 
 // ---------- Vykreslení stavu ----------
