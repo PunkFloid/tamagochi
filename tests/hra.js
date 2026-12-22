@@ -193,6 +193,7 @@ async function play(name, width, height, part) {
   await act('play');
   await page.click('.game-card >> nth=2');
   await run(200);
+  await page.click(`.game-card >> nth=${name === 'nalezato' ? 0 : 1}`);
   await playPairs();
   await home();
 

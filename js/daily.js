@@ -18,7 +18,7 @@ const POOL = [
   [ // čeština a prvouka
     { id: 'd-maze', icon: 'letter', event: 'cz', times: 3, text: () => 'Otevři v bludišti 3 dveře na první pokus.' },
     { id: 'd-catch', icon: 'letter', event: 'catch', text: () => 'Dohraj chytání písmen.' },
-    { id: 'd-pairs', icon: 'letter', event: 'pairs', text: () => 'Najdi v pexesu všechna opačná slova.' },
+    { id: 'd-pairs', icon: 'letter', event: 'pairs', text: () => 'Najdi v pexesu všechny dvojice slov.' },
     { id: 'd-trip', icon: 'boot', event: 'trip', text: (p) => `Vezmi ${p.acc} na výlet.` },
     { id: 'd-world', icon: 'boot', event: 'pr', times: 3, text: () => 'Odpověz na výletě na 3 otázky na první pokus.' },
   ],

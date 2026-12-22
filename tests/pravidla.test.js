@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import * as gen from '../js/mathgen.js';
 import * as quiz from '../js/quiz.js';
+import { pairs, WORD_SETS } from '../js/words.js';
 import { ALL_HOLIDAY, SEASONS, holidayQuestions } from '../js/world.js';
 import { WARES } from '../js/wares.js';
 import { makeMaze, solution, wayTo } from '../js/maze.js';
@@ -88,9 +89,23 @@ test('otázky mají správnou odpověď mezi možnostmi a v kole se neopakují',
       assert.equal(new Set(list.map((q) => q.id)).size, 3);
       for (const q of list) assert.ok(q.options.includes(q.right) && new Set(q.options).size === q.options.length, q.say);
     }
-    const cards = quiz.pairs(6).flat();
-    assert.equal(new Set(cards).size, 12);
   });
+});
+
+test('pexeso: velká zásoba, každé slovo jen jednou a dvojice se hned neopakují', () => {
+  for (const [kind, families] of Object.entries(WORD_SETS)) {
+    assert.ok(families.length >= 80, `${kind} ${families.length}`);
+    const all = families.flatMap((f) => [...new Set(f.flat())]);
+    assert.deepEqual(all.filter((w, i) => all.indexOf(w) !== i), [], kind);
+    assert.ok(all.every((w) => w && w.length <= 14), kind);
+    let seen = [];
+    for (let game = 0; game < 10; game++) {
+      const round = pairs(kind, 6, seen);
+      assert.equal(new Set(round.flatMap((p) => p.words)).size, 12);
+      assert.equal(round.filter((p) => seen.includes(p.id)).length, 0);
+      seen = [...seen, ...round.map((p) => p.id)];
+    }
+  }
 });
 
 test('výlet: aspoň 50 otázek na každé období, bez opakování a překlepů v zápisu', () => {
