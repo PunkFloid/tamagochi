@@ -2,6 +2,7 @@
 // Holka má mašli na hlavě a řasy, kluk kšiltovku a obojek se známkou.
 
 import { P, rect, shape, ellipse, sprite, inEllipse, inPoly, inLine, ICONS } from './px.js';
+import { HEAD, drawEyewear, drawNeck, drawBody } from './clothes.js';
 
 export const FUR = {
   cat: {
@@ -142,10 +143,21 @@ function santaHat(c, x, hy, gender) {
   }
 }
 
+// Co má zvířátko na sobě. Co si dítě nevybralo, je jako dřív (mašle, kšiltovka, obojek).
+function outfit(a) {
+  const boy = a.gender === 'm';
+  const wear = a.wear || {};
+  const neck = wear.neck ? [wear.neck] : [...(boy ? ['collar'] : []), ...(a.neckBow ? ['neckbow'] : [])];
+  return { head: wear.head || (boy ? 'cap' : 'bow'), eyes: wear.eyes, neck, body: wear.body };
+}
+
 function headwear(c, x, hy, a) {
-  if (a.hat) santaHat(c, x, hy, a.gender);
-  else if (a.gender !== 'm') girlBow(c, x, hy);
-  else boyCap(c, x, hy);
+  const { head, eyes: glasses } = outfit(a);
+  if (glasses && glasses !== 'none') drawEyewear(c, x, hy, glasses);
+  if (head === 'santa') santaHat(c, x, hy, a.gender);
+  else if (head === 'bow') girlBow(c, x, hy);
+  else if (head === 'cap') boyCap(c, x, hy);
+  else HEAD[head]?.(c, x, hy);
 }
 
 // Spící zvířátko leží: tělo natažené do strany, hlava položená na tlapkách, ocásek stočený dopředu.
@@ -157,6 +169,8 @@ function drawLying(c, x, y, a, t) {
 
   // dlouhé tělo natažené doprava
   ellipse(c, x + 16, y - 18 - breathe / 2, 34, 18 + breathe / 2, color.fur);
+  const { body } = outfit(a);
+  if (body && body !== 'none') drawBody(c, body, inEllipse(x + 16, y - 18, 34, 18), [x - 6, y - 36, x + 38, y - 4]);
   ellipse(c, x + 34, y - 11, 13, 11, color.fur); // zadní nožka
   ellipse(c, x + 35, y - 2, 9, 3.5, color.light);
 
@@ -181,7 +195,7 @@ function drawZzz(c, x, y, t) {
   }
 }
 
-// a = { species, gender, colorKey, face, sad, asleep, dirt (0–1), neckBow, hat }
+// a = { species, gender, colorKey, face, sad, asleep, dirt (0–1), neckBow, wear }
 export function drawAnimal(c, x, y, a, t = 0) {
   const dog = a.species === 'dog';
   const color = furFor(a.species, a.colorKey);
@@ -203,21 +217,15 @@ export function drawAnimal(c, x, y, a, t = 0) {
   shape(c, [x + 12, y - 44, x + 46, y - 4], inLine(tail, dog ? 4.6 : 3.6), color.fur);
   ellipse(c, x, y - 23, 24, 23, color.fur);
   ellipse(c, x, y - 19, 13, 15, color.light, null);
+  const { body, neck } = outfit(a);
+  if (body && body !== 'none') drawBody(c, body, inEllipse(x, y - 23, 24, 23), [x - 24, y - 37, x + 24, y - 7]);
   for (const px of [x - 14, x + 14]) ellipse(c, px, y - 3, 7, 4.5, color.light);
 
   if (dog) dogHead(c, x, hy, t, o);
   else catHead(c, x, hy, t, o);
+  // nejdřív krk, pak hlava
+  drawNeck(c, x, hy, neck, !girl);
   headwear(c, x, hy, a);
-  if (!girl) {
-    // obojek se známkou
-    rect(c, x - 14, hy - 36, 29, 5, P.ink);
-    rect(c, x - 13, hy - 35, 27, 3, P.blue);
-    ellipse(c, x + 0.5, hy - 29, 3.5, 3.5, P.yellow);
-  }
-  // ozdoba za hvězdičku: mašlička (holka) nebo motýlek (kluk)
-  if (a.neckBow) {
-    sprite(c, x - 8, y - (girl ? 29 : 24), ['ii.........ii', 'iaai.....iaai', 'iaaaiiiiiaaai', 'iaaaiaaaiaaai', 'iaaaiiiiiaaai', 'iaai.....iaai', 'ii.........ii'], { i: 'ink', a: girl ? 'pink' : 'blue' });
-  }
 
   // špína: čím déle neumytá, tím víc fleků
   const spots = [[-17, -22, 3], [13, -13, 3], [18, -68, 2], [-8, -6, 2], [-21, -64, 2], [6, -30, 2]];
@@ -225,11 +233,11 @@ export function drawAnimal(c, x, y, a, t = 0) {
 }
 
 // Malý obrázek zvířátka do tlačítka při výběru.
-export function portrait(species, gender, colorKey, face = 'ok', hat = false) {
+export function portrait(species, gender, colorKey, face = 'ok', wear = {}, neckBow = false) {
   const cv = document.createElement('canvas');
   cv.width = 84;
   cv.height = 104;
-  drawAnimal(cv.getContext('2d'), 40, 102, { species, gender, colorKey, face, hat }, 500);
+  drawAnimal(cv.getContext('2d'), 40, 102, { species, gender, colorKey, face, wear, neckBow }, 500);
   cv.className = 'portrait';
   return cv;
 }

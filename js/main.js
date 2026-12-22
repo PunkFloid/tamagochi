@@ -6,6 +6,7 @@ import * as sound from './sound.js';
 import { createScene, decorationText } from './scene.js';
 import { XMAS_TEXTS, xmasSeason } from './xmas.js';
 import { holiday, GREETINGS } from './seasons.js';
+import { ITEMS, SLOTS, STEP, FREE, price, forSale } from './clothes.js';
 import { FUR, portrait } from './animals.js';
 import { words } from './kinds.js';
 import { createMath } from './math.js';
@@ -158,7 +159,7 @@ function render() {
   scene.setDirt((50 - pet.stats.clean) / 35);
 
   $('petName').textContent = pet.name;
-  $('starsCount').textContent = starCount();
+  $('starsCount').textContent = balance();
   setIcon($('soundBtn'), data.settings.sound ? 'soundOn' : 'soundOff');
 
   const sleepBtn = btn('sleep');
@@ -174,6 +175,8 @@ function render() {
 const STAR_SIZE = 2;
 const starCount = () => Math.floor(data.points / STAR_SIZE);
 const addPoint = () => { data.points++; };
+// Hvězdičky, které ještě nejsou utracené za oblečení.
+const balance = () => starCount() - (data.wardrobe?.spent || 0);
 const pips = () => `<span class="pips">${Array.from({ length: STAR_SIZE }, (_, k) => `<i class="${k < data.points % STAR_SIZE ? 'on' : ''}"></i>`).join('')}</span>`;
 
 // ---------- Vánoce ----------
@@ -187,6 +190,97 @@ function xmasCount() {
     save();
   }
   return Math.min(XMAS_TEXTS.length, data.points - data.xmas.base);
+}
+
+// ---------- Šatník ----------
+// Skříň je odměna: objeví se po několika dílcích. Oblečení se v ní kupuje za hvězdičky.
+// Vrátí zprávu o novince, nebo ''.
+function syncWardrobe() {
+  if (!data.wardrobe) {
+    data.wardrobe = { base: data.points, owned: [] };
+    save();
+  }
+  const { base, owned } = data.wardrobe;
+  const want = data.points - base >= STEP ? [...FREE] : [];
+  if ((xmasCount() ?? 0) >= 2) want.push('santa');
+  const fresh = want.filter((id) => !owned.includes(id));
+  if (!fresh.length) return '';
+  owned.push(...fresh);
+  if (fresh.includes('santa')) pet.wear = { ...pet.wear, head: 'santa' };
+  save();
+  scene.setPet(pet);
+  const newCloset = fresh.includes('collar');
+  scene.showCloset(hasCloset(), newCloset);
+  return newCloset ? 'V pokojíčku je nová skříň! Kup v ní za hvězdičky oblečení.' : '';
+}
+const hasCloset = () => !!data.wardrobe?.owned.includes('collar');
+
+const starWord = (n) => (n === 1 ? 'hvězdička' : n >= 2 && n <= 4 ? 'hvězdičky' : 'hvězdiček');
+let asking = null; // oblečení, u kterého čekáme na druhé klepnutí "koupit"
+
+function openWardrobe(message = '') {
+  const owned = new Set(data.wardrobe.owned);
+  const bow = starCount() >= 3;
+  if (bow) owned.add('neckbow');
+  const shop = forSale(pet.gender);
+  const look = (wear) => portrait(pet.species, pet.gender, pet.color, 'happy', wear, bow);
+  $('wardrobeLook').replaceChildren(look(pet.wear));
+  $('wardrobeStars').innerHTML = `Máš ${icon('star')} ${balance()}`;
+  $('wardrobeNext').textContent = message;
+  const redraw = (msg) => {
+    const card = $('wardrobePanel').querySelector('.card');
+    const top = card.scrollTop;
+    openWardrobe(msg);
+    card.scrollTop = top;
+  };
+  const list = $('wardrobeList');
+  list.replaceChildren();
+  for (const [slot, title] of SLOTS) {
+    const ids = Object.keys(ITEMS).filter((id) => ITEMS[id].slot === slot && (owned.has(id) || shop.includes(id)));
+    ids.sort((x, y) => owned.has(y) - owned.has(x) || price(x) - price(y));
+    const head = document.createElement('h3');
+    head.textContent = title;
+    const row = document.createElement('div');
+    row.className = 'choice';
+    const fallback = slot === 'head' ? (pet.gender === 'm' ? 'cap' : 'bow') : null;
+    for (const id of ['none', ...ids]) {
+      const mine = id === 'none' || owned.has(id);
+      const b = document.createElement('button');
+      b.className = 'wear' + ((pet.wear?.[slot] || fallback) === id ? ' selected' : '') + (mine ? '' : ' shop') + (asking === id ? ' asking' : '');
+      b.innerHTML = `<span class="pic"></span><span>${id === 'none' ? 'nic' : ITEMS[id].name}</span>` +
+        (mine ? '' : `<span class="cost">${asking === id ? 'Koupit? ' : ''}${icon('star')} ${price(id)}</span>`);
+      b.querySelector('.pic').append(look({ ...pet.wear, [slot]: id }));
+      b.addEventListener('click', () => {
+        if (!mine) {
+          const missing = price(id) - balance();
+          if (missing > 0) {
+            asking = null;
+            sound.click();
+            redraw(`Ještě ti chybí ${missing} ${starWord(missing)}.`);
+            return;
+          }
+          if (asking !== id) { // první klepnutí se jen zeptá
+            asking = id;
+            sound.click();
+            redraw('Klepni ještě jednou a koupíš si to.');
+            return;
+          }
+          data.wardrobe.spent = (data.wardrobe.spent || 0) + price(id);
+          data.wardrobe.owned.push(id);
+          sound.star();
+        } else sound.click();
+        asking = null;
+        pet.wear = { ...pet.wear, [slot]: id };
+        save();
+        scene.setPet(pet);
+        render();
+        redraw(mine ? '' : `Koupeno: ${ITEMS[id].name}!`);
+      });
+      row.append(b);
+    }
+    list.append(head, row);
+  }
+  $('wardrobePanel').hidden = false;
 }
 
 // ---------- Úkoly ----------
@@ -275,6 +369,7 @@ function complete(t) {
   save();
   const xmas = xmasCount();
   const xmasNews = xmas > xmasBefore ? XMAS_TEXTS[xmas - 1] : '';
+  const wardrobeNews = syncWardrobe();
   const count = starCount();
   const newStar = count > before;
   newStar ? sound.star() : sound.click();
@@ -288,7 +383,7 @@ function complete(t) {
   void card.offsetWidth;
   card.classList.add('done');
   const praise = newStar ? `Hvězdička! ${decoName || ''}` : `Splněno! Dílek do hvězdičky: ${pips()}`;
-  card.innerHTML = `<span class="badge">${icon('star')}</span><span>${praise}${xmasNews ? ' ' + xmasNews : ''}${allDone ? ' Všechny úkoly máš splněné!' : ''}</span>`;
+  card.innerHTML = `<span class="badge">${icon('star')}</span><span>${praise}${xmasNews ? ' ' + xmasNews : ''}${wardrobeNews ? ' ' + wardrobeNews : ''}${allDone ? ' Všechny úkoly máš splněné!' : ''}</span>`;
   const r = card.getBoundingClientRect();
   if (newStar) starBurst({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
@@ -699,7 +794,7 @@ function mathPortrait() {
   const box = document.createElement('div');
   box.className = 'math-pet';
   let timer = 0;
-  const show = (face) => box.replaceChildren(portrait(pet.species, pet.gender, pet.color, face, (xmasCount() ?? 0) >= 2), ...box.querySelectorAll('.math-fly'));
+  const show = (face) => box.replaceChildren(portrait(pet.species, pet.gender, pet.color, face, pet.wear, starCount() >= 3), ...box.querySelectorAll('.math-fly'));
   box.react = (face) => {
     show(face);
     if (face === 'eat' || face === 'happy') sound.meow(1.1);
@@ -863,6 +958,15 @@ $('starsBtn').addEventListener('click', () => {
   $('tasksPanel').hidden = false;
 });
 $('tasksClose').addEventListener('click', () => { $('tasksPanel').hidden = true; emit('list-closed'); resetIdle(); });
+scene.closetHit.addEventListener('click', () => {
+  if (!pet || mode !== 'idle') return;
+  clearHint();
+  sound.click();
+  asking = null;
+  openWardrobe();
+});
+$('wardrobeClose').addEventListener('click', () => { $('wardrobePanel').hidden = true; render(); resetIdle(); });
+
 // ---------- Úplný restart: podržet 3 vteřiny a potvrdit ----------
 const resetBtn = $('resetBtn');
 let resetTimer = 0;
@@ -976,6 +1080,10 @@ function loop() {
   }
   watchTasks();
   scene.showXmas(xmasCount());
+  if (mode === 'idle' && !taskCardTimer) {
+    const news = syncWardrobe();
+    if (news) toast(news, 6000);
+  }
 
   // Občas kočička připomene, co potřebuje.
   if (!pet.asleep && mode === 'idle' && now - lastNag > 25000) {
@@ -1010,6 +1118,8 @@ function start(firstTime = false) {
   scene.showDecorations(starCount());
   const newXmas = xmasSeason() !== null && data.xmas?.year !== xmasSeason();
   scene.showXmas(xmasCount());
+  syncWardrobe();
+  scene.showCloset(hasCloset());
   scene.moveCat(pet.asleep ? 'bed' : 'center');
 
   const away = Date.now() - pet.lastUpdate;

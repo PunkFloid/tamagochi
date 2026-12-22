@@ -162,7 +162,7 @@ export function drawHoliday(c, ox, oy, now = new Date()) {
     box(c, x - 6, y - 20, 12, 6, P.ink);
     box(c, x - 12, y - 16, 25, 22, P.red);
     box(c, x - 8, y - 6, 17, 10, P.yellow);
-  } else if (h === 'children' || h === 'newyear') { // lízátka / přípitek
+  } else if (h === 'children') { // lízátka
     for (const [dx, color] of [[-7, P.pink], [6, P.purple]]) {
       rect(c, x + dx, y - 8, 1, 14, P.ink);
       ellipse(c, x + dx, y - 12, 5, 5, color);

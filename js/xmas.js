@@ -48,8 +48,8 @@ export function drawXmasWindow(c, ox, oy, has) {
 
 export function drawStockings(c, ox, oy, has) {
   if (!has(7)) return;
-  rect(c, ox - 100, oy - 55, 33, 1, P.ink);
-  [[-97, P.red], [-81, P.green]].forEach(([dx, color]) => {
+  rect(c, ox - 84, oy - 55, 32, 1, P.ink);
+  [[-82, P.red], [-67, P.green]].forEach(([dx, color]) => {
     const x = ox + dx, y = oy - 54;
     box(c, x, y + 2, 8, 13, color);
     box(c, x, y + 11, 13, 7, color);
@@ -61,7 +61,7 @@ export function drawStockings(c, ox, oy, has) {
 // Stromeček stojí vpravo. Na užší obrazovce (nastojato) je menší, aby nic nezakryl.
 export function drawTree(c, W, ox, oy, has, t) {
   const small = W < 330;
-  const h = small ? 54 : 84;
+  const h = small ? 50 : 84;
   const half = small ? 17 : 27;
   const x = small ? W - 19 : Math.min(W - 30, ox + 154);
   const by = oy + 9;            // spodek květináče

@@ -118,6 +118,21 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 #sceneHolder { position: absolute; inset: 0; }
 #sceneHolder canvas { position: absolute; top: 0; left: 0; image-rendering: pixelated; }
 #catHit { position: absolute; touch-action: none; }
+#closetHit { position: absolute; background: none; border: 0; padding: 0; }
+#closetHit[hidden] { display: none; }
+#wardrobeLook .portrait { width: 126px; height: 156px; image-rendering: pixelated; margin: 0 auto; display: block; }
+#wardrobeList h3 { font-size: 20px; margin: 14px 0 8px; }
+#wardrobePanel p { font-size: 18px; margin: 4px 0; min-height: 1.2em; }
+#wardrobeStars img, .wear .cost img { width: auto; height: 18px; vertical-align: -2px; }
+.wear .cost { display: block; }
+.wear.shop .pic { opacity: .55; }
+.wear.asking { background: var(--green); }
+.wear.asking .pic { opacity: 1; }
+.wardrobe-foot { position: sticky; bottom: -20px; background: var(--white); padding-bottom: 10px; }
+.wardrobe-foot .primary { margin-top: 4px; }
+.wear { background: var(--white); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); width: 108px; padding: 4px; font-size: 16px; font-weight: 700; }
+.wear.selected { background: var(--yellow); }
+.wear .portrait { width: 84px; height: 104px; image-rendering: pixelated; display: block; margin: 0 auto; }
 #layer { position: absolute; inset: 0; pointer-events: none; }
 #layer > * { pointer-events: auto; }
 #layer > .fx, #layer > .hint { pointer-events: none; }

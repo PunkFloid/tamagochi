@@ -6,6 +6,7 @@ import { P, rect, box, shape, ellipse, sprite, inEllipse, ICONS } from './px.js'
 import { drawAnimal } from './animals.js';
 import { drawXmasWindow, drawStockings, drawTree, drawCookies } from './xmas.js';
 import { wallColors, drawOutside, drawHoliday, raining } from './seasons.js';
+import { CLOSET, drawCloset } from './clothes.js';
 
 // Ozdoby, které dítě získá za splněné úkoly (pořadí = pořadí hvězdiček).
 export function decorationText(n, pet) {
@@ -41,7 +42,11 @@ export function createScene(holder) {
   const canvas = document.createElement('canvas');
   const catHit = document.createElement('div');
   catHit.id = 'catHit';
-  holder.append(canvas, catHit);
+  const closetHit = document.createElement('button');
+  closetHit.id = 'closetHit';
+  closetHit.setAttribute('aria-label', 'Šatník');
+  closetHit.hidden = true;
+  holder.append(canvas, closetHit, catHit);
   const c = canvas.getContext('2d');
 
   let size = 4;               // kolik CSS pixelů má jeden pixel hry
@@ -57,6 +62,9 @@ export function createScene(holder) {
   let decoCount = 0;
   let newDeco = { index: -1, at: 0 };
   let yarnOn = true;
+  let wear = {};
+  let closet = false;
+  let newCloset = -1e9;
   let xmas = null;            // počet vánočních ozdob, null = nejsou Vánoce
   let newXmas = { index: -1, at: 0 };
   let spot = 'center';
@@ -306,6 +314,7 @@ export function createScene(holder) {
       drawStockings(c, ox, oy, hasXmas(t));
       drawTree(c, W, ox, oy, hasXmas(t), t);
     }
+    if (closet && !(t - newCloset < 2400 && Math.floor((t - newCloset) / 180) % 2)) drawCloset(c, ox, oy);
     drawBed();
     drawBowl();
     if (yarnOn) drawYarn();
@@ -319,7 +328,7 @@ export function createScene(holder) {
     const y = oy + Math.round(pos.y) + dy;
     drawAnimal(c, x, y, {
       species, gender, colorKey, face, dirt,
-      sad: flags.sad, asleep: flags.sleeping, neckBow: has(3), hat: xmas !== null && hasXmas(t)(2),
+      sad: flags.sad, asleep: flags.sleeping, neckBow: has(3), wear,
     }, t);
     // Ležící zvířátko je celé nad okrajem pelíšku, aby mu nic nezakrylo tlapky.
     if (spot === 'bed' && !flags.sleeping) drawBedFront();
@@ -330,6 +339,10 @@ export function createScene(holder) {
     }
     if (bubble) drawBubble(x, y, t);
 
+    Object.assign(closetHit.style, {
+      left: (ox + CLOSET.x) * size + 'px', top: (oy + CLOSET.y - 4) * size + 'px',
+      width: CLOSET.w * size + 'px', height: (CLOSET.h + 4) * size + 'px',
+    });
     // neviditelná plocha pro dotyk se hýbe s kočičkou
     Object.assign(catHit.style, {
       left: (x - 32) * size + 'px', top: (y - 94) * size + 'px',
@@ -354,7 +367,14 @@ export function createScene(holder) {
 
   const api = {
     catHit,
+    closetHit,
+    showCloset(on, isNew = false) {
+      closet = on;
+      closetHit.hidden = !on;
+      if (isNew) newCloset = performance.now();
+    },
     setPet(p) {
+      wear = p.wear || {};
       species = p.species === 'dog' ? 'dog' : 'cat';
       gender = p.gender === 'm' ? 'm' : 'f';
       colorKey = p.color || 'orange';

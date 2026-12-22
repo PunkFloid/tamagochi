@@ -114,3 +114,8 @@ Podle data v iPadu se mění barva zdi a výhled z okna (sníh, jarní a podzimn
 Kolem svátků přibude výzdoba: Silvestr a Nový rok, Valentýn, Velikonoce, čarodějnice, Den dětí,
 začátek školy a Halloween. O Vánocích (1. 12. – 6. 1.) stojí v domečku stromeček a za úkoly a příklady
 na něm a okolo přibývají ozdoby, mezi nimi i čepička pro zvířátko.
+
+## Šatník
+
+Za 3 splněné dílky se v pokojíčku objeví skříň. Oblečení se v ní kupuje za hvězdičky
+(mašle, kšiltovka a obojek jsou zadarmo). Koupené oblečení se dá kdykoli měnit.
