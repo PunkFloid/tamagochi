@@ -495,6 +495,7 @@ async function play(name, width, height, part) {
     }
   }
   async function playMaze() {
+    let step = 0;
     const drag = async (x, y) => { await page.mouse.move(x, y); };
     for (let guard = 0; guard < 400 && await page.$('.maze'); guard++) {
       if (await page.$('.maze .math-answer')) {
@@ -504,24 +505,18 @@ async function play(name, width, height, part) {
         await run(1500);
         continue;
       }
-      // prochází bludiště podél pravé zdi
-      const r = await page.locator('.board canvas').boundingBox();
-      const size = (r.width - 8) / 8;
-      page.dir ??= 0;
-      page.at ??= 0;
-      const before = page.at;
-      const D = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-      const tryDir = (page.dir + 1 + (page.tries || 0) * 3) % 4;
-      const x = (before % 8) + D[tryDir][0], y = Math.floor(before / 8) + D[tryDir][1];
-      if (x < 0 || y < 0 || x > 7 || y > 5) { page.tries = (page.tries || 0) + 1; continue; }
-      const pixels = () => page.evaluate(() => document.querySelector('.board canvas')?.toDataURL().length + document.querySelector('.board canvas')?.toDataURL().slice(-4000));
-      const old = await pixels();
-      await drag(r.x + 4 + (x + 0.5) * size, r.y + 4 + (y + 0.5) * size);
+      // táhne prst po správné cestě, políčko po políčku
+      const canvas = page.locator('.board canvas');
+      const way = (await canvas.getAttribute('data-way')).split(' ').map(Number);
+      const r = await canvas.boundingBox();
+      const size = (r.width - 8) / 9;
+      step = Math.min(step + 1, way.length - 1);
+      await drag(r.x + 4 + ((way[step] % 9) + 0.5) * size, r.y + 4 + (Math.floor(way[step] / 9) + 0.5) * size);
       await page.mouse.down();
       await page.mouse.up();
-      if (await page.$('.maze .math-answer')) continue; // dveře: po odpovědi to zkusí znovu
-      if (await pixels() !== old) { page.at = y * 8 + x; page.dir = tryDir; page.tries = 0; } else page.tries = (page.tries || 0) + 1;
-      await run(page.at === 47 ? 900 : 10);
+      await run(400);
+      if (await page.$('.maze .math-answer')) step--; // dveře: po odpovědi to zkusí znovu
+      else if (step === way.length - 1) await run(900);
     }
     assert.equal(await page.$('.maze'), null, 'bludiště jde dojít');
   }

@@ -8,7 +8,7 @@ import * as quiz from '../js/quiz.js';
 import { pairs, WORD_SETS } from '../js/words.js';
 import { ALL_HOLIDAY, SEASONS, holidayQuestions } from '../js/world.js';
 import { WARES } from '../js/wares.js';
-import { makeMaze, solution, wayTo } from '../js/maze.js';
+import { makeMaze, solution, follow } from '../js/maze.js';
 import { dailyTasks } from '../js/daily.js';
 import { TASKS, WAIT_TASKS, currentWait, readyAt } from '../js/tasks.js';
 import * as Pet from '../js/pet.js';
@@ -69,15 +69,33 @@ test('na nejdražší jídlo vždycky stačí dvě brigády', () => {
 
 test('každé bludiště má cestu a troje dveře, kterým se nejde vyhnout', () => {
   many(300, () => {
-    const m = makeMaze(8, 6, 3);
+    const m = makeMaze(9, 7, 3);
     const path = solution(m);
     assert.equal(path[0], 0);
-    assert.equal(path.at(-1), 47);
+    assert.equal(path.at(-1), 62);
     assert.equal(new Set(m.gates.map((g) => `${g.a}-${g.b}`)).size, 3);
     for (const g of m.gates) {
       const i = path.indexOf(g.a);
       assert.equal(path[i + 1], g.b);
-      assert.equal(wayTo(m, g.a, g.b).gate, g);
+      assert.equal(follow(m, g.a, (g.b % 9) + 0.5, Math.floor(g.b / 9) + 0.5).gate, g);
+    }
+  });
+});
+
+test('za prstem se v bludišti jde jen chodbami, i za roh, a ne přes dveře', () => {
+  many(200, () => {
+    const m = makeMaze(9, 7, 3);
+    const path = solution(m);
+    const stop = path.indexOf(m.gates[0].a);
+    const to = path[Math.min(4, stop)];
+    const go = follow(m, 0, (to % 9) + 0.5, Math.floor(to / 9) + 0.5);
+    assert.deepEqual(go.path, path.slice(1, Math.min(4, stop) + 1));
+    const far = follow(m, 0, 8.5, 6.5);
+    let at = 0;
+    for (const k of far.path) {
+      assert.ok(m.links.has(at < k ? `${at}-${k}` : `${k}-${at}`));
+      assert.ok(!m.gates.some((g) => g.a === at && g.b === k));
+      at = k;
     }
   });
 });
