@@ -1,0 +1,160 @@
+// Zkoušky pravidel hry (bez prohlížeče). Spuštění: npm test
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import * as gen from '../js/mathgen.js';
+import * as quiz from '../js/quiz.js';
+import { makeMaze, solution, wayTo } from '../js/maze.js';
+import { dailyTasks } from '../js/daily.js';
+import { TASKS, WAIT_TASKS } from '../js/tasks.js';
+import * as Pet from '../js/pet.js';
+import { words } from '../js/kinds.js';
+import { FINDS, daysTogether, pickFind } from '../js/diary.js';
+import { ROOM } from '../js/room.js';
+import { BIG } from '../js/icons.js';
+
+const many = (n, fn) => { for (let i = 0; i < n; i++) fn(i); };
+
+// Jednoduchá náhrada úložiště prohlížeče.
+const box = new Map();
+globalThis.localStorage = {
+  getItem: (k) => (box.has(k) ? box.get(k) : null),
+  setItem: (k, v) => box.set(k, String(v)),
+  removeItem: (k) => box.delete(k),
+};
+const storage = await import('../js/storage.js');
+
+test('příklady jsou správně a do 100', () => {
+  many(5000, (i) => {
+    const e = gen.makeOrder(1 + (i % 3));
+    assert.equal(e.result, e.op === '+' ? e.a + e.b : e.a - e.b);
+    assert.ok(e.a > 0 && e.b > 0 && e.result > 0 && Math.max(e.a, e.b, e.result) <= 100, JSON.stringify(e));
+  });
+});
+
+test('nápověda vede ke správnému výsledku', () => {
+  many(5000, (i) => {
+    const e = gen.makeOrder(1 + (i % 3));
+    const steps = [...gen.hint(e).matchAll(/(\d+) ([+−]) (\d+) = (\d+|\?)/g)];
+    let last;
+    for (const [, a, op, b, r] of steps) {
+      last = op === '+' ? +a + +b : a - b;
+      if (r !== '?') assert.equal(last, +r);
+    }
+    const tens = e.a % 10 === 0 && e.b % 10 === 0;
+    assert.equal(tens ? last * 10 : last, e.result, gen.hint(e));
+  });
+});
+
+test('výplata se vždycky vejde do pokladničky a ceny se dají zaplatit', () => {
+  for (let money = 0; money <= 100; money++) {
+    many(50, () => {
+      const pay = gen.makePay(money);
+      assert.ok(pay >= 0 && money + pay <= 100);
+      if (money <= 88) assert.ok(pay > 0);
+    });
+  }
+  many(500, (i) => { for (const kind of ['food', 'shampoo']) assert.ok(gen.makePrice(kind, 1 + (i % 3)) < 60); });
+  many(200, () => assert.ok(gen.makePay(0) >= 28));
+});
+
+test('každé bludiště má cestu a troje dveře, kterým se nejde vyhnout', () => {
+  many(300, () => {
+    const m = makeMaze(8, 6, 3);
+    const path = solution(m);
+    assert.equal(path[0], 0);
+    assert.equal(path.at(-1), 47);
+    assert.equal(new Set(m.gates.map((g) => `${g.a}-${g.b}`)).size, 3);
+    for (const g of m.gates) {
+      const i = path.indexOf(g.a);
+      assert.equal(path[i + 1], g.b);
+      assert.equal(wayTo(m, g.a, g.b).gate, g);
+    }
+  });
+});
+
+test('otázky mají správnou odpověď mezi možnostmi a v kole se neopakují', () => {
+  many(500, (i) => {
+    for (const list of [quiz.mazeQuestions(), quiz.tripQuestions([], 1 + (i % 12))]) {
+      assert.equal(list.length, 3);
+      for (const q of list) assert.ok(q.options.includes(q.right) && new Set(q.options).size === q.options.length, q.say);
+    }
+    const trip = quiz.tripQuestions([], 1 + (i % 12));
+    assert.equal(new Set(trip.map((q) => q.id)).size, 3);
+    const cards = quiz.pairs(6).flat();
+    assert.equal(new Set(cards).size, 12);
+  });
+});
+
+test('dnešní úkoly: každý den tři, druhý den jiné', () => {
+  many(400, (i) => {
+    const a = dailyTasks(new Date(2026, 11, 22 + i)), b = dailyTasks(new Date(2026, 11, 23 + i));
+    assert.equal(a.filter(Boolean).length, 3);
+    a.forEach((t, k) => assert.notEqual(t.id, b[k].id));
+  });
+});
+
+test('texty úkolů fungují pro všechna zvířátka a ikony existují', () => {
+  for (const species of ['cat', 'dog']) for (const gender of ['f', 'm']) {
+    const x = words({ name: 'Mici', species, gender });
+    for (const t of [...TASKS, ...WAIT_TASKS]) assert.doesNotMatch(t.text(x), /undefined/);
+    many(10, (i) => dailyTasks(new Date(2026, 0, i)).forEach((t) => { assert.doesNotMatch(t.text(x), /undefined/); assert.ok(BIG[t.icon]); }));
+  }
+  for (const t of TASKS) assert.ok(BIG[t.icon], t.icon);
+  for (const id of Object.keys(FINDS)) assert.ok(BIG[id], id);
+  const code = readdirSync('js').map((f) => readFileSync(`js/${f}`, 'utf8')).join('\n');
+  for (const [, name] of code.matchAll(/\bicon\('(\w+)'\)/g)) assert.ok(BIG[name], name);
+  for (const [, name] of code.matchAll(/\bfx\((?!pt)[^;\n]*?'(\w+)'/g)) assert.ok(BIG[name], name);
+  for (const [, a, b] of code.matchAll(/\bfx\([^\n]*\? '(\w+)' : '(\w+)'\)/g)) assert.ok(BIG[a] && BIG[b], `${a}, ${b}`);
+});
+
+test('zvířátko nikdy neumře a štěstí je průměr potřeb', () => {
+  const pet = storage.createPet({ species: 'cat', name: 'Mici', gender: 'f', color: 'orange' });
+  Pet.tick(pet, Date.now() + 30 * 86400000);
+  for (const k of Pet.NEEDS) assert.ok(pet.stats[k] >= 0);
+  assert.equal(Pet.value(pet, 'joy'), 0);
+  assert.equal(Pet.mood(pet), 'sad');
+});
+
+test('deník: dny a nálezy podle období', () => {
+  const pet = { bornAt: new Date(2026, 11, 16, 23, 0).getTime() };
+  assert.equal(daysTogether(pet, new Date(2026, 11, 16, 23, 30)), 1);
+  assert.equal(daysTogether(pet, new Date(2026, 11, 17, 6, 0)), 2);
+  many(50, () => assert.equal(FINDS[pickFind({ cone: 1, feather: 1 }, new Date(2026, 11, 22))].name, 'kamínek'));
+});
+
+test('stará uložená hra si nechá hvězdičky, ozdoby i oblečení', () => {
+  const d = storage.migrate({
+    pets: [{ id: 'a', gender: 'f' }], points: 13, starSize: 2, math: { v: 2, feed: 3, shop: 1 },
+    wardrobe: { base: 0, owned: ['bow', 'cap', 'collar', 'scarf'], spent: 2 }, tasks: { done: ['feed'], progress: {} },
+  });
+  assert.equal(d.points, 13);
+  assert.equal(d.spent, 2);
+  assert.deepEqual(d.room.owned, ['picture', 'plant', 'rug', 'lights', 'pillow']);
+  assert.equal(d.room.use.rug, 'rug');
+  assert.ok(d.wardrobe.owned.includes('neckbow'));
+  assert.equal(d.pets[0].wear.neck, 'neckbow');
+  assert.equal(d.math.feed, 3);
+  for (const id of d.room.owned) assert.ok(ROOM[id]);
+  // podruhé už se nic nepřevádí
+  d.room.hidden = ['plant'];
+  assert.deepEqual(storage.migrate(JSON.parse(JSON.stringify(d))).room.hidden, ['plant']);
+});
+
+test('nečitelná hra se obnoví ze zálohy a nepřepíše se', () => {
+  box.clear();
+  const d = storage.load();
+  d.pets.push({ id: 'a' });
+  d.points = 7;
+  storage.save(d);
+  storage.load(); // vytvoří zálohu
+  box.set('tamagochi.save', '{"pets": [{"id"');
+  assert.equal(storage.load().points, 7);
+  assert.equal(box.get('tamagochi.broken'), '{"pets": [{"id"');
+});
+
+test('sw.js má v seznamu všechny soubory hry', () => {
+  const sw = readFileSync('sw.js', 'utf8');
+  for (const f of readdirSync('js')) assert.ok(sw.includes(`'js/${f}'`), f);
+});

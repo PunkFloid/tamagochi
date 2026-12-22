@@ -29,7 +29,7 @@ export const STEP = 3;
 // Tohle je ve skříni zadarmo. Vánoční čepička je odměna za vánoční úkoly.
 export const FREE = ['bow', 'cap', 'collar'];
 // Ostatní oblečení se kupuje za hvězdičky (cena v hvězdičkách).
-const PRICES = { scarf: 2, glasses: 2, flower: 3, bandana: 3, tshirt: 4, sunglasses: 4, beanie: 4, sweater: 5, party: 5, dress: 6, vest: 6, crown: 8 };
+const PRICES = { neckbow: 2, scarf: 2, glasses: 2, flower: 3, bandana: 3, tshirt: 4, sunglasses: 4, beanie: 4, sweater: 5, party: 5, dress: 6, vest: 6, crown: 8 };
 export const price = (id) => PRICES[id] || 0;
 export const forSale = (gender) => Object.keys(PRICES).filter((id) => id !== (gender === 'm' ? 'dress' : 'vest'));
 

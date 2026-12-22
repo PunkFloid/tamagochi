@@ -45,11 +45,13 @@ export function drawWreathAndSnowman(c, ox, oy, has, wall) {
   }
 }
 
-export function drawStockings(c, ox, oy, has) {
+// Naležato visí pod poličkou vpravo, nastojato nahoře na zdi. Spící zvířátko je tak nezakryje.
+export function drawStockings(c, ox, oy, has, tall) {
   if (!has(7)) return;
-  rect(c, ox - 93, oy - 55, 32, 1, P.ink);
-  [[-91, P.red], [-76, P.green]].forEach(([dx, color]) => {
-    const x = ox + dx, y = oy - 54;
+  const left = ox + (tall ? -92 : 91), top = oy - (tall ? 164 : 47);
+  rect(c, left, top, 30, 1, P.ink);
+  [[2, P.red], [15, P.green]].forEach(([dx, color]) => {
+    const x = left + dx, y = top + 1;
     box(c, x, y + 2, 8, 13, color);
     box(c, x, y + 11, 13, 7, color);
     rect(c, x + 1, y + 12, 6, 2, color);

@@ -6,6 +6,8 @@
 //  - "version" umožní v budoucnu bezpečně převést starý formát na nový.
 
 const KEY = 'tamagochi.save';
+const BACKUP = 'tamagochi.backup'; // poslední hra, která se dala v pořádku načíst
+const BROKEN = 'tamagochi.broken'; // nečitelná hra, ať se dá případně zachránit
 const VERSION = 1;
 
 function newId() {
@@ -25,20 +27,42 @@ function emptySave() {
     points: 0,   // dílky do hvězdiček
     starSize: 2, // kolik dílků je jedna hvězdička (podle toho jsou počítané points)
     shampoo: 0,  // na kolik koupelí ještě je
-    playTickets: 0, // na kolik hraní ještě stačí zodpovězené otázky
+    money: 80,   // koruny v pokladničce (0 až 100)
+    shopping: {}, // rozdělaný nákup jídla nebo šamponu
+    job: null,   // rozdělaná brigáda
+    spent: 0,    // utracené hvězdičky (oblečení i pokojíček)
+    room: { owned: [], use: {}, hidden: [] }, // věci do pokojíčku
     quiz: { seen: [] }, // nedávné otázky, ať se neopakují
+    counts: {},  // počítadla do deníku
+    badges: [],  // získané odznaky
+    finds: {},   // nálezy z výletů
     settings: { sound: true },
   };
 }
 
+function read(key) {
+  const raw = localStorage.getItem(key);
+  if (!raw) return null;
+  const data = JSON.parse(raw);
+  if (!data || !Array.isArray(data.pets)) throw new Error('V uložené hře chybí zvířátka.');
+  return { raw, data: migrate(data) };
+}
+
+// Když se uložená hra nedá přečíst, použije se záloha. Nečitelná hra se odloží stranou, nepřepíše se.
 export function load() {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return emptySave();
-    const data = JSON.parse(raw);
-    return migrate(data);
+    const found = read(KEY);
+    if (!found) return emptySave();
+    if (found.data.pets.length) localStorage.setItem(BACKUP, found.raw);
+    return found.data;
   } catch (e) {
-    console.warn('Uložená hra se nedala načíst, začínám znovu.', e);
+    console.warn('Uložená hra se nedala načíst, zkouším zálohu.', e);
+  }
+  try {
+    localStorage.setItem(BROKEN, localStorage.getItem(KEY));
+    return read(BACKUP)?.data || emptySave();
+  } catch (e) {
+    console.warn('Nešla načíst ani záloha, začínám znovu.', e);
     return emptySave();
   }
 }
@@ -55,8 +79,10 @@ export function reset() {
   localStorage.removeItem(KEY);
 }
 
+const OLD_DECORATIONS = ['picture', 'plant', 'neckbow', 'rug', 'lights', 'pillow', 'mouse', 'stars', 'post', 'balloons', 'clock', 'cake'];
+
 // Až se změní formát uložené hry, sem přibude převod ze staré verze.
-function migrate(data) {
+export function migrate(data) {
   const base = emptySave();
   const merged = { ...base, ...data };
   merged.math = { ...base.math, ...(data.math || {}) };
@@ -69,6 +95,18 @@ function migrate(data) {
   merged.starSize = 2;
   // Úrovně z lehčí verze počítání se nepřenášejí.
   if (data.math?.v !== 2) merged.math = base.math;
+  // Dřív přibývaly ozdoby samy s hvězdičkami. Co už v pokojíčku je, to zůstane.
+  if (!data.room) {
+    const stars = Math.floor(merged.points / 2);
+    merged.room.owned = OLD_DECORATIONS.slice(0, stars).filter((id) => id !== 'neckbow');
+    if (merged.room.owned.includes('rug')) merged.room.use.rug = 'rug';
+    if (stars >= 3) { // mašlička na krk je teď oblečení ve skříni
+      merged.wardrobe = merged.wardrobe || { base: 0, owned: [] };
+      if (!merged.wardrobe.owned.includes('neckbow')) merged.wardrobe.owned.push('neckbow');
+      for (const pet of merged.pets) if (!pet.wear?.neck) pet.wear = { ...pet.wear, neck: 'neckbow' };
+    }
+    merged.spent = merged.wardrobe?.spent || 0;
+  }
   merged.version = VERSION;
   return merged;
 }

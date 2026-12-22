@@ -41,6 +41,8 @@
       <button class="act" data-action="play"><span class="ico" data-icon="yarn"></span><span class="lbl">Hrát</span></button>
       <button class="act" data-action="sleep"><span class="ico" data-icon="moon"></span><span class="lbl">Spát</span></button>
       <button class="act" data-action="wash"><span class="ico" data-icon="sponge"></span><span class="lbl">Umýt</span></button>
+      <button class="act" data-action="trip"><span class="ico" data-icon="boot"></span><span class="lbl">Výlet</span></button>
+      <button class="act" data-action="job"><span class="ico" data-icon="beads"></span><span class="lbl">Brigáda</span><span id="money"></span></button>
     </nav>
   </div>
 
@@ -66,25 +68,34 @@
     </div>
   </div>
 
-  <!-- Seznam úkolů -->
-  <div id="tasksPanel" class="overlay" hidden>
-    <div class="card">
-      <h2>Úkoly</h2>
-      <ol id="tasksList"></ol>
-      <button id="tasksClose" class="primary">Zavřít</button>
-      <button id="resetBtn" class="hold-btn"><span class="hold-fill"></span><span class="hold-text">Začít úplně znovu<small>podrž 3 vteřiny</small></span></button>
-      <button id="parentBtn" class="hold-btn"><span class="hold-fill"></span><span class="hold-text">Pro rodiče<small>podrž 3 vteřiny</small></span></button>
+  <!-- Úkoly, obchod do pokojíčku a deník -->
+  <div id="hubPanel" class="overlay" hidden>
+    <div class="card panel">
+      <div id="hubTabs">
+        <button data-tab="tasks">Úkoly</button>
+        <button data-tab="room">Pokojíček</button>
+        <button data-tab="diary">Deník</button>
+      </div>
+      <div id="hubBody" class="scroll"></div>
+      <p id="hubNote" class="note"></p>
+      <button id="hubClose" class="primary">Zavřít</button>
+      <div id="hubFoot">
+        <button id="resetBtn" class="hold-btn"><span class="hold-fill"></span><span class="hold-text">Začít úplně znovu<small>podrž 3 vteřiny</small></span></button>
+        <button id="parentBtn" class="hold-btn"><span class="hold-fill"></span><span class="hold-text">Pro rodiče<small>podrž 3 vteřiny</small></span></button>
+      </div>
     </div>
   </div>
 
-  <!-- Šatník -->
+  <!-- Skříň s oblečením -->
   <div id="wardrobePanel" class="overlay" hidden>
-    <div class="card">
+    <div class="card panel">
       <h2>Šatník</h2>
-      <p id="wardrobeStars"></p>
-      <div id="wardrobeLook"></div>
-      <div id="wardrobeList"></div>
-      <div class="wardrobe-foot"><p id="wardrobeNext"></p><button id="wardrobeClose" class="primary">Hotovo</button></div>
+      <div class="wardrobe">
+        <div class="wardrobe-pet"><div id="wardrobeLook"></div><p id="wardrobeStars"></p></div>
+        <div id="wardrobeList" class="scroll"></div>
+      </div>
+      <p id="wardrobeNext" class="note"></p>
+      <button id="wardrobeClose" class="primary">Hotovo</button>
     </div>
   </div>
 

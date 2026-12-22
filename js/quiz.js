@@ -1,11 +1,13 @@
 // Otázky z češtiny a prvouky (2. třída). Čisté funkce a texty, bez stránky.
 // V každé otázce je první odpověď ta správná, před zobrazením se zamíchají.
 
+// Čeština je v bludišti a v chytání písmen, prvouka na výletě.
+
 const HARD = ['H', 'CH', 'K', 'R', 'D', 'T', 'N'];
 const SOFT = ['Ž', 'Š', 'Č', 'Ř', 'C', 'J', 'Ď', 'Ť', 'Ň'];
 const BOTH = ['B', 'F', 'L', 'M', 'P', 'S', 'V', 'Z'];
-const KINDS = [['tvrdá', HARD], ['měkká', SOFT], ['obojetná', BOTH]];
-const LISTS = 'Tvrdé: h, ch, k, r, d, t, n. Měkké: ž, š, č, ř, c, j, ď, ť, ň. Obojetné: b, f, l, m, p, s, v, z.';
+export const KINDS = [['tvrdá', HARD], ['měkká', SOFT], ['obojetná', BOTH]];
+export const LISTS = 'Tvrdé: h, ch, k, r, d, t, n. Měkké: ž, š, č, ř, c, j, ď, ť, ň. Obojetné: b, f, l, m, p, s, v, z.';
 
 // Chybějící písmeno je v hranatých závorkách. Jen slova po tvrdých a měkkých souhláskách.
 const WORDS = [
@@ -112,13 +114,36 @@ function worldQuestion(list, seen) {
   return { id: say, subject: 'pr', say, right, options: shuffle([right, ...wrong]), hint: 'Zkus to ještě jednou.' };
 }
 
-// Jedno kolo: dvě otázky z češtiny a dvě z prvouky.
-// První otázka z prvouky se týká toho, co je zrovna za období a svátky.
-export function makeRound(seen = [], month = new Date().getMonth() + 1) {
-  const word = wordQuestion(seen);
-  const cons = consonantQuestion();
-  const first = worldQuestion(WORLD.filter((q) => q[0].includes(month)), seen);
-  const second = worldQuestion(WORLD.filter((q) => q[1] !== first.say), [...seen, first.id]);
-  return [word, cons, first, second];
+// Troje dveře v bludišti: dvakrát i/y ve slově a jednou tvrdé, měkké a obojetné souhlásky.
+export function mazeQuestions(seen = []) {
+  const first = wordQuestion(seen);
+  return shuffle([first, wordQuestion([...seen, first.id]), consonantQuestion()]);
 }
 
+// Tři otázky na výlet. První se týká toho, co je zrovna za období a svátky.
+export function tripQuestions(seen = [], month = new Date().getMonth() + 1) {
+  const out = [worldQuestion(WORLD.filter((q) => q[0].includes(month)), seen)];
+  while (out.length < 3) {
+    const used = out.map((q) => q.id);
+    out.push(worldQuestion(WORLD.filter((q) => !used.includes(q[1])), [...seen, ...used]));
+  }
+  return out;
+}
+
+// Chytání písmen: jaké souhlásky se chytají a které padají mezi nimi.
+export function catchRound() {
+  const [kind, good] = pick(KINDS);
+  return { kind, good, bad: KINDS.filter((k) => k[0] !== kind).flatMap((k) => k[1]) };
+}
+export const kindOf = (letter) => KINDS.find((k) => k[1].includes(letter))[0];
+// "Chytej tvrdé souhlásky"
+export const kindPlural = { tvrdá: 'tvrdé', měkká: 'měkké', obojetná: 'obojetné' };
+
+// Slova opačného významu do pexesa.
+const OPPOSITES = [
+  ['den', 'noc'], ['velký', 'malý'], ['starý', 'mladý'], ['teplo', 'zima'], ['nahoře', 'dole'], ['vysoký', 'nízký'],
+  ['rychle', 'pomalu'], ['mokrý', 'suchý'], ['veselý', 'smutný'], ['plný', 'prázdný'], ['světlo', 'tma'], ['tvrdý', 'měkký'],
+  ['začátek', 'konec'], ['daleko', 'blízko'], ['lehký', 'těžký'], ['otevřít', 'zavřít'], ['vpravo', 'vlevo'], ['hlasitý', 'tichý'],
+  ['čistý', 'špinavý'], ['silný', 'slabý'], ['široký', 'úzký'], ['brzy', 'pozdě'], ['levný', 'drahý'], ['sladký', 'hořký'],
+];
+export const pairs = (n) => shuffle(OPPOSITES).slice(0, n);

@@ -1,0 +1,276 @@
+// Péče o zvířátko: krmení, hlazení, mytí, spánek a lampa.
+
+import * as Pet from './pet.js';
+import * as sound from './sound.js';
+import { data, game, save, w } from './state.js';
+import { scene, stage, toast, fx, local, inRect, makeItem, draggable, clearItems } from './ui.js';
+import { render, showFace, glow, unglow } from './view.js';
+import { emit, waitState } from './progress.js';
+import { currentTask } from './tasks.js';
+import { tally } from './rewards.js';
+import { shop } from './lessons.js';
+
+let bathTimer = 0; // po umytí zůstane zvířátko ještě chvíli ve vaně
+let sleepTimer = 0;
+
+export function endMode() {
+  clearItems();
+  clearTimeout(bathTimer);
+  clearTimeout(sleepTimer);
+  scene.bath(false);
+  if (game.mode === 'falling-asleep' && !game.pet.asleep) scene.moveCat('center');
+  game.mode = 'idle';
+}
+
+// Čeká úkol na placení? Pak se smí nakoupit do zásoby, i když zrovna nic není potřeba.
+function shopTask() {
+  const wait = waitState();
+  return [currentTask(data.tasks.done), wait?.ready ? wait.task : null].some((t) => t?.event === 'paid-min');
+}
+
+// ---------- Nakrmit ----------
+export function feed() {
+  endMode();
+  const { pet } = game;
+  const full = Pet.full(pet, 'food');
+  if (!pet.hasFood && (!full || shopTask())) {
+    shop('food', () => { pet.hasFood = true; }, feed);
+    return;
+  }
+  if (full) {
+    toast(pet.hasFood ? `Jídlo je schované. ${w().name} ho sní, až bude mít hlad.` : `${w().name} teď nemá hlad.`, 4000);
+    return;
+  }
+  game.mode = 'feeding';
+  const start = scene.bowlPoint();
+  start.y -= 30;
+  const fish = makeItem(w().foodIcon, 'fish', start);
+  toast(`Jídlo je nachystané. ${w().name} už čeká!`);
+  let eaten = false;
+  let from = null;
+
+  const eat = () => {
+    if (eaten) return;
+    eaten = true;
+    const m = scene.mouthPoint();
+    pet.hasFood = false;
+    fish.remove();
+    Pet.add(pet, 'food', 35);
+    sound.crunch();
+    showFace('eat', 1300);
+    fx(m, 'spark');
+    toast('Mňam! Děkuju.');
+    setTimeout(() => { sound.meow(1.1); fx(scene.headPoint(), 'heart'); }, 900);
+    game.mode = 'idle';
+    tally('fed');
+    emit('fed');
+    save();
+    render();
+  };
+
+  // Jídlo jde donést k pusince, nebo na něj jen ťuknout.
+  fish.addEventListener('pointerdown', (e) => { from = { x: e.clientX, y: e.clientY }; });
+  draggable(fish, {
+    onMove(x, y) {
+      const m = scene.mouthPoint();
+      if (Math.hypot(x - m.x, y - m.y) < 75) eat();
+    },
+    onDrop(x, y) {
+      if (eaten) return;
+      if (from && Math.hypot(x - from.x, y - from.y) < 14) return eat();
+      const p = local(start);
+      fish.classList.add('back');
+      fish.style.left = p.x + 'px';
+      fish.style.top = p.y + 'px';
+    },
+  });
+}
+
+// ---------- Umýt ----------
+export function wash() {
+  endMode();
+  const { pet } = game;
+  const clean = Pet.full(pet, 'clean');
+  if (!data.shampoo && (!clean || shopTask())) {
+    shop('shampoo', () => { data.shampoo = 3; }, wash);
+    return;
+  }
+  if (clean) {
+    toast(`${w().name} je ${w().g('čistá', 'čistý')}. Koupat se teď nechce.`, 4000);
+    return;
+  }
+  game.mode = 'washing';
+  scene.bath(true);
+  const c = scene.catCenter();
+  const r = stage.getBoundingClientRect();
+  const sponge = makeItem('sponge', 'sponge', { x: Math.min(c.x + 170, r.right - 60), y: c.y + 40 });
+  toast(`Vydrhni ${w().acc} houbičkou.`);
+  let progress = 0;
+  let last = null;
+  let lastBubble = 0;
+
+  draggable(sponge, {
+    onMove(x, y) {
+      if (last && inRect(x, y, scene.catRect(), 10)) {
+        const d = Math.hypot(x - last.x, y - last.y);
+        progress += d;
+        Pet.add(pet, 'clean', d * 0.07);
+        const now = Date.now();
+        if (now - lastBubble > 110) {
+          lastBubble = now;
+          fx({ x: x + (Math.random() * 60 - 30), y: y + (Math.random() * 40 - 20) }, 'bubble', 'bubble', { '--dx': Math.random() * 60 - 30 + 'px' });
+          sound.bubble();
+        }
+        if (progress > 900 && game.mode === 'washing') {
+          pet.stats.clean = 100;
+          data.shampoo--;
+          sponge.remove();
+          game.mode = 'idle';
+          scene.rinse(1800);
+          bathTimer = setTimeout(() => scene.bath(false), 2200);
+          scene.shake();
+          sound.meow(1.15);
+          showFace('happy', 2000);
+          fx(scene.headPoint(), 'spark');
+          toast(`${w().name} je ${w().g('čisťoučká', 'čisťoučký')}!`);
+          tally('washed');
+          emit('washed');
+          save();
+        }
+        render();
+      }
+      last = { x, y };
+    },
+    onDrop() { last = null; },
+  });
+}
+
+// ---------- Uspat a probudit ----------
+export function sleepButton() {
+  if (game.pet.asleep) return wakeUp();
+  if (game.mode === 'falling-asleep') { endMode(); toast('Tak ještě nespinkáme.'); return; }
+  endMode();
+  if (Pet.full(game.pet, 'energy')) {
+    toast(`${w().name} ještě není ${w().g('unavená', 'unavený')}. Zahrajte si spolu.`, 4000);
+    return;
+  }
+  if (!data.lightOff) {
+    toast('Nejdřív zhasni. Klepni na lampu.', 4000);
+    return;
+  }
+  game.mode = 'falling-asleep';
+  scene.moveCat('bed');
+  toast(`${w().name} si lehá do pelíšku.`, 2000);
+  sleepTimer = setTimeout(() => {
+    game.mode = 'idle';
+    game.pet.asleep = true;
+    sound.lullaby();
+    toast(`Dobrou noc! ${w().name} už spinká.`);
+    emit('slept');
+    save();
+    render();
+  }, 1800);
+}
+
+export function wakeUp(auto = false) {
+  game.pet.asleep = false;
+  data.lightOff = false;
+  scene.moveCat('center');
+  setTimeout(() => sound.meow(), 600);
+  toast(auto ? `${w().name} se ${w().g('vyspala', 'vyspal')}. Dobré ráno!` : 'Dobré ráno!');
+  save();
+  render();
+}
+
+scene.lampHit.addEventListener('click', () => {
+  if (!game.pet) return;
+  sound.click();
+  unglow();
+  if (game.pet.asleep) { wakeUp(); return; } // rozsvícení zvířátko probudí
+  data.lightOff = !data.lightOff;
+  if (data.lightOff) {
+    toast('Zhasnuto. Teď se dá jít spát.');
+    glow('sleep');
+  } else if (game.mode === 'falling-asleep') {
+    endMode();
+    toast('Při rozsvícené lampě se neusne.');
+  } else toast('Rozsvíceno.');
+  save();
+  render();
+});
+
+// ---------- Hlazení a klepnutí na zvířátko ----------
+let stroke = 0;
+let strokeTotal = 0;
+let lastPurr = 0;
+
+function petStroke(x, y, dist) {
+  if (!inRect(x, y, scene.catRect(), 10)) return;
+  stroke += dist;
+  strokeTotal += dist;
+  if (stroke > 70) {
+    stroke = 0;
+    fx({ x, y }, 'heart');
+    showFace('happy', 1500);
+  }
+  const now = Date.now();
+  if (now - lastPurr > 1300) { sound.purr(1.3); lastPurr = now; }
+  if (strokeTotal > 350) {
+    strokeTotal = -100000; // jednou za pohlazení
+    toast(`${w().name} ${w().purrs}. Má tě ${w().g('ráda', 'rád')}!`);
+    emit('petted');
+    emit('cat-tap');
+    save();
+  }
+}
+
+let catPointer = null;
+let lastTap = 0;
+
+scene.catHit.addEventListener('pointerdown', (e) => {
+  if (!game.pet || game.mode === 'washing' || game.mode === 'feeding') return;
+  e.preventDefault();
+  if (game.mode === 'falling-asleep') return;
+  catPointer = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: Date.now(), moved: false };
+  stroke = 0;
+  strokeTotal = 0;
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!catPointer || e.pointerId !== catPointer.id) return;
+  const d = Math.hypot(e.clientX - catPointer.lx, e.clientY - catPointer.ly);
+  if (Math.hypot(e.clientX - catPointer.x, e.clientY - catPointer.y) > 14) catPointer.moved = true;
+  if (catPointer.moved && !game.pet.asleep) petStroke(e.clientX, e.clientY, d);
+  catPointer.lx = e.clientX;
+  catPointer.ly = e.clientY;
+});
+
+function catPointerEnd(e) {
+  if (!catPointer || e.pointerId !== catPointer.id) return;
+  const cp = catPointer;
+  catPointer = null;
+  if (cp.moved || Date.now() - cp.t > 500) return;
+
+  // Krátké klepnutí
+  if (game.pet.asleep) {
+    toast(`Pst! ${w().name} spí.`);
+    return;
+  }
+  const now = Date.now();
+  if (now - lastTap < 380) {
+    lastTap = 0;
+    scene.jump();
+    sound.meow(1.3);
+    showFace('happy', 1200);
+    fx(scene.headPoint(), 'paw');
+  } else {
+    lastTap = now;
+    const sad = Pet.mood(game.pet) === 'sad';
+    sad ? sound.sadMeow() : sound.meow();
+    showFace('meow', 600);
+    fx(scene.headPoint(), sad ? 'drop' : 'note');
+    emit('cat-tap');
+  }
+}
+window.addEventListener('pointerup', catPointerEnd);
+window.addEventListener('pointercancel', catPointerEnd);

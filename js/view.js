@@ -1,0 +1,67 @@
+// Vykreslení stavu: ukazatele nahoře, tvář zvířátka a tlačítka dole.
+
+import * as Pet from './pet.js';
+import { icon } from './px.js';
+import { data, game, w } from './state.js';
+import { $, scene, setIcon } from './ui.js';
+import { balance } from './rewards.js';
+
+export const actionButtons = [...document.querySelectorAll('.act')];
+export const btn = (name) => actionButtons.find((b) => b.dataset.action === name);
+
+export const statEls = {};
+for (const s of Pet.STATS) {
+  const e = document.createElement('button');
+  e.className = 'stat ' + s.key;
+  e.innerHTML = `<span class="head">${icon(s.icon)}<span>${s.label}</span></span><span class="bar"><span class="fill"></span></span>`;
+  $('stats').appendChild(e);
+  statEls[s.key] = e;
+}
+
+let tempFace = null;
+let tempFaceTimer = 0;
+export function showFace(face, ms) {
+  tempFace = face;
+  clearTimeout(tempFaceTimer);
+  tempFaceTimer = setTimeout(() => { tempFace = null; render(); }, ms);
+  render();
+}
+
+export function render() {
+  const { pet, mode } = game;
+  if (!pet) return;
+  const mood = Pet.mood(pet);
+  const need = Pet.biggestNeed(pet);
+
+  for (const s of Pet.STATS) {
+    const v = Pet.value(pet, s.key);
+    const e = statEls[s.key];
+    e.querySelector('.fill').style.width = v + '%';
+    e.classList.toggle('low', v < 25);
+    e.classList.toggle('mid', v >= 25 && v < 50);
+  }
+
+  scene.setFace(tempFace || (pet.asleep ? 'sleep' : mood));
+  if (pet.asleep) data.lightOff = true; // spí se jen potmě
+  scene.setFlags({ sad: mood === 'sad' && !pet.asleep, sleeping: pet.asleep, dark: !!data.lightOff });
+  const picture = { food: w().foodIcon, fun: w().toyIcon }[need] || Pet.NEED_PICTURE[need];
+  scene.setBubble(!pet.asleep && mode === 'idle' && need ? picture : null);
+  scene.setDirt((50 - pet.stats.clean) / 35);
+
+  $('petName').textContent = pet.name;
+  $('petName').style.setProperty('--len', pet.name.length);
+  $('starsCount').textContent = balance();
+  $('money').textContent = `${data.money} Kč`;
+  setIcon($('soundBtn'), data.settings.sound ? 'soundOn' : 'soundOff');
+
+  const sleepBtn = btn('sleep');
+  setIcon(sleepBtn.querySelector('.ico'), pet.asleep ? 'sun' : 'moon');
+  sleepBtn.querySelector('.lbl').textContent = pet.asleep ? 'Vzbudit' : 'Spát';
+  for (const b of actionButtons) b.classList.toggle('disabled', pet.asleep && b.dataset.action !== 'sleep');
+}
+
+export const unglow = () => actionButtons.forEach((b) => b.classList.remove('glow'));
+export function glow(name) {
+  unglow();
+  btn(name).classList.add('glow');
+}
