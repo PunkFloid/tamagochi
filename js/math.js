@@ -1,16 +1,8 @@
 // Počítání jako součást péče (2. třída): než se zvířátko nakrmí nebo umyje,
 // dítě spočítá, kolik potřebuje, a koupí to v obchůdku.
 
-import { icon, ICONS } from './px.js';
+import { icon } from './px.js';
 import { makeExample, makeShop, makePrice, choices, hint, adapt } from './mathgen.js';
-
-Object.assign(ICONS, {
-  kibble: [['.aaa.', 'awaaa', 'aaaaa', '.aaa.'], { a: 'brown', w: 'floor' }],
-  bow: [['ii.......ii', 'iaai...iaai', 'iaaaiiiaaai', 'iaaaiwiaaai', 'iaaaiiiaaai', 'iaai...iaai', 'ii.......ii'], { a: 'pink', w: 'white', i: 'ink' }],
-  cushion: [['i.........i', '.iiiiiiiii.', '.iaaaaaaai.', '.iaaawaaai.', '.iaaaaaaai.', '.iiiiiiiii.', 'i.........i'], { a: 'purple', w: 'yellow', i: 'ink' }],
-  shampoo: [['...iii...', '....i....', '..iiiii..', '.iaaaaai.', '.iawaaai.', '.iawwaai.', '.iaaaaai.', '.iaaaaai.', '..iiiii..'], { a: 'green', w: 'white', i: 'ink' }],
-  basket: [['...iiiii...', '..i.....i..', 'iiiiiiiiiii', 'iaaaaaaaaai', '.iaiaiaiai.', '.iaaaaaaai.', '..iiiiiii..'], { a: 'floor', i: 'ink' }],
-});
 
 // [obrázek, co to je, co si kupuje]
 const COINS = [50, 20, 10, 5, 2, 1];
