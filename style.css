@@ -135,7 +135,7 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 .wear .portrait { width: 84px; height: 104px; image-rendering: pixelated; display: block; margin: 0 auto; }
 #layer { position: absolute; inset: 0; pointer-events: none; }
 #layer > * { pointer-events: auto; }
-#layer > .fx, #layer > .hint { pointer-events: none; }
+#layer > .fx { pointer-events: none; }
 
 /* ---------- Spodní lišta: velká barevná tlačítka ---------- */
 #actions {
@@ -236,29 +236,8 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 .fx.bubble { animation: bubble 1.2s steps(9) forwards; }
 .fx.star { animation: burst 1s steps(9) forwards; }
 
-/* Ukazovací ručička (nápověda) */
-.hint { position: absolute; margin: -4px 0 0 -18px; z-index: 8; }
-.hint img { width: 55px; height: 65px; }
-.hint.tap    { animation: hintTap 1s ease-in-out infinite; }
-.hint.double { animation: hintDouble 1.2s ease-in-out infinite; }
-.hint.hold   { animation: hintHold 1.6s ease-in-out infinite; }
 
 /* Kroužek při podržení prstu */
-.ring {
-  position: absolute;
-  width: 140px;
-  height: 140px;
-  margin: -70px 0 0 -70px;
-  z-index: 7;
-  pointer-events: none;
-}
-.ring circle {
-  fill: none;
-  stroke: var(--yellow);
-  stroke-width: 14;
-  transform: rotate(-90deg);
-  transform-origin: 50% 50%;
-}
 
 /* ---------- Překryvná okna ---------- */
 .overlay {
@@ -374,9 +353,6 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 @keyframes wiggle { 0%,100% { transform: rotate(0); } 10% { transform: rotate(-4deg); } 20% { transform: rotate(4deg); } 30% { transform: rotate(0); } }
 @keyframes glow { 50% { border-color: var(--yellow); background: var(--yellow); } }
 @keyframes fadeUp { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
-@keyframes hintTap { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(14px) scale(.9); } }
-@keyframes hintDouble { 0%,40%,100% { transform: translateY(0); } 10%,30% { transform: translateY(14px) scale(.9); } 20% { transform: translateY(0); } }
-@keyframes hintHold { 0%,100% { transform: translateY(0); } 20%,80% { transform: translateY(14px) scale(.9); } }
 
 /* ---------- Počítací minihry ---------- */
 .math {

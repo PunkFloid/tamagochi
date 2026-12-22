@@ -36,10 +36,11 @@ function blocks(n) {
  *   sound    modul zvuků
  *   stars    () => { count, filled, size }  hvězdičky a dílky do další
  *   onSolved () => příklad vyřešený napoprvé, přičte dílek
- *   onPaid   () => zaplaceno mincemi přesně
+ *   onPaid   (fewest) => zaplaceno přesně; fewest = co nejmenším počtem mincí
+ *   onMiss   () => špatná odpověď
  *   onClose  () => návrat do domečku
  */
-export function createMath({ state, pet, portrait, sound, stars, onSolved, onPaid, onClose }) {
+export function createMath({ state, pet, portrait, sound, stars, onSolved, onPaid, onMiss, onClose }) {
   const root = el('div', 'math');
   root.hidden = true;
   document.body.appendChild(root);
@@ -84,7 +85,7 @@ export function createMath({ state, pet, portrait, sound, stars, onSolved, onPai
   function control(kind, next) {
     let wrong = false;
     return {
-      miss() { wrong = true; sound.boing(); },
+      miss() { wrong = true; sound.boing(); onMiss(); },
       done() {
         const a = adapt(state[kind], state[kind + 'Streak'] || 0, !wrong);
         state[kind] = a.level;
@@ -191,7 +192,10 @@ export function createMath({ state, pet, portrait, sound, stars, onSolved, onPai
       if (s === t.price) {
         locked = true;
         help.innerHTML = '<p>Přesně! Máš zaplaceno.</p>';
-        onPaid();
+        // Nejméně mincí: vždy vzít největší, která se ještě vejde.
+        let rest = t.price, fewest = 0;
+        for (const v of COINS) { fewest += Math.floor(rest / v); rest %= v; }
+        onPaid(paid.length === fewest);
         body.querySelector('.math-ware').classList.add('bought');
         ctl.done();
         return;
@@ -199,9 +203,9 @@ export function createMath({ state, pet, portrait, sound, stars, onSolved, onPai
       ctl.miss();
       help.innerHTML = s < t.price
         ? `<p>Ještě to nestačí. Máš ${s} Kč a potřebuješ ${t.price} Kč.</p>`
-        : `<p>To je moc. Klepni na minci na pultu a vezmi si ji zpátky.</p>`;
+        : `<p>To je moc. Vezmi si nějakou minci z pultu zpátky.</p>`;
     });
-    body.append(el('p', 'math-say', `Kup ${t.acc}. Zaplať přesně ${t.price} Kč. Klepej na mince.`), ware(t, t.price), tray, total, purse, ok, help);
+    body.append(el('p', 'math-say', `Kup ${t.acc}. Zaplať přesně ${t.price} Kč.`), ware(t, t.price), tray, total, purse, ok, help);
     show();
   }
 

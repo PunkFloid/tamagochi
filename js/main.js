@@ -125,7 +125,6 @@ function explain(key) {
   sound.click();
   emit('stat-tap');
   toast(`${text} Plný proužek je nejlepší!`, 6000);
-  resetIdle();
   if (!pet.asleep || action === 'sleep') glow(action);
 }
 
@@ -268,6 +267,7 @@ function openWardrobe(message = '') {
           data.wardrobe.spent = (data.wardrobe.spent || 0) + price(id);
           data.wardrobe.owned.push(id);
           sound.star();
+          emit('bought');
         } else sound.click();
         asking = null;
         pet.wear = { ...pet.wear, [slot]: id };
@@ -320,7 +320,6 @@ function renderTaskCard() {
   }
   const isWait = wait && t === wait.task;
   card.innerHTML = `<span class="badge">${icon(isWait ? 'clock' : t.icon)}</span><span>${t.text(w())}${progressText(t)}${isWait ? '<small>Čekací úkol: už ho můžeš splnit!</small>' : ''}</span>`;
-  if (t.id === 'install' && isStandalone()) setTimeout(() => emit('standalone'), 1200);
 }
 
 // Hlídá, jestli se mezitím nezměnilo, co má být na kartě (třeba dozrál čekací úkol).
@@ -338,27 +337,48 @@ function watchTasks() {
   }
 }
 
-// Počet u úkolů, které se musí povést několikrát: " (1 z 3)".
-const progressText = (t) => (t.times && !data.tasks.done.includes(t.id) ? ` (${data.tasks.progress[t.id] || 0} z ${t.times})` : '');
+// Počet u úkolů, které mají víc kroků: " (1 z 3)".
+const progressText = (t) => {
+  const total = t.parts?.length || t.times;
+  if (!total || data.tasks.done.includes(t.id)) return '';
+  const got = data.tasks.progress[t.id];
+  return ` (${(t.parts ? got?.length : got) || 0} z ${total})`;
+};
 
-function advance(t) {
-  if (t.times) {
-    const n = (data.tasks.progress[t.id] || 0) + 1;
-    data.tasks.progress[t.id] = n;
-    if (n < t.times) {
-      save();
-      if (!taskCardTimer) renderTaskCard();
-      return;
-    }
+function advance(t, event) {
+  const got = data.tasks.progress[t.id];
+  if (event === t.resetOn) {
+    if (!got) return;
+    data.tasks.progress[t.id] = 0;
+  } else if (t.parts) {
+    if (!t.parts.includes(event) || got?.includes(event)) return;
+    const now = [...(got || []), event];
+    data.tasks.progress[t.id] = now;
+    if (now.length === t.parts.length) return complete(t);
+  } else {
+    if (event !== t.event) return;
+    const n = (got || 0) + 1;
+    if (t.times) data.tasks.progress[t.id] = n;
+    if (n >= (t.times || 1)) return complete(t);
   }
-  complete(t);
+  save();
+  if (!taskCardTimer) renderTaskCard();
 }
 
 function emit(event) {
   const wait = waitState();
-  if (wait?.ready && wait.task.event === event) advance(wait.task);
   const t = currentTask(data.tasks.done);
-  if (t && t.event === event) advance(t);
+  if (wait?.ready) advance(wait.task, event);
+  if (t) advance(t, event);
+}
+
+// Úkoly, které se splní samy, jakmile je toho dosaženo.
+function checkGoals() {
+  if (mode !== 'idle' || taskCardTimer) return;
+  if (Object.values(pet.stats).every((v) => v >= 85)) emit('all-good');
+  if (balance() >= 5) emit('rich');
+  // Když už není co koupit, úkol o nákupu oblečení nesmí zůstat viset.
+  if (data.wardrobe && forSale(pet.gender).every((id) => data.wardrobe.owned.includes(id))) emit('bought');
 }
 
 function complete(t) {
@@ -373,7 +393,6 @@ function complete(t) {
   const count = starCount();
   const newStar = count > before;
   newStar ? sound.star() : sound.click();
-  clearHint();
 
   const card = $('taskCard');
   const decoName = decorationText(count, pet);
@@ -397,123 +416,14 @@ function complete(t) {
     taskCardTimer = 0;
     if (allDone) $('taskCard').hidden = true;
     else renderTaskCard();
-    resetIdle();
   }, allDone ? 7000 : 4000);
 }
 
-function isStandalone() {
-  return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
-}
-
-// Otočení iPadu
-const portraitMQ = window.matchMedia('(orientation: portrait)');
-const onRotate = () => { if (mode !== 'math') emit('rotated'); setTimeout(() => { clearHint(); resetIdle(); }, 600); };
-if (portraitMQ.addEventListener) portraitMQ.addEventListener('change', onRotate);
-else portraitMQ.addListener(onRotate);
-
-// ---------- Nápověda (ručička) ----------
-let hintEl = null;
-let idleTimer = 0;
-
-function clearHint() {
-  if (hintEl) { hintEl.remove(); hintEl = null; }
-  actionButtons.forEach((b) => b.classList.remove('glow'));
-}
-
-function resetIdle() {
-  clearTimeout(idleTimer);
-  idleTimer = setTimeout(showHint, 6000);
-}
-
-function finger(pt, cls) {
-  clearHint();
-  hintEl = document.createElement('div');
-  hintEl.className = 'hint ' + cls;
-  hintEl.innerHTML = icon('hand');
-  const p = local(pt);
-  hintEl.style.left = p.x + 'px';
-  hintEl.style.top = p.y + 'px';
-  layer.appendChild(hintEl);
-  return hintEl;
-}
-
-function fingerMove(from, to, ms = 1600) {
-  const el = finger(from, 'drag');
-  el.animate(
-    [
-      { transform: 'translate(0,0)', opacity: 0 },
-      { transform: 'translate(0,0)', opacity: 1, offset: 0.15 },
-      { transform: `translate(${to.x - from.x}px, ${to.y - from.y}px)`, opacity: 1, offset: 0.8 },
-      { transform: `translate(${to.x - from.x}px, ${to.y - from.y}px)`, opacity: 0 },
-    ],
-    { duration: ms, iterations: Infinity, easing: 'ease-in-out' }
-  );
-}
-
-function fingerSwipe(center) {
-  const el = finger(center, 'swipe');
-  el.animate(
-    [
-      { transform: 'translate(-70px, 10px)' },
-      { transform: 'translate(70px, -10px)' },
-      { transform: 'translate(-70px, 10px)' },
-    ],
-    { duration: 1400, iterations: Infinity, easing: 'ease-in-out' }
-  );
-}
-
 function glow(name) {
-  clearHint();
+  unglow();
   btn(name).classList.add('glow');
 }
-
-function showHint() {
-  if (!pet || mode === 'math' || !$('setup').hidden || !$('tasksPanel').hidden || !$('resetPanel').hidden) return;
-  const t = shownTask();
-  if (!t || !t.hint) return;
-  const item = (cls) => layer.querySelector('.item.' + cls);
-  const itemPt = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
-
-  const pointAt = (id) => {
-    const r = $(id).getBoundingClientRect();
-    const s = stage.getBoundingClientRect();
-    finger({ x: r.left + r.width / 2, y: s.top + 10 }, 'tap'); // ručička pod horní lištou
-  };
-  switch (t.hint) {
-    case 'wake': glow('sleep'); break;
-    case 'stats': pointAt('stats'); break;
-    case 'sound': pointAt('soundBtn'); break;
-    case 'list': pointAt('starsBtn'); break;
-    case 'tap-cat': finger(scene.catCenter(), 'tap'); break;
-    case 'double-cat': finger(scene.catCenter(), 'double'); break;
-    case 'swipe-cat': if (!pet.asleep) fingerSwipe(scene.catCenter()); break;
-    case 'feed': {
-      const fish = item('fish');
-      if (fish) fingerMove(itemPt(fish), scene.mouthPoint());
-      else if (!pet.asleep) glow('feed');
-      else glow('sleep');
-      break;
-    }
-    case 'play': {
-      const yarn = item('yarn');
-      if (yarn) finger(itemPt(yarn), 'tap');
-      else if (!pet.asleep) glow('play');
-      else glow('sleep');
-      break;
-    }
-    case 'wash': {
-      const sponge = item('sponge');
-      if (sponge) fingerMove(itemPt(sponge), scene.catCenter(), 1400);
-      else if (!pet.asleep) glow('wash');
-      else glow('sleep');
-      break;
-    }
-    case 'sleep':
-      if (mode === 'falling-asleep') finger(scene.catCenter(), 'hold');
-      else if (!pet.asleep) glow('sleep');
-      break;
-  }
-}
+const unglow = () => actionButtons.forEach((b) => b.classList.remove('glow'));
 
 // ---------- Předměty k přetahování ----------
 function makeItem(emoji, cls, pt) {
@@ -561,7 +471,7 @@ function clearItems() {
 function endMode() {
   clearItems();
   if (mode === 'falling-asleep' && !pet.asleep) scene.moveCat('center');
-  cancelHold();
+  clearTimeout(sleepTimer);
   mode = 'idle';
 }
 
@@ -577,34 +487,41 @@ function feed() {
   const start = scene.bowlPoint();
   start.y -= 30;
   const fish = makeItem(w().foodIcon, 'fish', start);
-  toast(`Chyť ${w().food} a dones ji ${w().dat} k pusince.`);
+  toast(`Jídlo je nachystané. ${w().name} už čeká!`);
   let eaten = false;
+  let from = null;
 
+  const eat = () => {
+    if (eaten) return;
+    eaten = true;
+    const m = scene.mouthPoint();
+    pet.hasFood = false;
+    fish.remove();
+    const full = pet.stats.food >= 95;
+    Pet.add(pet, 'food', 30);
+    Pet.add(pet, 'love', 3);
+    sound.crunch();
+    showFace('eat', 1300);
+    fx(m, 'spark');
+    if (full) toast(`${w().name} už je ${w().g('plná', 'plný')}! Víc už nesní.`);
+    else toast('Mňam! Děkuju.');
+    setTimeout(() => { sound.meow(1.1); fx(scene.headPoint(), 'heart'); }, 900);
+    mode = 'idle';
+    emit('fed');
+    save();
+    render();
+  };
+
+  // Jídlo jde donést k pusince, nebo na něj jen ťuknout.
+  fish.addEventListener('pointerdown', (e) => { from = { x: e.clientX, y: e.clientY }; });
   draggable(fish, {
     onMove(x, y) {
-      if (eaten) return;
       const m = scene.mouthPoint();
-      if (Math.hypot(x - m.x, y - m.y) < 75) {
-        eaten = true;
-        pet.hasFood = false;
-        fish.remove();
-        const full = pet.stats.food >= 95;
-        Pet.add(pet, 'food', 30);
-        Pet.add(pet, 'love', 3);
-        sound.crunch();
-        showFace('eat', 1300);
-        fx(m, 'spark');
-        if (full) toast(`${w().name} už je ${w().g('plná', 'plný')}! Víc už nesní.`);
-        else toast('Mňam! Děkuju.');
-        setTimeout(() => { sound.meow(1.1); fx(scene.headPoint(), 'heart'); }, 900);
-        mode = 'idle';
-        emit('fed');
-        save();
-        render();
-      }
+      if (Math.hypot(x - m.x, y - m.y) < 75) eat();
     },
-    onDrop() {
+    onDrop(x, y) {
       if (eaten) return;
+      if (from && Math.hypot(x - from.x, y - from.y) < 14) return eat();
       const p = local(start);
       fish.classList.add('back');
       fish.style.left = p.x + 'px';
@@ -631,10 +548,11 @@ function petStroke(x, y, dist) {
   }
   const now = Date.now();
   if (now - lastPurr > 1300) { sound.purr(1.3); lastPurr = now; }
-  if (strokeTotal > 700) {
+  if (strokeTotal > 350) {
     strokeTotal = -100000; // jednou za pohlazení
     toast(`${w().name} ${w().purrs}. Má tě ${w().g('ráda', 'rád')}!`);
     emit('petted');
+    emit('cat-tap');
     save();
   }
 }
@@ -646,7 +564,7 @@ function play() {
   const yarn = makeItem(w().toyIcon, 'yarn', scene.yarnPoint());
   scene.showStaticYarn(false);
   let taps = 0;
-  toast(`Klepej na ${w().toy}!`);
+  toast(`${w().name} chce honit ${w().toy}!`);
 
   yarn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -667,7 +585,7 @@ function play() {
     yarn.style.top = ny + 'px';
     fx({ x: e.clientX, y: e.clientY }, 'spark');
 
-    if (taps >= 5) {
+    if (taps === 3) {
       Pet.add(pet, 'fun', 10);
       toast('To byla zábava!');
       setTimeout(() => {
@@ -693,7 +611,7 @@ function wash() {
   const c = scene.catCenter();
   const r = stage.getBoundingClientRect();
   const sponge = makeItem('sponge', 'sponge', { x: Math.min(c.x + 170, r.right - 60), y: c.y + 40 });
-  toast(`Drž houbičku a drhni ${w().acc}.`);
+  toast(`Vydrhni ${w().acc} houbičkou.`);
   let progress = 0;
   let last = null;
   let lastBubble = 0;
@@ -710,7 +628,7 @@ function wash() {
           fx({ x: x + (Math.random() * 60 - 30), y: y + (Math.random() * 40 - 20) }, 'bubble', 'bubble', { '--dx': Math.random() * 60 - 30 + 'px' });
           sound.bubble();
         }
-        if (progress > 1300) {
+        if (progress > 900) {
           pet.stats.clean = 100;
           data.shampoo--;
           sponge.remove();
@@ -732,44 +650,18 @@ function wash() {
 }
 
 // ---------- Péče: uspat / probudit ----------
-let holdTimer = 0;
-let ringEl = null;
+let sleepTimer = 0;
 
 function startSleep() {
   endMode();
   mode = 'falling-asleep';
   scene.moveCat('bed');
-  toast(`Podrž prst na ${w().loc}, dokud neusne.`, 4000);
-  setTimeout(() => { if (mode === 'falling-asleep') { clearHint(); finger(scene.catCenter(), 'hold'); } }, 1500);
-}
-
-function startHold(x, y) {
-  cancelHold();
-  const p = local({ x, y });
-  ringEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  ringEl.setAttribute('viewBox', '0 0 120 120');
-  ringEl.classList.add('ring');
-  ringEl.innerHTML = '<circle cx="60" cy="60" r="50" stroke-dasharray="314" stroke-dashoffset="314"/>';
-  ringEl.style.left = p.x + 'px';
-  ringEl.style.top = p.y + 'px';
-  layer.appendChild(ringEl);
-  ringEl.querySelector('circle').animate([{ strokeDashoffset: 314 }, { strokeDashoffset: 0 }], { duration: 1600, fill: 'forwards' });
-  sound.purr(1.6);
-  holdTimer = setTimeout(() => { cancelHold(); fallAsleep(); }, 1600);
-}
-
-function cancelHold(tooShort = false) {
-  if (holdTimer) {
-    clearTimeout(holdTimer);
-    holdTimer = 0;
-    if (tooShort) toast('Drž prst déle, až se kroužek dokreslí.');
-  }
-  if (ringEl) { ringEl.remove(); ringEl = null; }
+  toast(`${w().name} si lehá do pelíšku.`, 2000);
+  sleepTimer = setTimeout(fallAsleep, 1800);
 }
 
 function fallAsleep() {
   mode = 'idle';
-  clearHint();
   pet.asleep = true;
   sound.lullaby();
   toast(`Dobrou noc! ${w().name} už spinká.`);
@@ -782,7 +674,6 @@ function wakeUp(auto = false) {
   pet.asleep = false;
   scene.moveCat('center');
   setTimeout(() => sound.meow(), 600);
-  if (!auto) emit('woke');
   toast(auto ? `${w().name} se ${w().g('vyspala', 'vyspal')}. Dobré ráno!` : 'Dobré ráno!');
   save();
   render();
@@ -821,12 +712,12 @@ const math = createMath({
     save();
     render();
   },
-  onPaid() { mathEvents.push('paid'); },
+  onPaid(fewest) { mathEvents.push(fewest ? 'paid-min' : 'paid'); },
+  onMiss() { mathEvents.push('miss'); },
   onClose() {
     mode = 'idle';
     mathEvents.splice(0).forEach(emit);
     render();
-    resetIdle();
   },
 });
 
@@ -837,18 +728,14 @@ let lastTap = 0;
 scene.catHit.addEventListener('pointerdown', (e) => {
   if (!pet || mode === 'washing' || mode === 'feeding') return;
   e.preventDefault();
-  if (mode === 'falling-asleep') {
-    startHold(e.clientX, e.clientY);
-    catPointer = { id: e.pointerId, hold: true };
-    return;
-  }
+  if (mode === 'falling-asleep') return;
   catPointer = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: Date.now(), moved: false };
   stroke = 0;
   strokeTotal = 0;
 });
 
 window.addEventListener('pointermove', (e) => {
-  if (!catPointer || e.pointerId !== catPointer.id || catPointer.hold) return;
+  if (!catPointer || e.pointerId !== catPointer.id) return;
   const d = Math.hypot(e.clientX - catPointer.lx, e.clientY - catPointer.ly);
   if (Math.hypot(e.clientX - catPointer.x, e.clientY - catPointer.y) > 14) catPointer.moved = true;
   if (catPointer.moved && !pet.asleep) petStroke(e.clientX, e.clientY, d);
@@ -860,7 +747,6 @@ function catPointerEnd(e) {
   if (!catPointer || e.pointerId !== catPointer.id) return;
   const cp = catPointer;
   catPointer = null;
-  if (cp.hold) { cancelHold(true); return; }
   if (cp.moved || Date.now() - cp.t > 500) return;
 
   // Krátké klepnutí
@@ -875,7 +761,6 @@ function catPointerEnd(e) {
     sound.meow(1.3);
     showFace('happy', 1200);
     fx(scene.headPoint(), 'paw');
-    emit('cat-double');
   } else {
     lastTap = now;
     const sad = Pet.mood(pet) === 'sad';
@@ -893,8 +778,7 @@ for (const b of actionButtons) {
   b.addEventListener('click', () => {
     if (!pet) return;
     sound.click();
-    clearHint();
-    resetIdle();
+    unglow();
     const a = b.dataset.action;
     if (pet.asleep && a !== 'sleep') {
       toast(`Pst! ${w().name} spí. Nejdřív ${w().acc} probuď.`);
@@ -904,9 +788,7 @@ for (const b of actionButtons) {
     if (a === 'feed') feed();
     if (a === 'pet') {
       endMode();
-      toast(`Přejížděj prstem po ${w().loc} sem a tam.`);
-      fingerSwipe(scene.catCenter());
-      setTimeout(clearHint, 3000);
+      toast(`${w().name} nastavuje hlavičku. Pohlaď ${w().g('ji', 'ho')}.`);
     }
     if (a === 'play') play();
     if (a === 'wash') wash();
@@ -925,7 +807,6 @@ $('soundBtn').addEventListener('click', () => {
   save();
   render();
   sound.click();
-  if (data.settings.sound) emit('sound-on');
 });
 
 // ---------- Seznam úkolů ----------
@@ -942,7 +823,7 @@ $('starsBtn').addEventListener('click', () => {
     const done = data.tasks.done.includes(t.id);
     const li = document.createElement('li');
     li.className = done ? 'done' : t === cur ? 'current' : 'todo';
-    li.innerHTML = `<span class="mark">${done ? '✓' : t === cur ? icon('hand') : ''}</span><span>${t.text(w())}${t === cur ? progressText(t) : ''}</span>`;
+    li.innerHTML = `<span class="mark">${done ? '✓' : t === cur ? icon('paw') : ''}</span><span>${t.text(w())}${t === cur ? progressText(t) : ''}</span>`;
     list.appendChild(li);
   }
   const wait = waitState();
@@ -957,15 +838,14 @@ $('starsBtn').addEventListener('click', () => {
   }
   $('tasksPanel').hidden = false;
 });
-$('tasksClose').addEventListener('click', () => { $('tasksPanel').hidden = true; emit('list-closed'); resetIdle(); });
+$('tasksClose').addEventListener('click', () => { $('tasksPanel').hidden = true; });
 scene.closetHit.addEventListener('click', () => {
   if (!pet || mode !== 'idle') return;
-  clearHint();
   sound.click();
   asking = null;
   openWardrobe();
 });
-$('wardrobeClose').addEventListener('click', () => { $('wardrobePanel').hidden = true; render(); resetIdle(); });
+$('wardrobeClose').addEventListener('click', () => { $('wardrobePanel').hidden = true; render(); });
 
 // ---------- Úplný restart: podržet 3 vteřiny a potvrdit ----------
 const resetBtn = $('resetBtn');
@@ -989,7 +869,7 @@ for (const type of ['pointerup', 'pointercancel', 'pointerleave']) resetBtn.addE
 resetBtn.addEventListener('pointermove', (e) => {
   if (!inRect(e.clientX, e.clientY, resetBtn.getBoundingClientRect())) cancelReset();
 });
-$('resetNo').addEventListener('click', () => { $('resetPanel').hidden = true; resetIdle(); });
+$('resetNo').addEventListener('click', () => { $('resetPanel').hidden = true; });
 $('resetYes').addEventListener('click', () => {
   resetting = true;
   storage.reset();
@@ -1072,12 +952,7 @@ function loop() {
   const live = now - pet.lastUpdate < 10000;
   Pet.tick(pet, now, live);
 
-  if (pet.asleep && pet.stats.energy >= 100 && shownTask()?.id !== 'wake') wakeUp(true);
-  // Úkol "Vzbudit" potřebuje spící zvířátko.
-  if (!pet.asleep && shownTask()?.id === 'wake' && mode === 'idle' && !taskCardTimer) {
-    pet.asleep = true;
-    scene.moveCat('bed');
-  }
+  if (pet.asleep && pet.stats.energy >= 100) wakeUp(true);
   watchTasks();
   scene.showXmas(xmasCount());
   if (mode === 'idle' && !taskCardTimer) {
@@ -1085,8 +960,10 @@ function loop() {
     if (news) toast(news, 6000);
   }
 
+  checkGoals();
+
   // Občas kočička připomene, co potřebuje.
-  if (!pet.asleep && mode === 'idle' && now - lastNag > 25000) {
+  if (!pet.asleep && mode === 'idle' && now - lastNag > 90000) {
     lastNag = now;
     const need = Pet.biggestNeed(pet);
     if (need) {
@@ -1126,7 +1003,6 @@ function start(firstTime = false) {
   Pet.tick(pet, Date.now(), false);
   render();
   renderTaskCard();
-  resetIdle();
 
   if (firstTime) {
     toast(`Ahoj, já jsem ${pet.name}!`, 4000);
@@ -1150,7 +1026,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', save);
 
 // Zvuk smí hrát až po prvním dotyku; zároveň skryje nápovědu.
-window.addEventListener('pointerdown', () => { sound.unlock(); clearHint(); resetIdle(); }, { capture: true });
+window.addEventListener('pointerdown', () => { sound.unlock(); }, { capture: true });
 
 // Zákaz přibližování a menu při dlouhém podržení (iPad).
 document.addEventListener('gesturestart', (e) => e.preventDefault());

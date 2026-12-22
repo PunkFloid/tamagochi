@@ -1,7 +1,7 @@
 # Moje kočička 🐱
 
 Hra pro iPad ve stylu Tamagoči. Dítě se stará o kočičku (nebo kocourka): krmí, hladí, hraje si, uspává a myje.
-Přitom plní malé úkoly, které učí ovládat iPad (klepnutí, dvojité klepnutí, přetažení, podržení, otočení iPadu, přidání na plochu).
+Přitom plní úkoly o péči, počítání a šetření. Úkoly říkají, čeho dosáhnout, ne kam klepnout.
 Každý splněný úkol a každý příklad napoprvé je jeden dílek. Dva dílky jsou hvězdička a nová ozdoba do domečku.
 
 Počítání do 100 je součástí péče (2. třída): před krmením dítě spočítá, kolik jídla potřebuje, a koupí ho v obchůdku s mincemi.
