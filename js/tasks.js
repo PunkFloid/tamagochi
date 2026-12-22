@@ -2,69 +2,69 @@
 // Za každý je hvězdička a nová ozdoba do domečku.
 //
 // event  = co ve hře musí nastat, aby byl úkol splněný
-// hint   = jakou nápovědu ukáže ručička 👆, když dítě chvíli neví
+// hint   = jakou nápovědu ukáže ručička, když dítě chvíli neví
 
 export const TASKS = [
   {
     id: 'tap',
-    icon: '👆',
+    icon: 'hand',
     text: (p) => `Klepni prstem na ${p.acc}.`,
     event: 'cat-tap',
     hint: 'tap-cat',
   },
   {
     id: 'feed',
-    icon: '🐟',
-    text: (p) => `Klepni na Nakrmit. Pak chyť rybičku prstem a dones ji ${p.dat} k pusince.`,
+    icon: 'fish',
+    text: (p) => `Klepni na Krmit. Pak chyť rybičku prstem a dones ji ${p.dat} k pusince.`,
     event: 'fed',
     hint: 'feed',
   },
   {
     id: 'pet',
-    icon: '🤚',
+    icon: 'heart',
     text: (p) => `Pohlaď ${p.acc}: přejížděj prstem po ${p.loc} sem a tam.`,
     event: 'petted',
     hint: 'swipe-cat',
   },
   {
     id: 'play',
-    icon: '🧶',
-    text: () => `Klepni na Pohrát si a pak 5× klepni na klubíčko.`,
+    icon: 'yarn',
+    text: () => `Klepni na Hrát a pak 5× klepni na klubíčko.`,
     event: 'played',
     hint: 'play',
   },
   {
     id: 'double',
-    icon: '✌️',
+    icon: 'hand',
     text: (p) => `Klepni dvakrát rychle za sebou na ${p.acc}. Uvidíš, co se stane!`,
     event: 'cat-double',
     hint: 'double-cat',
   },
   {
     id: 'wash',
-    icon: '🧽',
+    icon: 'sponge',
     text: (p) => `Klepni na Umýt a drhni ${p.acc} houbičkou, dokud nebude ${p.g('čistá', 'čistý')}.`,
     event: 'washed',
     hint: 'wash',
   },
   {
     id: 'sleep',
-    icon: '🌙',
-    text: (p) => `Klepni na Uspat. Pak podrž prst na ${p.loc}, dokud neusne.`,
+    icon: 'moon',
+    text: (p) => `Klepni na Spát. Pak podrž prst na ${p.loc}, dokud neusne.`,
     event: 'slept',
     hint: 'sleep',
   },
   {
     id: 'rotate',
-    icon: '🔄',
+    icon: 'spark',
     text: () => `Otoč iPad! Když ho držíš naležato, otoč ho nastojato. Nebo naopak.`,
     event: 'rotated',
     hint: null,
   },
   {
     id: 'install',
-    icon: '📲',
-    text: () => `Přidej si hru na plochu: nahoře klepni na Sdílet (čtvereček se šipkou ⬆️) a vyber „Přidat na plochu“. Pak hru spusť z plochy.`,
+    icon: 'star',
+    text: () => `Přidej si hru na plochu: nahoře klepni na Sdílet (čtvereček se šipkou nahoru) a vyber „Přidat na plochu“. Pak hru spusť z plochy.`,
     event: 'standalone',
     hint: null,
   },

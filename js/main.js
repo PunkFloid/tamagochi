@@ -5,6 +5,7 @@ import * as Pet from './pet.js';
 import * as sound from './sound.js';
 import { createScene, FUR_COLORS, DECORATIONS } from './scene.js';
 import { TASKS, currentTask } from './tasks.js';
+import { icon } from './px.js';
 
 // ---------- Stav ----------
 const data = storage.load();
@@ -14,6 +15,7 @@ let tempFace = null;
 let tempFaceTimer = 0;
 
 // ---------- Prvky stránky ----------
+document.querySelectorAll('[data-icon]').forEach((el) => { el.innerHTML = icon(el.dataset.icon); });
 const $ = (id) => document.getElementById(id);
 const stage = $('stage');
 const layer = $('layer');
@@ -39,11 +41,11 @@ function w() {
 function needText(need) {
   const x = w();
   return {
-    food: `${x.name} má hlad. 🐟`,
-    energy: `${x.name} je ${x.g('unavená', 'unavený')}. 🌙`,
-    clean: `${x.name} by se ${x.g('ráda', 'rád')} umyl${x.g('a', '')}. 🧽`,
-    fun: `${x.name} se nudí. 🧶`,
-    love: `${x.name} se chce mazlit. 🤗`,
+    food: `${x.name} má hlad.`,
+    energy: `${x.name} je ${x.g('unavená', 'unavený')}.`,
+    clean: `${x.name} by se ${x.g('ráda', 'rád')} umyl${x.g('a', '')}.`,
+    fun: `${x.name} se nudí.`,
+    love: `${x.name} se chce mazlit.`,
   }[need];
 }
 
@@ -73,7 +75,7 @@ function local(pt) {
 function fx(pt, emoji, cls = '', vars = {}) {
   const el = document.createElement('div');
   el.className = 'fx ' + cls;
-  el.textContent = emoji;
+  el.innerHTML = icon(emoji);
   const p = local(pt);
   el.style.left = p.x + 'px';
   el.style.top = p.y + 'px';
@@ -85,7 +87,7 @@ function fx(pt, emoji, cls = '', vars = {}) {
 function starBurst(pt) {
   for (let i = 0; i < 10; i++) {
     const a = (Math.PI * 2 * i) / 10;
-    fx(pt, i % 2 ? '⭐' : '✨', 'star', { '--dx': Math.cos(a) * 140 + 'px', '--dy': Math.sin(a) * 110 + 'px' });
+    fx(pt, i % 2 ? 'star' : 'spark', 'star', { '--dx': Math.cos(a) * 140 + 'px', '--dy': Math.sin(a) * 110 + 'px' });
   }
 }
 
@@ -106,12 +108,19 @@ for (const s of Pet.STATS) {
   const el = document.createElement('div');
   el.className = 'stat';
   el.title = s.label;
-  el.innerHTML = `<span>${s.icon}</span><div class="bar"><div class="fill"></div></div>`;
+  el.innerHTML = `${icon(s.icon)}<div class="bar"><div class="fill"></div></div>`;
   $('stats').appendChild(el);
   statEls[s.key] = el;
 }
 
 // ---------- Vykreslení stavu ----------
+// Obrázek vymění jen při změně (render běží často).
+function setIcon(el, name) {
+  if (el.dataset.icon === name) return;
+  el.dataset.icon = name;
+  el.innerHTML = icon(name);
+}
+
 function render() {
   if (!pet) return;
   const m = Pet.mood(pet);
@@ -132,13 +141,13 @@ function render() {
   scene.setBubble(!pet.asleep && mode === 'idle' && need ? Pet.NEED_PICTURE[need] : null);
   scene.setDirt((50 - pet.stats.clean) / 35);
 
-  $('petName').textContent = (pet.gender === 'm' ? '🐈 ' : '🐱 ') + pet.name;
+  $('petName').textContent = pet.name;
   $('starsCount').textContent = data.tasks.done.length;
-  $('soundBtn').textContent = data.settings.sound ? '🔊' : '🔇';
+  setIcon($('soundBtn'), data.settings.sound ? 'soundOn' : 'soundOff');
 
   const sleepBtn = btn('sleep');
-  sleepBtn.querySelector('.ico').textContent = pet.asleep ? '☀️' : '🌙';
-  sleepBtn.querySelector('.lbl').textContent = pet.asleep ? 'Probudit' : 'Uspat';
+  setIcon(sleepBtn.querySelector('.ico'), pet.asleep ? 'sun' : 'moon');
+  sleepBtn.querySelector('.lbl').textContent = pet.asleep ? 'Vzbudit' : 'Spát';
   for (const b of actionButtons) {
     b.classList.toggle('disabled', pet.asleep && b.dataset.action !== 'sleep');
   }
@@ -153,7 +162,7 @@ function renderTaskCard() {
   card.classList.remove('done');
   if (!t) { card.hidden = true; return; }
   card.hidden = false;
-  card.innerHTML = `<span class="badge">${t.icon}</span><span>${t.text(w())}</span>`;
+  card.innerHTML = `<span class="badge">${icon(t.icon)}</span><span>${t.text(w())}</span>`;
   if (t.id === 'install' && isStandalone()) setTimeout(() => emit('standalone'), 1200);
 }
 
@@ -172,7 +181,7 @@ function emit(event) {
   card.classList.remove('done');
   void card.offsetWidth;
   card.classList.add('done');
-  card.innerHTML = `<span class="badge">⭐</span><span>Hvězdička! ${decoName || ''}${allDone ? ' Všechny úkoly máš splněné! 🏆' : ''}</span>`;
+  card.innerHTML = `<span class="badge">${icon('star')}</span><span>Hvězdička! ${decoName || ''}${allDone ? ' Všechny úkoly máš splněné!' : ''}</span>`;
   const r = card.getBoundingClientRect();
   starBurst({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
@@ -198,7 +207,7 @@ const onRotate = () => { emit('rotated'); setTimeout(() => { clearHint(); resetI
 if (portraitMQ.addEventListener) portraitMQ.addEventListener('change', onRotate);
 else portraitMQ.addListener(onRotate);
 
-// ---------- Nápověda (ručička 👆) ----------
+// ---------- Nápověda (ručička) ----------
 let hintEl = null;
 let idleTimer = 0;
 
@@ -216,7 +225,7 @@ function finger(pt, cls) {
   clearHint();
   hintEl = document.createElement('div');
   hintEl.className = 'hint ' + cls;
-  hintEl.textContent = '👆';
+  hintEl.innerHTML = icon('hand');
   const p = local(pt);
   hintEl.style.left = p.x + 'px';
   hintEl.style.top = p.y + 'px';
@@ -297,7 +306,7 @@ function showHint() {
 function makeItem(emoji, cls, pt) {
   const el = document.createElement('div');
   el.className = 'item appear ' + cls;
-  el.textContent = emoji;
+  el.innerHTML = icon(emoji);
   const p = local(pt);
   el.style.left = p.x + 'px';
   el.style.top = p.y + 'px';
@@ -349,7 +358,7 @@ function feed() {
   mode = 'feeding';
   const start = scene.bowlPoint();
   start.y -= 30;
-  const fish = makeItem('🐟', 'fish', start);
+  const fish = makeItem('fish', 'fish', start);
   toast(`Chyť rybičku a dones ji ${w().dat} k pusince.`);
   let eaten = false;
 
@@ -365,10 +374,10 @@ function feed() {
         Pet.add(pet, 'love', 3);
         sound.crunch();
         showFace('eat', 1300);
-        fx(m, '😋');
-        if (full) toast(`${w().name} už je ${w().g('plná', 'plný')}! Víc už nesní. 😊`);
-        else toast('Mňam! Děkuju. 🐟');
-        setTimeout(() => { sound.meow(1.1); fx(scene.headPoint(), '💖'); }, 900);
+        fx(m, 'spark');
+        if (full) toast(`${w().name} už je ${w().g('plná', 'plný')}! Víc už nesní.`);
+        else toast('Mňam! Děkuju.');
+        setTimeout(() => { sound.meow(1.1); fx(scene.headPoint(), 'heart'); }, 900);
         mode = 'idle';
         emit('fed');
         save();
@@ -396,7 +405,7 @@ function petStroke(x, y, dist) {
   strokeTotal += dist;
   if (stroke > 70) {
     stroke = 0;
-    fx({ x, y }, Math.random() < 0.5 ? '💕' : '❤️');
+    fx({ x, y }, 'heart');
     Pet.add(pet, 'love', 2);
     if (tempFace !== 'happy') showFace('happy', 1500);
     else { clearTimeout(tempFaceTimer); tempFaceTimer = setTimeout(() => { tempFace = null; render(); }, 1500); }
@@ -405,7 +414,7 @@ function petStroke(x, y, dist) {
   if (now - lastPurr > 1300) { sound.purr(1.3); lastPurr = now; }
   if (strokeTotal > 700) {
     strokeTotal = -100000; // jednou za pohlazení
-    toast(`${w().name} přede. Má tě ${w().g('ráda', 'rád')}! 💕`);
+    toast(`${w().name} přede. Má tě ${w().g('ráda', 'rád')}!`);
     emit('petted');
     save();
   }
@@ -415,10 +424,10 @@ function petStroke(x, y, dist) {
 function play() {
   endMode();
   mode = 'playing';
-  const yarn = makeItem('🧶', 'yarn', scene.yarnPoint());
+  const yarn = makeItem('yarn', 'yarn', scene.yarnPoint());
   scene.showStaticYarn(false);
   let taps = 0;
-  toast('Klepej na klubíčko! 🧶');
+  toast('Klepej na klubíčko!');
 
   yarn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -437,11 +446,11 @@ function play() {
     yarn.classList.add('bounce', 'back');
     yarn.style.left = nx + 'px';
     yarn.style.top = ny + 'px';
-    fx({ x: e.clientX, y: e.clientY }, '✨');
+    fx({ x: e.clientX, y: e.clientY }, 'spark');
 
     if (taps >= 5) {
       Pet.add(pet, 'fun', 10);
-      toast('To byla zábava! 🧶');
+      toast('To byla zábava!');
       setTimeout(() => {
         if (mode === 'playing') endMode();
         render();
@@ -459,8 +468,8 @@ function wash() {
   mode = 'washing';
   const c = scene.catCenter();
   const r = stage.getBoundingClientRect();
-  const sponge = makeItem('🧽', 'sponge', { x: Math.min(c.x + 170, r.right - 60), y: c.y + 40 });
-  toast(`Drž houbičku a drhni ${w().acc}. 🫧`);
+  const sponge = makeItem('sponge', 'sponge', { x: Math.min(c.x + 170, r.right - 60), y: c.y + 40 });
+  toast(`Drž houbičku a drhni ${w().acc}.`);
   let progress = 0;
   let last = null;
   let lastBubble = 0;
@@ -474,7 +483,7 @@ function wash() {
         const now = Date.now();
         if (now - lastBubble > 110) {
           lastBubble = now;
-          fx({ x: x + (Math.random() * 60 - 30), y: y + (Math.random() * 40 - 20) }, '🫧', 'bubble', { '--dx': Math.random() * 60 - 30 + 'px' });
+          fx({ x: x + (Math.random() * 60 - 30), y: y + (Math.random() * 40 - 20) }, 'bubble', 'bubble', { '--dx': Math.random() * 60 - 30 + 'px' });
           sound.bubble();
         }
         if (progress > 1300) {
@@ -484,8 +493,8 @@ function wash() {
           scene.shake();
           sound.meow(1.15);
           showFace('happy', 2000);
-          fx(scene.headPoint(), '✨');
-          toast(`${w().name} je ${w().g('čisťoučká', 'čisťoučký')}! ✨`);
+          fx(scene.headPoint(), 'spark');
+          toast(`${w().name} je ${w().g('čisťoučká', 'čisťoučký')}!`);
           emit('washed');
           save();
         }
@@ -505,7 +514,7 @@ function startSleep() {
   endMode();
   mode = 'falling-asleep';
   scene.moveCat('bed');
-  toast(`Podrž prst na ${w().loc}, dokud neusne. 🌙`, 4000);
+  toast(`Podrž prst na ${w().loc}, dokud neusne.`, 4000);
   setTimeout(() => { if (mode === 'falling-asleep') { clearHint(); finger(scene.catCenter(), 'hold'); } }, 1500);
 }
 
@@ -528,7 +537,7 @@ function cancelHold(tooShort = false) {
   if (holdTimer) {
     clearTimeout(holdTimer);
     holdTimer = 0;
-    if (tooShort) toast('Drž prst déle, až se kroužek dokreslí. 🙂');
+    if (tooShort) toast('Drž prst déle, až se kroužek dokreslí.');
   }
   if (ringEl) { ringEl.remove(); ringEl = null; }
 }
@@ -538,7 +547,7 @@ function fallAsleep() {
   clearHint();
   pet.asleep = true;
   sound.lullaby();
-  toast(`Dobrou noc, ${w().name}! 💤`);
+  toast(`Dobrou noc, ${w().name}!`);
   emit('slept');
   save();
   render();
@@ -548,7 +557,7 @@ function wakeUp(auto = false) {
   pet.asleep = false;
   scene.moveCat('center');
   setTimeout(() => sound.meow(), 600);
-  toast(auto ? `${w().name} se ${w().g('vyspala', 'vyspal')}. Dobré ráno! ☀️` : 'Dobré ráno! ☀️');
+  toast(auto ? `${w().name} se ${w().g('vyspala', 'vyspal')}. Dobré ráno!` : 'Dobré ráno!');
   save();
   render();
 }
@@ -588,7 +597,7 @@ function catPointerEnd(e) {
 
   // Krátké klepnutí
   if (pet.asleep) {
-    toast(`Pst! ${w().name} spí. 😴`);
+    toast(`Pst! ${w().name} spí.`);
     return;
   }
   const now = Date.now();
@@ -597,14 +606,14 @@ function catPointerEnd(e) {
     scene.jump();
     sound.meow(1.3);
     showFace('happy', 1200);
-    fx(scene.headPoint(), '🐾');
+    fx(scene.headPoint(), 'paw');
     emit('cat-double');
   } else {
     lastTap = now;
     const sad = Pet.mood(pet) === 'sad';
     sad ? sound.sadMeow() : sound.meow();
     showFace('meow', 600);
-    fx(scene.headPoint(), sad ? '💧' : '🎵');
+    fx(scene.headPoint(), sad ? 'tear' : 'note');
     emit('cat-tap');
   }
 }
@@ -620,14 +629,14 @@ for (const b of actionButtons) {
     resetIdle();
     const a = b.dataset.action;
     if (pet.asleep && a !== 'sleep') {
-      toast(`Pst! ${w().name} spí. Nejdřív ${w().acc} probuď. ☀️`);
+      toast(`Pst! ${w().name} spí. Nejdřív ${w().acc} probuď.`);
       btn('sleep').classList.add('glow');
       return;
     }
     if (a === 'feed') feed();
     if (a === 'pet') {
       endMode();
-      toast(`Přejížděj prstem po ${w().loc} sem a tam. 🤚`);
+      toast(`Přejížděj prstem po ${w().loc} sem a tam.`);
       fingerSwipe(scene.catCenter());
       setTimeout(clearHint, 3000);
     }
@@ -635,7 +644,7 @@ for (const b of actionButtons) {
     if (a === 'wash') wash();
     if (a === 'sleep') {
       if (pet.asleep) wakeUp();
-      else if (mode === 'falling-asleep') { endMode(); toast('Tak ještě nespinkáme. 🙂'); }
+      else if (mode === 'falling-asleep') { endMode(); toast('Tak ještě nespinkáme.'); }
       else startSleep();
     }
     render();
@@ -659,7 +668,7 @@ $('starsBtn').addEventListener('click', () => {
     const done = data.tasks.done.includes(t.id);
     const li = document.createElement('li');
     li.className = done ? 'done' : t === cur ? 'current' : 'todo';
-    li.innerHTML = `<span class="mark">${done ? '⭐' : t === cur ? '👉' : '○'}</span><span>${t.text(w())}</span>`;
+    li.innerHTML = `<span class="mark">${done ? icon('star') : t === cur ? icon('hand') : ''}</span><span>${t.text(w())}</span>`;
     list.appendChild(li);
   }
   $('tasksPanel').hidden = false;
@@ -766,10 +775,10 @@ function start(firstTime = false) {
   resetIdle();
 
   if (firstTime) {
-    toast(`Ahoj, já jsem ${pet.name}! 🐾`, 4000);
+    toast(`Ahoj, já jsem ${pet.name}!`, 4000);
   } else if (away > 60 * 60 * 1000 && !pet.asleep) {
     const need = Pet.biggestNeed(pet);
-    toast(need ? `${pet.name} ti ${w().g('chyběla', 'chyběl')}! ${needText(need)}` : `${pet.name} ti ${w().g('chyběla', 'chyběl')}! 💕`, 4500);
+    toast(need ? `${pet.name} ti ${w().g('chyběla', 'chyběl')}! ${needText(need)}` : `${pet.name} ti ${w().g('chyběla', 'chyběl')}!`, 4500);
   }
   setInterval(loop, 1000);
 }

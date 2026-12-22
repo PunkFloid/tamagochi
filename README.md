@@ -22,7 +22,7 @@ Za každý úkol je hvězdička a nová ozdoba do domečku.
 > Pozor: hra uložená na ploše a hra otevřená v Safari mají každá své vlastní uložení.
 > Dcera by proto měla hrát vždy z ikonky na ploše.
 
-Zvuk: když hra mlčí, zkontroluj, že iPad nemá ztlumený zvuk a že v horní liště hry je 🔊 (ne 🔇).
+Zvuk: když hra mlčí, zkontroluj, že iPad nemá ztlumený zvuk a že v horní liště hry je reproduktor bez křížku.
 
 ---
 
@@ -57,7 +57,9 @@ a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.htm
 | `js/main.js` | Hlavní logika: co dělají tlačítka a dotyky, hlášky, nápověda |
 | `js/pet.js` | Pravidla péče: jak rychle ubývá jídlo, spánek… a kdy je kočička smutná |
 | `js/tasks.js` | Seznam úkolů (texty jdou snadno měnit) |
-| `js/scene.js` | Obrázek domečku a kočičky, barvy srsti, ozdoby za hvězdičky |
+| `js/scene.js` | Pixelový obrázek domečku a kočičky, barvy srsti, ozdoby za hvězdičky |
+| `js/px.js` | Barvy, ikonky a pomůcky pro pixelovou grafiku |
+| `fonts/` | Pixelové písmo Press Start 2P (s licencí) |
 | `js/sound.js` | Zvuky (vyrábí se v prohlížeči, žádné soubory) |
 | `js/storage.js` | Ukládání hry |
 | `js/social.js` | Příprava na 2. etapu (návštěvy), zatím nic nedělá |
@@ -68,11 +70,11 @@ Snadné úpravy:
 - **Texty úkolů:** `js/tasks.js`.
 - **Barvy srsti:** `js/scene.js`, `FUR_COLORS`.
 
-Když přidáš nový soubor, připiš ho do seznamu `FILES` v `sw.js` a zvyš číslo v `CACHE` (např. `kocicka-v2`).
+Když přidáš nový soubor, připiš ho do seznamu `FILES` v `sw.js` a zvyš číslo v `CACHE` (např. `kocicka-v3`).
 
 ### Začít hru znovu
 
-V horní liště klepni na ⭐ a dole na **Začít úplně znovu**.
+V horní liště klepni na hvězdičku a dole na **Začít úplně znovu**.
 
 ---
 

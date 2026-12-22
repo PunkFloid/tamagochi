@@ -2,11 +2,11 @@
 // Zvířátko nikdy neumře. Když se o něj nikdo nestará, je jen smutné.
 
 export const STATS = [
-  { key: 'food',   icon: '🐟', label: 'Jídlo' },
-  { key: 'energy', icon: '💤', label: 'Spánek' },
-  { key: 'clean',  icon: '🫧', label: 'Čistota' },
-  { key: 'fun',    icon: '🧶', label: 'Hraní' },
-  { key: 'love',   icon: '❤️', label: 'Mazlení' },
+  { key: 'food',   icon: 'fish',  label: 'Jídlo' },
+  { key: 'energy', icon: 'zzz',   label: 'Spánek' },
+  { key: 'clean',  icon: 'drop',  label: 'Čistota' },
+  { key: 'fun',    icon: 'yarn',  label: 'Hraní' },
+  { key: 'love',   icon: 'heart', label: 'Mazlení' },
 ];
 
 // Kolik bodů za hodinu ubude (body jsou 0–100).
@@ -69,11 +69,11 @@ export function biggestNeed(pet) {
   return worst;
 }
 
-// Obrázek do bublinky podle potřeby.
+// Obrázek do bublinky podle potřeby (názvy ikon z px.js).
 export const NEED_PICTURE = {
-  food: '🐟',
-  energy: '🛏️',
-  clean: '🛁',
-  fun: '🧶',
-  love: '🤗',
+  food: 'fish',
+  energy: 'bed',
+  clean: 'sponge',
+  fun: 'yarn',
+  love: 'heart',
 };
