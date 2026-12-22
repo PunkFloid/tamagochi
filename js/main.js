@@ -558,8 +558,12 @@ function clearItems() {
   scene.showStaticYarn(true);
 }
 
+let bathTimer = 0; // po umytí zůstane zvířátko ještě chvíli ve vaně
+
 function endMode() {
   clearItems();
+  clearTimeout(bathTimer);
+  scene.bath(false);
   if (mode === 'falling-asleep' && !pet.asleep) scene.moveCat('center');
   cancelHold();
   mode = 'idle';
@@ -690,6 +694,7 @@ function wash() {
     return;
   }
   mode = 'washing';
+  scene.bath(true);
   const c = scene.catCenter();
   const r = stage.getBoundingClientRect();
   const sponge = makeItem('sponge', 'sponge', { x: Math.min(c.x + 170, r.right - 60), y: c.y + 40 });
@@ -715,6 +720,8 @@ function wash() {
           data.shampoo--;
           sponge.remove();
           mode = 'idle';
+          scene.rinse(1800);
+          bathTimer = setTimeout(() => scene.bath(false), 2200);
           scene.shake();
           sound.meow(1.15);
           showFace('happy', 2000);
