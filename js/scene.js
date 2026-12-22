@@ -509,7 +509,6 @@ export function createScene(holder) {
     headPoint: () => catPoint(-66),
     bowlPoint: () => screen(ox + BOWL.x, oy + BOWL.y),
     yarnPoint: () => screen(ox + YARN.x, oy + YARN.y),
-    lampPoint: () => screen(ox, oy - 102),
   };
 
   if (window.ResizeObserver) new ResizeObserver(fit).observe(holder);
