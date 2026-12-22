@@ -136,7 +136,11 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 .panel .note { font-size: 19px; margin: 6px 0 0; min-height: 1.3em; }
 .panel .small { font-size: 17px; font-weight: 600; opacity: .8; margin: 8px 0; }
 .panel .primary { align-self: center; margin-top: 8px; padding: 12px 30px; }
-.stars-line { margin: 4px 0 8px !important; }
+/* Peníze v hlavičce oken a obrazovek: vypadají všude stejně a neposouvají se s obsahem */
+.purse, .math-stars { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 12px; background: #fff; border: 3px solid var(--ink); font-weight: 800; font-size: 22px; white-space: nowrap; }
+.purse img, .math-stars img { width: auto; height: 28px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.panel-head h2 { margin: 0; }
 .panel p img, .wear .cost img { width: auto; height: 26px; vertical-align: -6px; }
 #hubTabs { display: flex; gap: 10px; margin-bottom: 10px; }
 #hubTabs button { flex: 1; padding: 12px 4px; background: var(--panel); border: 3px solid var(--ink); font-size: 21px; font-weight: 800; }
@@ -447,8 +451,6 @@ ol.tasks li.current { font-weight: 700; }
   border-bottom: 4px solid var(--ink);
 }
 .math-head h2 { margin: 0; font-family: var(--title); font-weight: 400; font-size: clamp(16px, 2.6vw, 26px); }
-.math-stars { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 110px; justify-content: flex-end; font-weight: 800; font-size: 22px; }
-.math-stars img { width: auto; height: 30px; }
 .math-btn {
   min-width: 110px; padding: 12px 18px;
   background: var(--white); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink);

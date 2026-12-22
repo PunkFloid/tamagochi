@@ -50,6 +50,17 @@ async function play(name, width, height, part) {
   const saved = async () => { await page.evaluate(() => window.dispatchEvent(new Event('pagehide'))); return page.evaluate(() => JSON.parse(localStorage['tamagochi.save'])); };
   const act = async (a) => { await page.click(`[data-action=${a}]`); await run(200); };
   const home = async () => { await page.click('.math-btn >> text=Domů'); await run(300); };
+  // Peníze musí být vidět, i když se obsah posune až dolů.
+  const moneyStays = async (what, sel) => {
+    const { money } = await saved();
+    const seen = await page.evaluate((q) => {
+      document.querySelectorAll('.scroll, .math-body').forEach((e) => { e.scrollTop = e.scrollHeight; });
+      const e = document.querySelector(q), b = e.getBoundingClientRect();
+      const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return e.contains(top) ? e.textContent : 'zakryté';
+    }, sel);
+    assert.equal(parseInt(seen, 10), money, `${name}: peníze nejsou vidět: ${what}`);
+  };
   // Nic nesmí přetékat ven z obrazovky.
   const fits = async (what, sel) => {
     const out = await page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent !== null).map((e) => {
@@ -103,6 +114,7 @@ async function play(name, width, height, part) {
   // nákup dvou balíčků: odchod uprostřed nic nepřidá ani neztratí
   await act('shop');
   await shot('obchod');
+  await moneyStays('obchod', '.math-stars');
   await fits('obchod', '.math-body *');
   await take('rybičky');
   await take('mlíčko');
@@ -146,6 +158,7 @@ async function play(name, width, height, part) {
   await page.click('.door >> text=Brigáda');
   await run(200);
   await shot('brigada');
+  await moneyStays('brigáda', '.math-stars');
   await fits('brigáda', '.math-body *');
   for (let k = 0; k < 3; k++) await solve();
   const money = (await saved()).money;
@@ -257,6 +270,9 @@ async function play(name, width, height, part) {
   await fits('okno s úkoly', '#hubFoot *, #hubClose, #hubTabs *');
   await page.click('[data-tab=room]');
   await shot('obchod');
+  await fits('hlavička okna', '#hubTabs, #hubTabs *');
+  await moneyStays('pokojíček', '#hubMoney');
+  await shot('obchod-dole');
   for (const item of ['mapa', 'akvárium', 'polička s knihami', 'plakát s raketou', 'škrabadlo', 'hodiny', 'obrázek', 'kytička', 'světýlka', 'polštářek', 'myška', 'balónky', 'dort', 'hvězdičky na zeď', 'duhový']) {
     const b = page.locator('.wear', { hasText: item }).first();
     await b.click();
@@ -272,6 +288,7 @@ async function play(name, width, height, part) {
   await shot('plny-pokojicek');
   await page.click('#closetHit');
   await run(100);
+  await moneyStays('šatník', '#wardrobeMoney');
   await shot('skrin');
   await fits('skříň', '.wardrobe, #wardrobeClose');
   await page.click('#wardrobeClose');

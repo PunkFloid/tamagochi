@@ -46,6 +46,9 @@ function offer({ id, name, pic, cost, mine, selected, onClick }) {
   return b;
 }
 
+// Kolik má dítě peněz. Je v hlavičce okna, takže při posouvání nabídky nezmizí.
+const purse = () => `${icon('coin')}<span>${balance()}&nbsp;Kč</span>`;
+
 // ---------- Skříň ----------
 export function openWardrobe(message = '') {
   const { pet } = game;
@@ -53,7 +56,7 @@ export function openWardrobe(message = '') {
   const shop = forSale(pet.gender);
   const look = (wear) => portrait(pet.species, pet.gender, pet.color, 'happy', wear);
   $('wardrobeLook').replaceChildren(look(pet.wear));
-  $('wardrobeStars').innerHTML = `Máš ${icon('coin')} ${balance()}&nbsp;Kč`;
+  $('wardrobeMoney').innerHTML = purse();
   $('wardrobeNext').textContent = message;
   const list = $('wardrobeList');
   const top = list.scrollTop;
@@ -108,6 +111,7 @@ export function openHub(name = 'tasks', message = '') {
   const top = same ? body.scrollTop : 0;
   for (const b of document.querySelectorAll('#hubTabs button')) b.classList.toggle('selected', b.dataset.tab === name);
   $('hubFoot').hidden = name !== 'tasks';
+  $('hubMoney').innerHTML = purse();
   $('hubNote').textContent = message;
   body.replaceChildren(...TABS[name]());
   $('hubPanel').hidden = false;
@@ -117,8 +121,6 @@ export function closePanels() {
   for (const id of ['hubPanel', 'wardrobePanel', 'resetPanel']) $(id).hidden = true;
   asking = null;
 }
-
-const starsLine = () => el('p', 'stars-line', `Máš ${icon('coin')} ${balance()}&nbsp;Kč`);
 
 function row(cls, mark, text) {
   return el('li', cls, `<span class="mark">${mark}</span><span>${text}</span>`);
@@ -137,7 +139,7 @@ function tasksTab() {
   if (wait) list.append(row('current', icon('clock'), `${wait.task.text(x)}${progressText(wait.task)}<small>${wait.ready ? 'Už ho můžeš splnit!' : `Půjde splnit ${whenText(wait.at)}.`}</small>`));
   if (!main && TASKS.some((t) => !data.tasks.done.includes(t.id))) list.append(row('todo', icon('sun'), 'Další nové úkoly přijdou zítra.'));
   if (old) list.append(row('current', icon(old.icon), `${old.text(x)}${progressText(old, data.repeat)}<small>Úkol na zopakování</small>`));
-  const out = [starsLine(), list];
+  const out = [list];
   if (limit.isOn()) out.push(el('p', 'small', `Dnes vyděláno na brigádách, hrách a výletech: ${today(data).earned} Kč. Nejvýš to může být ${EARN_PER_DAY} Kč.`));
   if (day) {
     const today = el('ol', 'tasks');
@@ -162,7 +164,7 @@ function tasksTab() {
 function roomTab() {
   const { room } = data;
   const { species, gender } = game.pet;
-  const out = [starsLine()];
+  const out = [];
   for (const [group, title] of GROUPS) {
     const ids = Object.keys(ROOM).filter((id) => ROOM[id].group === group).sort((a, b) => ROOM[a].price - ROOM[b].price);
     const line = el('div', 'choice');
