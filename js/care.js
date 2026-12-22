@@ -108,6 +108,13 @@ export function wash() {
   // Unavenému zvířátku po výletě stačí voda, protože do obchodu se teď nesmí.
   const when = limit.stage(pet);
   const water = when === 'nap' && pet.muddy;
+  // Vykoupané, ale neosušené: rovnou dostane ručník.
+  if (pet.wet) {
+    game.mode = 'washing';
+    scene.bath(true);
+    dry();
+    return;
+  }
   const clean = when !== 'bath' && !water && Pet.full(pet, 'clean');
   if (clean) {
     petSays(`Jsem ${w().g('čistá', 'čistý')}. Koupat se teď nechci.`, 4000);
@@ -142,17 +149,54 @@ export function wash() {
         if (progress > 900 && game.mode === 'washing') {
           pet.stats.clean = 100;
           pet.muddy = false;
+          pet.wet = true;
           data.stock.shampoo = Math.max(0, data.stock.shampoo - 1);
-          pet.bathAt = Date.now();
           sponge.remove();
-          game.mode = 'idle';
           scene.rinse(1800);
-          bathTimer = setTimeout(() => scene.bath(false), 2200);
           scene.shake();
+          petSays(`Brr! Jsem ${w().g('mokrá', 'mokrý')}.`);
+          bathTimer = setTimeout(dry, 2000);
+          save();
+        }
+        render();
+      }
+      last = { x, y };
+    },
+    onDrop() { last = null; },
+  });
+}
+
+// Po koupání se zvířátko musí osušit ručníkem. Dokud to neuděláš, zůstane mokré.
+function dry() {
+  const { pet } = game;
+  const c = scene.catCenter();
+  const r = stage.getBoundingClientRect();
+  const towel = makeItem('towel', 'towel', { x: Math.min(c.x + 170, r.right - 60), y: c.y + 40 });
+  toast(`Osuš ${w().acc} ručníkem.`);
+  let progress = 0;
+  let last = null;
+  let lastRub = 0;
+
+  draggable(towel, {
+    onMove(x, y) {
+      if (pet.wet && last && inRect(x, y, scene.catRect(), 10)) {
+        progress += Math.hypot(x - last.x, y - last.y);
+        const now = Date.now();
+        if (now - lastRub > 180) {
+          lastRub = now;
+          fx({ x: x + (Math.random() * 60 - 30), y: y + (Math.random() * 40 - 20) }, 'drop');
+          sound.purr(0.4);
+        }
+        if (progress > 900) {
+          pet.wet = false;
+          pet.bathAt = Date.now();
+          towel.remove();
+          game.mode = 'idle';
+          bathTimer = setTimeout(() => scene.bath(false), 1200);
           sound.ok();
           showFace('happy', 2000);
           fx(scene.headPoint(), 'spark');
-          petSays(`Jsem ${w().g('čisťoučká', 'čisťoučký')}! Děkuju.`);
+          petSays(`Jsem ${w().g('čisťoučká a suchá', 'čisťoučký a suchý')}! Děkuju.`);
           tally('washed');
           emit('washed');
           save();
@@ -174,9 +218,21 @@ export function sleepButton() {
     petSays(`Ještě nejsem ${w().g('unavená', 'unavený')}. Pojď si hrát!`, 4000);
     return;
   }
-  if (!data.lightOff) {
-    toast('Nejdřív zhasni. Klepni na lampu.', 4000);
+  if (game.pet.wet) {
+    petSays(`Jsem ještě ${w().g('mokrá', 'mokrý')}. Nejdřív mě osuš.`, 4000);
+    glow('wash');
     return;
+  }
+  // Zhasnout a zatáhnout závěsy je potřeba jen na noc, přes den ne.
+  if (limit.nightTime()) {
+    if (!data.lightOff) {
+      toast('Nejdřív zhasni. Klepni na lampu.', 4000);
+      return;
+    }
+    if (!data.curtains) {
+      toast('Ještě zatáhni závěsy. Klepni na okno.', 4000);
+      return;
+    }
   }
   game.mode = 'falling-asleep';
   scene.moveCat('bed');
@@ -200,7 +256,9 @@ export function dozeOff() {
 
 export function wakeUp(auto = false) {
   game.pet.asleep = false;
+  game.pet.wet = false; // za noc uschne
   data.lightOff = false;
+  data.curtains = false;
   scene.moveCat('center');
   setTimeout(() => sound.meow(), 600);
   petSays(auto ? `${greeting()} ${w().g('Vyspala', 'Vyspal')} jsem se.` : limit.wokenEarly(w()) || greeting(), 4000);
@@ -212,15 +270,32 @@ scene.lampHit.addEventListener('click', () => {
   if (!game.pet) return;
   sound.click();
   unglow();
-  if (game.pet.asleep) { wakeUp(); return; } // rozsvícení zvířátko probudí
+  if (game.pet.asleep && data.lightOff) { wakeUp(); return; } // rozsvícení zvířátko probudí
   data.lightOff = !data.lightOff;
   if (data.lightOff) {
-    toast('Zhasnuto. Teď se dá jít spát.');
-    glow('sleep');
-  } else if (game.mode === 'falling-asleep') {
+    toast('Zhasnuto.');
+    if (!game.pet.asleep && (!limit.nightTime() || data.curtains)) glow('sleep');
+  } else if (game.mode === 'falling-asleep' && limit.nightTime()) {
     endMode();
     toast('Při rozsvícené lampě se neusne.');
   } else toast('Rozsvíceno.');
+  save();
+  render();
+});
+
+scene.curtainHit.addEventListener('click', () => {
+  if (!game.pet) return;
+  if (game.pet.asleep) { toast(`Pst! ${w().name} spí.`); return; }
+  sound.click();
+  unglow();
+  data.curtains = !data.curtains;
+  if (data.curtains) {
+    toast('Závěsy jsou zatažené.');
+    if (data.lightOff) glow('sleep');
+  } else if (game.mode === 'falling-asleep' && limit.nightTime()) {
+    endMode();
+    toast('Se závěsy dokořán se neusne.');
+  } else toast('Závěsy jsou roztažené.');
   save();
   render();
 });

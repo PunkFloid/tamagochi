@@ -374,10 +374,20 @@ async function play(name, width, height, part) {
   await page.mouse.up();
   await run(600);
   await shot('sprcha');
+  await run(2000);
+  assert.ok(await page.$('.towel'), 'po koupání přijde ručník');
+  for (let k = 0; k < 40 && await page.$('.towel'); k++) {
+    const t = await page.locator('#catHit').boundingBox();
+    if (!k) { await page.hover('.towel'); await page.mouse.down(); }
+    await page.mouse.move(t.x + t.width * (k % 2 ? 0.2 : 0.8), t.y + t.height / 2, { steps: 3 });
+  }
+  await page.mouse.up();
   await run(5000);
+  assert.equal((await saved()).pets[0].wet, false);
   assert.equal((await saved()).pets[0].stats.clean > 95, true);
   await page.click('#lampHit');
-  await run(300);
+  await page.click('#curtainHit', { position: { x: 12, y: 30 } });
+  await run(900);
   await act('sleep');
   await run(6000);
   assert.equal((await saved()).pets[0].asleep, true);
@@ -455,6 +465,7 @@ async function play(name, width, height, part) {
     const card = () => page.textContent('#taskCard');
     const pet = async () => (await saved()).pets[0];
     const lampOff = async () => { await page.click('#lampHit'); await run(200); };
+    const curtains = async () => { await page.click('#curtainHit', { position: { x: 12, y: 30 } }); await run(900); };
 
     // zapne limity přes rodičovské nastavení
     await page.click('#starsBtn');
@@ -487,7 +498,6 @@ async function play(name, width, height, part) {
     await act('trip');
     assert.equal(await page.$('.trip'), null);
     await shot('unavena');
-    await lampOff();
     await act('sleep');
     await run(6000);
     assert.match(await card(), /Vzbudí se v 15:/);
@@ -558,9 +568,29 @@ async function play(name, width, height, part) {
       await page.mouse.move(c.x + c.width * (k % 2 ? 0.2 : 0.8), c.y + c.height / 2, { steps: 3 });
     }
     await page.mouse.up();
+    await run(2600);
+    assert.match(await card(), /mokr/);
+    await shot('mokre');
+    await act('sleep');
+    await run(2000);
+    assert.equal((await pet()).asleep, false, 'mokré spát nejde');
+    await act('wash');
+    await run(900);
+    assert.equal(await page.$('.sponge'), null, 'mokré dostane rovnou ručník');
+    for (let k = 0; k < 40 && await page.$('.towel'); k++) {
+      const t = await page.locator('#catHit').boundingBox();
+      if (!k) { await page.hover('.towel'); await page.mouse.down(); }
+      await page.mouse.move(t.x + t.width * (k % 2 ? 0.2 : 0.8), t.y + t.height / 2, { steps: 3 });
+    }
+    await page.mouse.up();
     await run(9000);
     assert.match(await card(), /chce spát/);
     await shot('po-koupeli');
+    await act('sleep');
+    await run(2000);
+    assert.equal((await pet()).asleep, false, 'bez závěsů se v noci neusne');
+    await curtains();
+    await shot('zavesy');
     await act('sleep');
     await run(6000);
     assert.equal((await pet()).asleep, true);

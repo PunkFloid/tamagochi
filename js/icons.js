@@ -69,6 +69,13 @@ export const BIG = {
     solid(c, el(12, 12, 6.5, 6.5), P.yellow, '#e8a530');
     rect(c, 9, 9, 2, 2, P.white);
   },
+  towel(c) {
+    const f = inPoly([[4, 4], [20, 4], [21, 20], [3, 20]]);
+    solid(c, f, P.pink, '#d9728c', 2, 3);
+    rect(c, 5, 8, 14, 2, P.white);
+    rect(c, 5, 15, 14, 2, P.white);
+    for (let x = 5; x < 20; x += 3) rect(c, x, 20, 1, 3, P.ink);
+  },
   sponge(c) {
     const f = inPoly([[2, 11], [20, 9], [22, 20], [4, 22]]);
     solid(c, f, P.yellow, '#d89a2c', 2, 3);

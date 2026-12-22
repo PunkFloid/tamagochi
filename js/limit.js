@@ -51,11 +51,14 @@ function phase(t) {
 const nextChange = (t) => [at(t, MORNING), at(t, EVENING), at(t, NIGHT), at(t, MORNING, 1)].find((x) => x > t);
 const nextMorning = (t) => (minuteOf(t) < MORNING ? at(t, MORNING) : at(t, MORNING, 1));
 
-// Čas, kdy jde jen koupel a spánek.
-export function bedtime(t = Date.now()) {
+// Noční spánek (i bez denního režimu): tehdy se zhasíná a zatahují se závěsy. Přes den ne.
+export function nightTime(t = Date.now()) {
   const m = minuteOf(t);
-  return on && (m >= EVENING || m < EARLY);
+  return m >= EVENING || m < EARLY;
 }
+
+// Čas, kdy jde jen koupel a spánek.
+export const bedtime = (t = Date.now()) => on && nightTime(t);
 
 // Na kolik se zvířátko denním spánkem nejvýš doplní.
 function napTop(t) {
@@ -123,7 +126,7 @@ export function stage(pet, now = Date.now()) {
 export function allows(pet, action, now = Date.now(), shampoo = 1) {
   const s = stage(pet, now);
   if (s === 'bath' && action === 'shop') return !shampoo;
-  if (s === 'nap' && action === 'wash') return !!pet.muddy; // po výletě se smí umýt i unavené
+  if (s === 'nap' && action === 'wash') return !!(pet.muddy || pet.wet); // po výletě se smí umýt i unavené, a mokré osušit
   return !s || action === (s === 'bath' ? 'wash' : 'sleep');
 }
 
@@ -148,6 +151,7 @@ const clock = (t) => { const d = new Date(Math.ceil(t / MIN) * MIN); return `${d
 export function notice(pet, x, now = Date.now(), shampoo = 1) {
   if (!on) return null;
   if (pet.asleep) return { icon: 'moon', text: `${x.name} spí. Vzbudí se v ${clock(wakesAt(pet, now))}.` };
+  if (pet.wet && stage(pet, now)) return { icon: 'towel', text: `${x.name} je ještě ${x.g('mokrá', 'mokrý')}. Klepni na Umýt a osuš ${x.g('ji', 'ho')} ručníkem.` };
   return {
     bath: shampoo
       ? { icon: 'sponge', text: `Je čas jít spát. ${x.name} se ale nejdřív potřebuje umýt.` }
