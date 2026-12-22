@@ -6,6 +6,7 @@ import { icon } from './px.js';
 import { data, game, w } from './state.js';
 import { $, scene, setIcon } from './ui.js';
 import { balance } from './rewards.js';
+import { foodCount } from './wares.js';
 
 export const actionButtons = [...document.querySelectorAll('.act')];
 export const btn = (name) => actionButtons.find((b) => b.dataset.action === name);
@@ -51,8 +52,13 @@ export function render() {
 
   $('petName').textContent = pet.name;
   $('petName').style.setProperty('--len', pet.name.length);
-  $('starsCount').textContent = balance();
-  $('money').textContent = `${data.money} Kč`;
+  $('starsCount').textContent = `${balance()} Kč`;
+  // Kolik je doma zásob: porce jídla a koupele se šamponem.
+  for (const [action, n] of [['feed', foodCount(data.stock)], ['wash', data.stock.shampoo]]) {
+    const e = btn(action).querySelector('.stock');
+    e.textContent = n;
+    e.classList.toggle('none', !n);
+  }
   setIcon($('soundBtn'), data.settings.sound ? 'soundOn' : 'soundOff');
 
   const sleepBtn = btn('sleep');

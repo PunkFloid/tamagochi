@@ -1,29 +1,31 @@
 // Úkoly o péči, počítání a šetření. Plní se postupně, jeden po druhém.
-// Za každý je dílek do hvězdičky. Texty říkají, čeho dosáhnout, ne kam klepnout.
+// Za každý jsou koruny. Texty říkají, čeho dosáhnout, ne kam klepnout.
 //
 // event   = co ve hře musí nastat, aby byl úkol splněný
 // times   = kolikrát se to musí stát (když chybí, stačí jednou)
 // parts   = víc různých věcí, v libovolném pořadí
 // resetOn = událost, po které se počítá znovu od nuly
 
+export const SAVE_GOAL = 150; // kolik korun chce úkol o šetření
+
 export const TASKS = [
-  { id: 'feed', icon: 'fish', event: 'fed', text: (p) => `${p.name} má hlad. Nakup jídlo a dej ${p.g('jí', 'mu')} najíst.` },
+  { id: 'feed', icon: 'fish', event: 'fed', text: (p) => `${p.name} má hlad. Kup v obchodě jídlo a dej ${p.g('jí', 'mu')} najíst.` },
   { id: 'pet', icon: 'heart', event: 'petted', text: (p) => `${p.name} se chce mazlit. Pohlaď ${p.g('ji', 'ho')}.` },
   { id: 'play', icon: 'yarn', event: 'played', text: (p) => `${p.name} se nudí. Zahrajte si spolu.` },
-  { id: 'wash', icon: 'sponge', event: 'washed', text: (p) => `${p.name} potřebuje koupel. Šampon koupíš v obchůdku.` },
+  { id: 'wash', icon: 'sponge', event: 'washed', text: (p) => `${p.name} potřebuje koupel. Šampon koupíš v obchodě.` },
   { id: 'sleep', icon: 'moon', event: 'slept', text: (p) => `Ulož ${p.acc} do pelíšku.` },
-  { id: 'count3', icon: 'spark', event: 'solved', times: 3, text: () => `Vyřeš 3 příklady na první pokus. Počítá se na brigádě a při nákupu.` },
+  { id: 'count3', icon: 'spark', event: 'solved', times: 3, text: () => `Vyřeš 3 příklady na první pokus. Počítá se v obchodě a na brigádě.` },
   { id: 'cz5', icon: 'spark', event: 'cz', times: 5, text: () => `Odpověz na 5 otázek z češtiny na první pokus. Najdeš je v bludišti.` },
   { id: 'pr5', icon: 'sun', event: 'pr', times: 5, text: () => `Odpověz na 5 otázek z prvouky na první pokus. Čekají na výletě.` },
-  { id: 'fewcoins', icon: 'star', event: 'paid-min', text: () => `Zaplať v obchůdku co nejmenším počtem mincí.` },
+  { id: 'fewcoins', icon: 'coin', event: 'paid-min', text: () => `Zaplať v obchodě co nejmenším počtem mincí.` },
   { id: 'allgood', icon: 'heart', event: 'all-good', text: () => `Postarej se o všechno: všech pět proužků nahoře musí být skoro plných.` },
   { id: 'dayplan', icon: 'sun', parts: ['fed', 'washed', 'played'], text: (p) => `Velká péče: ${p.name} potřebuje jídlo, koupel a hraní.` },
-  { id: 'job', icon: 'beads', event: 'job', text: (p) => `${p.name} si chce vydělat. Dokončete spolu brigádu.` },
+  { id: 'job', icon: 'beads', event: 'job', text: (p) => `${p.name} si chce vydělat. Dokončete spolu brigádu. Najdeš ji v obchodě.` },
   { id: 'trip', icon: 'boot', event: 'trip', text: (p) => `Vezmi ${p.acc} na výlet a něco přineste.` },
-  { id: 'newwear', icon: 'star', event: 'bought', text: () => `Našetři si hvězdičky a kup v šatníku něco nového.` },
-  { id: 'newroom', icon: 'star', event: 'bought-room', text: () => `Vyber za hvězdičky něco nového do pokojíčku. Nabídka je v okně Úkoly.` },
+  { id: 'newwear', icon: 'coin', event: 'bought', text: () => `Našetři si a kup v šatníku něco nového.` },
+  { id: 'newroom', icon: 'coin', event: 'bought-room', text: () => `Kup v obchodě něco nového do pokojíčku.` },
   { id: 'count5', icon: 'spark', event: 'solved', times: 5, text: () => `Vyřeš 5 příkladů na první pokus.` },
-  { id: 'save5', icon: 'star', event: 'rich', text: () => `Šetři: měj najednou 5 hvězdiček.` },
+  { id: 'save5', icon: 'coin', event: 'rich', text: () => `Šetři: měj najednou aspoň ${SAVE_GOAL} Kč.` },
   { id: 'streak5', icon: 'spark', event: 'solved', times: 5, resetOn: 'miss', text: () => `Vyřeš 5 příkladů v řadě bez chyby. Po chybě se počítá znovu.` },
   { id: 'cz10', icon: 'spark', event: 'cz', times: 10, resetOn: 'miss-cz', text: () => `Čeština bez chyby: 10 správných odpovědí v bludišti v řadě.` },
   { id: 'pr10', icon: 'sun', event: 'pr', times: 10, text: () => `Znáš rok? Odpověz na 10 otázek z prvouky na první pokus.` },
@@ -47,7 +49,7 @@ export const WAIT_TASKS = [
   { id: 'wait-pet2', minutes: 30, event: 'petted', text: (p) => `Za půl hodiny přijď ${p.acc} zase pomazlit.` },
   { id: 'wait-count', minutes: 120, event: 'solved', times: 3, text: () => `Za 2 hodiny se vrať a vyřeš 3 příklady na první pokus.` },
   { id: 'wait-feed2', nextDay: true, event: 'fed', times: 2, text: (p) => `Zítra ${p.acc} dvakrát nakrm.` },
-  { id: 'wait-coins', nextDay: true, event: 'paid-min', text: () => `Zítra zaplať v obchůdku co nejmenším počtem mincí.` },
+  { id: 'wait-coins', nextDay: true, event: 'paid-min', text: () => `Zítra zaplať v obchodě co nejmenším počtem mincí.` },
   { id: 'wait-count5', nextDay: true, event: 'solved', times: 5, text: () => `Zítra vyřeš 5 příkladů na první pokus.` },
   { id: 'wait-count10', nextDay: true, event: 'solved', times: 10, text: () => `Zítra tě čeká velká výzva: 10 příkladů správně na první pokus.` },
 ];

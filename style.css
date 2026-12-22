@@ -117,6 +117,7 @@ img.px { image-rendering: pixelated; pointer-events: none; }
   font-size: 18px;
 }
 .pill img { width: auto; height: 30px; }
+#starsCount { font-family: var(--text); font-size: 20px; font-weight: 800; white-space: nowrap; }
 .pill-label { font-family: var(--text); font-size: 18px; font-weight: 800; }
 
 /* ---------- Scéna ---------- */
@@ -202,7 +203,10 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 .act .ico img { width: auto; height: clamp(56px, 8vh, 72px); }
 .act { position: relative; }
 .act .lbl { font-family: var(--title); font-size: clamp(12px, 1.75vw, 20px); line-height: 1; }
-#money { position: absolute; top: 6px; right: 6px; padding: 2px 7px; background: var(--yellow); border: 2px solid var(--ink); font-size: 16px; font-weight: 800; }
+/* Kolik je doma zásob */
+.stock, .item .left { position: absolute; top: 6px; right: 6px; min-width: 28px; padding: 2px 6px; background: var(--yellow); border: 2px solid var(--ink); font-size: 18px; font-weight: 800; line-height: 1.1; text-align: center; }
+.stock.none { background: var(--red); color: var(--white); }
+.item .left { top: auto; bottom: -4px; right: -2px; }
 .act.disabled { opacity: .45; }
 .act.glow { animation: glow 1s steps(2) infinite; }
 
@@ -292,7 +296,7 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 .item.back { transition: left .35s steps(6), top .35s steps(6); }
 .item.appear { animation: pop .4s steps(4); }
 
-/* Efekty: srdíčka, bublinky, hvězdičky */
+/* Efekty: srdíčka, bublinky, jiskry */
 .fx {
   position: absolute;
   width: 36px;
@@ -520,9 +524,6 @@ ol.tasks li.current { font-weight: 700; }
 }
 .math-pet { position: relative; flex: none; }
 .math-pet .portrait { width: auto; height: clamp(104px, 24vh, 312px); image-rendering: pixelated; display: block; }
-.pips { display: inline-flex; gap: 4px; vertical-align: middle; }
-.pips i { width: 14px; height: 14px; border: 3px solid var(--ink); background: var(--white); box-sizing: content-box; width: 10px; height: 10px; }
-.pips i.on { background: var(--yellow); }
 
 /* Nadpis s krokem */
 .math-head h2 small { display: block; margin-top: 6px; font-family: var(--text); font-size: 17px; font-weight: 700; text-align: center; }
@@ -545,6 +546,27 @@ ol.tasks li.current { font-weight: 700; }
 .beads i { aspect-ratio: 1; border-radius: 50%; background: rgba(43, 33, 55, .1); }
 .beads i.a { background: var(--red); box-shadow: inset -2px -2px 0 rgba(43, 33, 55, .3); }
 .beads i.b { background: var(--blue); box-shadow: inset -2px -2px 0 rgba(43, 33, 55, .3); }
+/* Obchod: regál, košík a dveře jinam */
+.math-body.shop { gap: 14px; }
+.goods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; width: min(960px, 100%); }
+.good { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 14px 8px 12px; background: #fff; border: 4px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); font-size: 18px; font-weight: 600; }
+.good img { width: 88px; height: 88px; }
+.good b { font-size: 24px; }
+.good .tag { background: var(--yellow); border: 3px solid var(--ink); padding: 4px 12px; font-size: 24px; font-weight: 800; }
+.good small { font-size: 16px; opacity: .8; }
+.cart { display: flex; align-items: center; gap: 14px; width: min(960px, 100%); min-height: 96px; padding: 8px 16px; background: var(--panel); border: 4px solid var(--ink); }
+.cart > img { width: 60px; height: 60px; }
+.cart .hint { font-size: 21px; font-weight: 600; }
+.cart .math-btn { margin: 0 0 0 auto; }
+.cart .math-btn:disabled { opacity: .5; }
+.in-cart { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: #fff; border: 3px solid var(--ink); font-size: 21px; font-weight: 800; }
+.in-cart img { width: 48px; height: 48px; }
+.shop .math-help p { margin: 0; }
+.shop-more { display: flex; gap: 16px; width: min(960px, 100%); }
+.door { flex: 1; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px 8px; background: var(--white); border: 4px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); font-size: 17px; font-weight: 600; text-align: left; }
+.door img { width: 52px; height: 52px; }
+.door b { display: block; font-size: 22px; }
+.math-ware .line { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 /* Výběr hry */
 .math-body.pick { flex-direction: row; gap: 24px; align-items: center; }
 .game-card { flex: 1 1 0; max-width: 310px; min-height: min(440px, 80%); padding: 24px 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: var(--white); border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); font-size: 21px; font-weight: 600; line-height: 1.3; }
@@ -604,4 +626,5 @@ ol.tasks li.current { font-weight: 700; }
   .maze .board, .trip .land { flex: 1 1 0; }
   .maze .half:last-child, .trip .half:last-child { flex: 0 0 340px; }
   .game-card { min-height: 380px; }
+  .goods { grid-template-columns: repeat(2, 1fr); }
 }

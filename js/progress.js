@@ -6,12 +6,12 @@ import * as limit from './limit.js';
 import { icon } from './px.js';
 import { data, game, save, w } from './state.js';
 import { $, scene, starBurst, toast } from './ui.js';
-import { TASKS, WAIT_TASKS, currentWait, readyAt, whenText } from './tasks.js';
+import { SAVE_GOAL, TASKS, WAIT_TASKS, currentWait, readyAt, whenText } from './tasks.js';
 import { dailyTasks, dayKey } from './daily.js';
 import { forSale } from './clothes.js';
 import { newTask, repeatTask, taskDone } from './pace.js';
 import { ROOM } from './room.js';
-import { addPoint, balance, news, pips, syncWardrobe, tell } from './rewards.js';
+import { REWARD, addPoint, balance, news, syncWardrobe, tell } from './rewards.js';
 import { render } from './view.js';
 
 let newsTimer = 0; // běží, dokud je na kartě zpráva o odměně
@@ -55,6 +55,12 @@ export function progressText(t, book = data.tasks) {
   if (!total || book.done.includes(t.id)) return '';
   const got = book.progress[t.id];
   return `&nbsp;(${(t.parts ? got?.length : got) || 0}&nbsp;z&nbsp;${total})`;
+}
+
+// Čeká úkol na placení mincemi?
+export function shopTask() {
+  const wait = waitState();
+  return [newTask(data), repeatTask(data), wait?.ready ? wait.task : null].some((t) => t?.event === 'paid-min');
 }
 
 let cardKey = '';
@@ -160,14 +166,12 @@ function complete(t, book) {
   book.done.push(t.id);
   if (book === data.repeat) taskDone(data, t.id, true);
   else if (TASKS.includes(t)) taskDone(data, t.id, false);
-  const star = addPoint();
-  let text = star ? 'Splněno! Máš novou hvězdičku.' : `Splněno! Dílek do hvězdičky: ${pips()}`;
+  addPoint();
   if (book === data.daily && dailyTasks().every((x) => book.done.includes(x.id))) {
     addPoint();
     addPoint();
-    text = 'Všechny dnešní úkoly jsou splněné! Za to je hvězdička navíc.';
-    tell(text, true, 'sun');
-  } else tell(text, star);
+    tell(`Všechny dnešní úkoly jsou splněné! Dostáváš ${3 * REWARD} Kč.`, true, 'sun');
+  } else tell(`Splněno! Dostáváš ${REWARD} Kč.`, true);
   syncWardrobe();
   render();
 }
@@ -176,7 +180,7 @@ function complete(t, book) {
 export function checkGoals() {
   if (game.mode !== 'idle' || newsTimer) return;
   if (Pet.STATS.every((s) => Pet.value(game.pet, s.key) >= Pet.FULL)) emit('all-good');
-  if (balance() >= 5) emit('rich');
+  if (balance() >= SAVE_GOAL) emit('rich');
   // Když už není co koupit, úkol o nákupu nesmí zůstat viset.
   if (data.wardrobe && forSale(game.pet.gender).every((id) => data.wardrobe.owned.includes(id))) emit('bought');
   if (Object.keys(ROOM).every((id) => !ROOM[id].price || data.room.owned.includes(id))) emit('bought-room');

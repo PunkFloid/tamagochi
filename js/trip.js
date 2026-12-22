@@ -11,7 +11,7 @@ import { skyAt } from './sun.js';
 import { data, game, save, w } from './state.js';
 import { el } from './ui.js';
 import { screen, later, finish, remember } from './overlay.js';
-import { addPractice, checkBadges, tally } from './rewards.js';
+import { addEarned, checkBadges, tally } from './rewards.js';
 import { emit } from './progress.js';
 import { question } from './games.js';
 import { tripQuestions } from './quiz.js';
@@ -130,12 +130,12 @@ export function trip() {
     if (!limit.isOn()) Pet.add(game.pet, 'energy', -10); // s limity se únava počítá podle času
     Pet.add(game.pet, 'clean', -10);
     Pet.add(game.pet, 'food', -6);
-    const point = !mistakes && addPractice();
+    const point = !mistakes && addEarned();
     tally('trips');
     checkBadges();
     emit('trip');
     save();
-    finish('Výlet', `${w().name} ${w().g('našla', 'našel')} ${FINDS[id].acc}. ${isNew ? 'Nový nález je v deníku.' : 'Tenhle nález už v deníku máte.'}${point ? ' Máš dílek do hvězdičky.' : ''}`,
+    finish('Výlet', `${w().name} ${w().g('našla', 'našel')} ${FINDS[id].acc}. ${isNew ? 'Nový nález je v deníku.' : 'Tenhle nález už v deníku máte.'}${point ? ' Za výlet bez chyby je 10 Kč.' : ''}`,
       { picture: icon(id) });
   }
 

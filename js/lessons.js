@@ -1,5 +1,4 @@
-// Počítání jako součást péče (2. třída). Každý výsledek ve hře opravdu něco změní:
-// na brigádě se nasypou korálky a přibudou koruny, v obchůdku koruny ubydou.
+// Příklady a brigáda (2. třída). Každý výsledek ve hře opravdu něco změní.
 // Rozdělaná práce se pamatuje, takže odchodem se nic neztratí ani nejde získat dvakrát.
 
 import { icon } from './px.js';
@@ -7,15 +6,16 @@ import { data, game, save, w } from './state.js';
 import { el } from './ui.js';
 import * as sound from './sound.js';
 import { screen, later, close, petPicture, refreshMeter, finish } from './overlay.js';
-import { addPractice, tally } from './rewards.js';
+import { addEarned, balance, tally } from './rewards.js';
 import { emit } from './progress.js';
+import { canEarn } from './pace.js';
+import { WARES, wareIcon, wareName } from './wares.js';
 import * as gen from './mathgen.js';
 
 // Čísla, znaménka a koruny se na konci řádku nerozdělí.
-const glue = (s) => s.replace(/(\d) (?=Kč|korál|[+−=])/g, '$1\u00a0').replace(/([+−=]) (?=[\d?])/g, '$1\u00a0');
+export const glue = (s) => s.replace(/(\d) (?=Kč|korál|[+−=])/g, '$1\u00a0').replace(/([+−=]) (?=[\d?])/g, '$1\u00a0');
 
-const COINS = [50, 20, 10, 5, 2, 1];
-const level = data.math; // obtížnost: feed = brigáda, shop = obchůdek
+const level = data.math; // obtížnost: feed = brigáda, shop = obchod
 
 // Desítky jako tyčky, jednotky jako kostičky: je vidět, co číslo znamená.
 function blocks(n) {
@@ -25,7 +25,7 @@ function blocks(n) {
 }
 
 // Jeden krok. "work" je uložená práce (nákup nebo brigáda) a pamatuje si i chybu.
-function control(kind, work) {
+export function control(kind, work) {
   return {
     miss() {
       if (!work.wrong) { work.wrong = true; save(); }
@@ -41,7 +41,6 @@ function control(kind, work) {
       work.wrong = false;
       apply();
       if (first) {
-        addPractice();
         tally('solved');
         emit('solved');
       }
@@ -54,7 +53,7 @@ function control(kind, work) {
 }
 
 // ---------- Příklad s číselnou klávesnicí ----------
-function solve(body, { say, ex, top = null, ctl, right, apply, next, onWrong }) {
+export function solve(body, { say, ex, top = null, ctl, right, apply, next, onWrong }) {
   const left = el('div', 'half');
   const pad = el('div', 'half pad');
   const who = petPicture();
@@ -105,113 +104,6 @@ function solve(body, { say, ex, top = null, ctl, right, apply, next, onWrong }) 
   show();
 }
 
-// ---------- Obchůdek ----------
-const WARES = {
-  food: () => (w().species === 'dog' ? { ic: 'bone', name: 'kostičky', acc: 'kostičky', cost: 'stojí' } : { ic: 'fish', name: 'rybičky', acc: 'rybičky', cost: 'stojí' }),
-  shampoo: () => ({ ic: 'shampoo', name: 'šampon', acc: 'šampon', cost: 'stojí' }),
-};
-const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const wareCard = (t, price) => el('div', 'math-ware', `${icon(t.ic)}<b>${t.name}</b><span class="tag">${price} Kč</span>`);
-
-// kind = 'food' nebo 'shampoo'. onBought() proběhne ve chvíli, kdy je nákup hotový.
-export function shop(kind, onBought, done) {
-  const job = data.shopping[kind] || (data.shopping[kind] = { price: gen.makePrice(kind, level.shop), step: 'pay', wrong: false });
-  save();
-  const t = WARES[kind]();
-  if (job.step === 'pay' && data.money < job.price) return missing(job, t);
-  if (job.step === 'pay') return pay(job, t, () => shop(kind, onBought, done));
-  const ex = gen.restExample(data.money, job.price);
-  solve(screen('Obchůdek', { step: 'Krok 2 ze 2', cls: 'two' }), {
-    say: `V pokladničce bylo ${ex.a} Kč. ${capital(t.name)} ${t.cost} ${ex.b} Kč. Kolik korun zbylo?`,
-    top: wareCard(t, job.price),
-    ex,
-    ctl: control('shop', job),
-    right: `Správně! V pokladničce teď je ${ex.result} Kč.`,
-    apply() {
-      data.money = ex.result;
-      delete data.shopping[kind];
-      onBought();
-    },
-    next() { close(); done(); },
-  });
-}
-
-function toWork(text) {
-  finish('Obchůdek', text, { again: { label: 'Jít na brigádu', run: () => work() } });
-}
-
-function missing(job, t) {
-  const ex = gen.missingExample(data.money, job.price);
-  const text = `Do nákupu chybí ${ex.result} Kč. Vydělat se dá na brigádě.`;
-  if (!data.money || job.askedAt === data.money) return toWork(text);
-  solve(screen('Obchůdek', { cls: 'two' }), {
-    say: `${capital(t.name)} ${t.cost} ${ex.a} Kč, ale v pokladničce je jen ${ex.b} Kč. Kolik korun chybí?`,
-    top: wareCard(t, job.price),
-    ex,
-    ctl: control('shop', job),
-    right: `Správně, chybí ${ex.result} Kč.`,
-    apply() { job.askedAt = data.money; },
-    next: () => toWork(text),
-  });
-}
-
-function pay(job, t, next) {
-  const body = screen('Obchůdek', { step: 'Krok 1 ze 2', cls: 'two' });
-  const ctl = control('shop', job);
-  const { price } = job;
-  const paid = [];
-  let locked = false;
-  const sum = () => paid.reduce((a, b) => a + b, 0);
-  const left = el('div', 'half'), right = el('div', 'half');
-  const tray = el('div', 'math-tray'), total = el('div', 'math-total');
-  const help = el('div', 'math-help'), purse = el('div', 'math-purse');
-  const coin = (v) => `<span class="coin c${v}">${v}<small>Kč</small></span>`;
-  const show = () => {
-    tray.innerHTML = paid.length ? '' : '<em>Sem přijdou mince.</em>';
-    paid.forEach((v, k) => {
-      const b = el('button', 'coin-btn', coin(v));
-      b.setAttribute('aria-label', `Vrátit ${v} korun`);
-      b.addEventListener('click', () => { if (locked) return; paid.splice(k, 1); sound.click(); show(); });
-      tray.appendChild(b);
-    });
-    total.textContent = `Na pultu je ${sum()} Kč.`;
-  };
-  for (const v of COINS) {
-    const b = el('button', 'coin-btn', coin(v));
-    b.addEventListener('click', () => {
-      if (locked || paid.length >= 14) return;
-      paid.push(v);
-      sound.click();
-      help.innerHTML = '';
-      show();
-    });
-    purse.appendChild(b);
-  }
-  const ok = el('button', 'math-btn primary', 'Zaplatit');
-  ok.addEventListener('click', () => {
-    if (locked) return;
-    const s = sum();
-    if (s !== price) {
-      ctl.miss();
-      help.innerHTML = s < price
-        ? `<p>Ještě to nestačí. Na pultu je ${s} Kč a potřebuješ ${price} Kč.</p>`
-        : '<p>To je moc. Vezmi si nějakou minci z pultu zpátky.</p>';
-      return;
-    }
-    locked = true;
-    help.innerHTML = '<p>Přesně! Teď spočítej, kolik zbylo.</p>';
-    body.querySelector('.math-ware').classList.add('bought');
-    // Nejméně mincí: vždy vzít největší, která se ještě vejde.
-    let rest = price, fewest = 0;
-    for (const v of COINS) { fewest += Math.floor(rest / v); rest %= v; }
-    ctl.done(() => { job.step = 'rest'; if (paid.length === fewest) emit('paid-min'); }, next);
-  });
-  left.append(petPicture(), wareCard(t, price), el('p', 'math-say', glue(`Kup ${t.acc}. Zaplať přesně ${price} Kč.`)), help);
-  right.append(tray, total, purse, ok);
-  body.append(left, right);
-  show();
-}
-
 // ---------- Brigáda: dílna na korálky ----------
 // Krabička 10 × 10. První skupina korálků je červená, druhá modrá.
 function beadBox(first, second = 0) {
@@ -232,7 +124,7 @@ const ORDER_TEXT = {
 
 export function work() {
   const job = data.job || (data.job = {
-    orders: Array.from({ length: gen.ORDERS }, () => gen.makeOrder(level.feed)), k: 0, wrong: false, pay: 0,
+    orders: Array.from({ length: gen.ORDERS }, () => gen.makeOrder(level.feed)), k: 0, wrong: false, pay: null,
   });
   save();
   if (job.k >= job.orders.length) return payday(job);
@@ -265,24 +157,27 @@ function closeJob() {
   emit('job');
 }
 
+// Výplata: za práci a spropitné. S limity jsou peníze jen do denního stropu, potom se platí jídlem.
 function payday(job) {
-  if (!job.pay) job.pay = gen.makePay(data.money);
-  const full = !job.pay;
-  if (full || !data.money) { // není co sčítat
-    data.money += job.pay;
+  job.pay ||= gen.makePay();
+  const { work: a, tip: b } = job.pay;
+  if (!canEarn(data, a + b)) {
+    data.stock.food += WARES.food.pack;
     closeJob();
     save();
-    return jobDone(full ? 'Děkujeme za pomoc! Pokladnička už je skoro plná, tak si rovnou zajděte nakoupit.' : `Výplata je ${data.money} Kč. Je v pokladničce.`);
+    const { species } = game.pet;
+    return finish('Hotová brigáda', `Peníze už jsou dnes rozdané. Výplata je balíček: ${wareName('food', species)}. Je doma v zásobách.`,
+      { again: { label: 'Další brigáda', run: work }, picture: icon(wareIcon('food', species)) });
   }
   save();
-  const ex = gen.payExample(data.money, job.pay);
+  const ex = gen.plus(a, b);
   solve(screen('Výplata', { cls: 'two' }), {
-    say: `V pokladničce je ${ex.a} Kč. Výplata je ${ex.b} Kč. Kolik korun to bude dohromady?`,
-    top: el('div', 'math-ware', `${icon('coin')}<b>výplata</b><span class="tag">${ex.b} Kč</span>`),
+    say: `Za práci je ${a} Kč a spropitné je ${b} Kč. Kolik korun dostaneš dohromady?`,
+    top: el('div', 'math-ware', `${icon('coin')}<b>výplata</b>`),
     ex,
     ctl: control('feed', job),
-    right: `Správně! V pokladničce je teď ${ex.result} Kč.`,
-    apply() { data.money = ex.result; closeJob(); },
-    next: () => jobDone(`${game.pet.name} má radost. V pokladničce je ${data.money} Kč.`),
+    right: `Správně! Výplata je ${ex.result} Kč.`,
+    apply() { addEarned(ex.result); closeJob(); },
+    next: () => jobDone(`Výplata je ${ex.result} Kč. V peněžence máš ${balance()} Kč.`),
   });
 }

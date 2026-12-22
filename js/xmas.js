@@ -1,5 +1,5 @@
 // Vánoce: od 1. prosince do 6. ledna je v domečku stromeček
-// a za každý splněný dílek (úkol nebo příklad) přibude jedna vánoční ozdoba.
+// a za každou odměnu (za úkol, hru, výlet nebo brigádu) přibude jedna vánoční ozdoba.
 
 import { P, rect, box, shape, ellipse, sprite, ICONS } from './px.js';
 

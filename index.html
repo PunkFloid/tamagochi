@@ -19,11 +19,11 @@
 </head>
 <body>
   <div id="app">
-    <!-- Horní lišta: jméno, ukazatele, hvězdičky, zvuk -->
+    <!-- Horní lišta: jméno, ukazatele, peníze, zvuk -->
     <header id="topbar">
       <div id="petName"></div>
       <div id="stats"></div>
-      <button id="starsBtn" class="pill" aria-label="Úkoly"><span data-icon="star"></span><span id="starsCount">0</span><span class="pill-label">Úkoly</span></button>
+      <button id="starsBtn" class="pill" aria-label="Úkoly"><span data-icon="coin"></span><span id="starsCount">0</span><span class="pill-label">Úkoly</span></button>
       <button id="soundBtn" class="pill" aria-label="Zvuk" data-icon="soundOn"></button>
     </header>
 
@@ -38,12 +38,12 @@
 
     <!-- Velká tlačítka péče -->
     <nav id="actions">
-      <button class="act" data-action="feed"><span class="ico" data-icon="fish"></span><span class="lbl">Krmit</span></button>
+      <button class="act" data-action="feed"><span class="ico" data-icon="fish"></span><span class="lbl">Krmit</span><span class="stock"></span></button>
       <button class="act" data-action="play"><span class="ico" data-icon="yarn"></span><span class="lbl">Hrát</span></button>
       <button class="act" data-action="sleep"><span class="ico" data-icon="moon"></span><span class="lbl">Spát</span></button>
-      <button class="act" data-action="wash"><span class="ico" data-icon="sponge"></span><span class="lbl">Umýt</span></button>
+      <button class="act" data-action="wash"><span class="ico" data-icon="sponge"></span><span class="lbl">Umýt</span><span class="stock"></span></button>
       <button class="act" data-action="trip"><span class="ico" data-icon="boot"></span><span class="lbl">Výlet</span></button>
-      <button class="act" data-action="job"><span class="ico" data-icon="beads"></span><span class="lbl">Brigáda</span><span id="money"></span></button>
+      <button class="act" data-action="shop"><span class="ico" data-icon="shop"></span><span class="lbl">Obchod</span></button>
     </nav>
   </div>
 
@@ -124,7 +124,7 @@
   <div id="resetPanel" class="overlay" hidden>
     <div class="card">
       <h2>Opravdu?</h2>
-      <p>Zvířátko i hvězdičky zmizí a začne se od začátku.</p>
+      <p>Zvířátko i peníze zmizí a začne se od začátku.</p>
       <div class="choice">
         <button id="resetNo" class="big-choice selected">Ne, nechat</button>
         <button id="resetYes" class="big-choice">Ano, smazat</button>
@@ -154,7 +154,7 @@
           <li>Po 10 minutách hraní potřebuje zvířátko hodinu spát.</li>
           <li>Od 19:30 jde jen koupel a potom spánek.</li>
           <li>V noci se spí do 9:00.</li>
-          <li>Všechny úkoly, hvězdičky a oblečení jde získat nejdřív za týden.</li>
+          <li>Všechny úkoly a oblečení jde získat nejdřív za týden.</li>
         </ul>
         <button id="parentClose" class="primary">Hotovo</button>
       </div>

@@ -9,7 +9,7 @@ import { portrait } from './animals.js';
 import { data, game, save, w } from './state.js';
 import { el, noLoupe } from './ui.js';
 import { screen, later, petPicture, finish, remember } from './overlay.js';
-import { addPractice, tally } from './rewards.js';
+import { addEarned, tally } from './rewards.js';
 import { emit } from './progress.js';
 import { mazeQuestions, catchRound, kindOf, kindPlural, LISTS, pairs, shuffle } from './quiz.js';
 import { makeMaze, open, wayTo } from './maze.js';
@@ -20,12 +20,12 @@ function won({ clean, event, title, text, again }) {
   if (!limit.isOn()) Pet.add(game.pet, 'energy', -6); // s limity se únava počítá podle času
   Pet.add(game.pet, 'clean', -6);
   Pet.add(game.pet, 'food', -4);
-  const point = clean && addPractice();
+  const point = clean && addEarned();
   tally('games');
   emit('played');
   emit(event);
   save();
-  finish(title, `${text}${point ? ' Máš dílek do hvězdičky.' : ''}`, { again: { label: 'Hrát znovu', run: again } });
+  finish(title, `${text}${point ? ' Za to je 10 Kč.' : ''}`, { again: { label: 'Hrát znovu', run: again } });
 }
 
 export function chooseGame() {

@@ -24,12 +24,12 @@ export const ITEMS = {
   vest: { slot: 'body', name: 'vestička' },
 };
 
-// Po kolika dílcích se v pokojíčku objeví skříň.
+// Po kolika odměnách (za úkol, hru, výlet nebo brigádu) se v pokojíčku objeví skříň.
 export const STEP = 3;
 // Tohle je ve skříni zadarmo. Vánoční čepička je odměna za vánoční úkoly.
 export const FREE = ['bow', 'cap', 'collar'];
-// Ostatní oblečení se kupuje za hvězdičky (cena v hvězdičkách).
-const PRICES = { neckbow: 2, scarf: 2, glasses: 2, flower: 3, bandana: 3, tshirt: 4, sunglasses: 4, beanie: 4, sweater: 5, party: 5, dress: 6, vest: 6, crown: 8 };
+// Ostatní oblečení se kupuje (cena v korunách).
+const PRICES = { neckbow: 50, scarf: 50, glasses: 50, flower: 75, bandana: 75, tshirt: 100, sunglasses: 100, beanie: 100, sweater: 125, party: 125, dress: 150, vest: 150, crown: 200 };
 export const price = (id) => PRICES[id] || 0;
 export const forSale = (gender) => Object.keys(PRICES).filter((id) => id !== (gender === 'm' ? 'dress' : 'vest'));
 
