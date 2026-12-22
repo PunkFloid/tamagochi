@@ -104,16 +104,16 @@ function serve(id, start) {
 export function wash() {
   endMode();
   const { pet } = game;
-  // Večerní koupel před spaním je vždycky. Když není šampon, stačí voda.
-  // Stejně tak unavenému zvířátku po výletě, protože do obchodu se teď nesmí.
+  // Večerní koupel před spaním je vždycky. Když došel šampon, smí se pro něj i večer do obchodu.
+  // Unavenému zvířátku po výletě stačí voda, protože do obchodu se teď nesmí.
   const when = limit.stage(pet);
-  const evening = when === 'bath' || (when === 'nap' && pet.muddy);
-  const clean = !evening && Pet.full(pet, 'clean');
+  const water = when === 'nap' && pet.muddy;
+  const clean = when !== 'bath' && !water && Pet.full(pet, 'clean');
   if (clean) {
     petSays(`Jsem ${w().g('čistá', 'čistý')}. Koupat se teď nechci.`, 4000);
     return;
   }
-  if (!evening && !data.stock.shampoo) {
+  if (!water && !data.stock.shampoo) {
     goShopping('Šampon došel. Koupíš ho v obchodě.');
     return;
   }

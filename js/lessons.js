@@ -8,7 +8,9 @@ import * as sound from './sound.js';
 import { screen, later, petPicture, refreshMeter, finish } from './overlay.js';
 import { addEarned, balance, tally } from './rewards.js';
 import { emit } from './progress.js';
+import * as limit from './limit.js';
 import { canEarn } from './pace.js';
+import { shampooPrice, shop } from './shop.js';
 import { WARES, wareIcon, wareName } from './wares.js';
 import * as gen from './mathgen.js';
 
@@ -147,8 +149,16 @@ export function work() {
   });
 }
 
+// Večer se vydělává jen na šampon: jakmile na něj peníze stačí, jde se do obchodu.
+const bathTime = () => limit.stage(game.pet) === 'bath';
+function afterJob() {
+  if (bathTime() && data.stock.shampoo) return {};
+  if (bathTime() && balance() >= shampooPrice()) return { again: { label: 'Koupit šampon', run: shop } };
+  return { again: { label: 'Další brigáda', run: work } };
+}
+
 function jobDone(text) {
-  finish('Hotová brigáda', text, { again: { label: 'Další brigáda', run: work } });
+  finish('Hotová brigáda', text, afterJob());
 }
 // Brigáda se uzavře hned s výplatou, ne až po pauze.
 function closeJob() {
@@ -162,12 +172,14 @@ function payday(job) {
   job.pay ||= gen.makePay();
   const { work: a, tip: b } = job.pay;
   if (!canEarn(data, a + b)) {
-    data.stock.food += WARES.food.pack;
+    const id = bathTime() && !data.stock.shampoo ? 'shampoo' : 'food'; // ať se večer dá umýt i bez peněz
+    data.stock[id] += WARES[id].pack;
+    if (id === 'shampoo') data.basket = null; // šampon v košíku už není potřeba
     closeJob();
     save();
     const { species } = game.pet;
-    return finish('Hotová brigáda', `Peníze už jsou dnes rozdané. Výplata je balíček: ${wareName('food', species)}. Je doma v zásobách.`,
-      { again: { label: 'Další brigáda', run: work }, picture: icon(wareIcon('food', species)) });
+    return finish('Hotová brigáda', `Peníze už jsou dnes rozdané. Výplata je balíček: ${wareName(id, species)}. Je doma v zásobách.`,
+      { ...afterJob(), picture: icon(wareIcon(id, species)) });
   }
   save();
   const ex = gen.plus(a, b);

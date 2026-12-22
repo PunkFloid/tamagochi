@@ -4,7 +4,8 @@
 import * as sound from './sound.js';
 import * as gen from './mathgen.js';
 import { icon } from './px.js';
-import { data, save, w } from './state.js';
+import * as limit from './limit.js';
+import { data, game, save, w } from './state.js';
 import { el } from './ui.js';
 import { screen, close, petPicture, finish } from './overlay.js';
 import { hasCloset, spend, balance } from './rewards.js';
@@ -19,23 +20,39 @@ const pic = (id) => icon(wareIcon(id, w().species));
 const priceOf = (id) => (data.prices[id] ??= gen.makePrice(id, data.math.shop));
 const totalOf = (items) => items.reduce((sum, id) => sum + priceOf(id), 0);
 
+// Večer před koupelí se smí koupit jen šampon, a jen když došel.
+const bathTime = () => limit.stage(game.pet) === 'bath';
+export const shampooPrice = () => priceOf('shampoo');
+
 export function shop() {
   const cart = data.basket || (data.basket = { items: [], step: null, wrong: false });
+  if (bathTime()) eveningCart(cart);
   if (cart.step && balance() >= totalOf(cart.items)) return checkout();
   cart.step = null; // peníze mezitím ubyly, košík zůstává
   shelf();
 }
 
+// Ostatní zboží se večer z košíku vrátí. Zaplacené ještě není, takže se nic neztratí.
+function eveningCart(cart) {
+  game.errand = true;
+  if (cart.items.length === 1 && cart.items[0] === 'shampoo') return;
+  cart.items = cart.items.includes('shampoo') ? ['shampoo'] : [];
+  cart.step = null;
+}
+
 // ---------- Regál a košík ----------
 function shelf(message = '') {
   const cart = data.basket;
+  const evening = bathTime();
+  if (evening) eveningCart(cart);
   const body = screen('Obchod', { cls: 'shop' });
   const goods = el('div', 'goods');
-  for (const id of Object.keys(WARES)) {
+  for (const id of evening ? ['shampoo'] : Object.keys(WARES)) {
     const home = data.stock[id];
     const b = el('button', 'good', `${pic(id)}<b>${name(id)}</b><span>${WARES[id].unit}</span><span class="tag">${priceOf(id)}&nbsp;Kč</span><small>doma: ${home}</small>`);
     b.addEventListener('click', () => {
       sound.click();
+      if (evening && cart.items.length) return shelf('Na dnešní koupel stačí jeden šampon.');
       if (cart.items.length >= MOST) return shelf('Do košíku se vejdou jen dva balíčky.');
       if (totalOf([...cart.items, id]) > gen.MAX_BASKET) return shelf(`Do košíku se vejde nákup nejvýš za ${gen.MAX_BASKET} Kč.`);
       cart.items.push(id);
@@ -45,7 +62,7 @@ function shelf(message = '') {
     goods.append(b);
   }
   const row = el('div', 'cart', icon('basket'));
-  if (!cart.items.length) row.append(el('span', 'hint', 'Vyber, co chceš koupit.'));
+  if (!cart.items.length) row.append(el('span', 'hint', evening ? 'Večer se kupuje jen šampon.' : 'Vyber, co chceš koupit.'));
   cart.items.forEach((id, k) => {
     const b = el('button', 'in-cart', `${pic(id)}<span>${priceOf(id)}&nbsp;Kč</span>`);
     b.setAttribute('aria-label', `Vrátit ${name(id)}`);
@@ -63,9 +80,9 @@ function shelf(message = '') {
     b.addEventListener('click', () => { sound.click(); run(); });
     more.append(b);
   };
-  door('beads', 'Brigáda', 'Vydělej si peníze.', work);
-  door('bed', 'Pokojíček', 'Věci, koberce, tapety.', () => { close(); openHub('room'); });
-  if (hasCloset()) door('bow', 'Oblečení', 'Šatník pro parádu.', () => { close(); openWardrobe(); });
+  if (!evening || balance() < shampooPrice()) door('beads', 'Brigáda', evening ? 'Vydělej si na šampon.' : 'Vydělej si peníze.', work);
+  if (!evening) door('bed', 'Pokojíček', 'Věci, koberce, tapety.', () => { close(); openHub('room'); });
+  if (!evening && hasCloset()) door('bow', 'Oblečení', 'Šatník pro parádu.', () => { close(); openWardrobe(); });
   body.append(goods, row, el('div', 'math-help', message ? `<p>${message}</p>` : ''), more);
 }
 
@@ -150,7 +167,7 @@ function bought() {
 
 function atHome() {
   const what = last[0] === last[1] ? `${name(last[0])} (dva balíčky)` : last.map(name).join(' a ');
-  finish('Obchod', `Nákup je doma: ${what}. V peněžence máš ${balance()} Kč.`, { again: { label: 'Nakupovat dál', run: shop } });
+  finish('Obchod', `Nákup je doma: ${what}. V peněžence máš ${balance()} Kč.`, bathTime() ? {} : { again: { label: 'Nakupovat dál', run: shop } });
 }
 
 // ---------- Placení mincemi ----------
