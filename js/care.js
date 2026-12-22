@@ -5,7 +5,7 @@ import * as sound from './sound.js';
 import * as limit from './limit.js';
 import { greeting, goodNight } from './sun.js';
 import { data, game, save, w } from './state.js';
-import { el, scene, stage, toast, say, fx, local, inRect, makeItem, draggable, clearItems } from './ui.js';
+import { el, scene, stage, toast, say, fx, local, inRect, makeItem, draggable, clearItems, noLoupe } from './ui.js';
 import { render, showFace, glow, unglow } from './view.js';
 import { emit } from './progress.js';
 import { tally } from './rewards.js';
@@ -250,6 +250,7 @@ function petStroke(x, y, dist) {
 let catPointer = null;
 let lastTap = 0;
 
+noLoupe(scene.catHit);
 scene.catHit.addEventListener('pointerdown', (e) => {
   if (!game.pet || game.mode === 'washing' || game.mode === 'feeding') return;
   e.preventDefault();

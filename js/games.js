@@ -7,7 +7,7 @@ import * as sound from './sound.js';
 import { icon } from './px.js';
 import { portrait } from './animals.js';
 import { data, game, save, w } from './state.js';
-import { el } from './ui.js';
+import { el, noLoupe } from './ui.js';
 import { screen, later, petPicture, finish, remember } from './overlay.js';
 import { addEarned, tally } from './rewards.js';
 import { emit } from './progress.js';
@@ -32,7 +32,7 @@ export function chooseGame() {
   const body = screen('Na co si zahrajeme?', { cls: 'pick' });
   for (const [name, about, pic, run] of [
     ['Bludiště', `Najdi cestu. Dveře otevře správná odpověď.`, w().toyIcon, maze],
-    ['Chytání písmen', 'Chytej jen ty souhlásky, které zrovna patří do koše.', 'basket', catching],
+    ['Chytání písmen', 'Chytej do košíku správné souhlásky.', 'basket', catching],
     ['Pexeso', 'Najdi dvojice slov, která znamenají opak.', 'letter', memory],
   ]) {
     const b = el('button', 'game-card', `${icon(pic)}<b>${name}</b><span>${about}</span>`);
@@ -174,6 +174,7 @@ export function maze() {
       }));
     }
   }
+  noLoupe(cv);
   cv.addEventListener('pointerdown', (e) => { held = true; cv.setPointerCapture(e.pointerId); go(e); });
   cv.addEventListener('pointermove', (e) => { if (held) go(e); });
   for (const type of ['pointerup', 'pointercancel']) cv.addEventListener(type, () => { held = false; });
@@ -181,36 +182,85 @@ export function maze() {
 }
 
 // ---------- Chytání písmen ----------
+// Zvířátko má na hlavě košík a chytá do něj bublinky se souhláskami jednoho druhu.
 export function catching() {
-  const GOAL = 10;
+  const GOAL = 8;
+  const SIZE = 88;          // průměr bublinky
   const round = catchRound();
   let running = true;
   const body = screen('Chytání písmen', { cls: 'catch', leave: () => { running = false; } });
-  const say = el('p', 'math-say', `Chytej ${kindPlural[round.kind]} souhlásky.`);
-  const count = el('div', 'math-total');
+
+  const say = el('p', 'math-say', `Chytej ${kindPlural[round.kind]} souhlásky:`);
+  // Tahák s písmeny je vidět po celou hru.
+  const task = el('div', 'catch-task');
+  task.append(say, el('div', 'catch-legend', round.good.map((l) => `<b>${l}</b>`).join('')));
+  const basket = el('div', 'catch-slots');
+  const slots = Array.from({ length: GOAL }, () => el('i'));
+  basket.append(...slots);
+  const top = el('div', 'catch-top');
+  top.append(task, basket);
+
   const field = el('div', 'field');
   const catcher = el('div', 'catcher');
+  const who = el('div', 'catcher-pet');
+  catcher.append(who, el('div', 'catcher-basket', icon('basket')));
+  const note = el('div', 'catch-note');
+  note.hidden = true;
+  field.append(catcher, note);
+  body.append(top, field);
+
   const { species, gender, color, wear } = game.pet;
-  const show = (face) => catcher.replaceChildren(portrait(species, gender, color, face, wear));
-  const help = el('div', 'math-help');
-  field.append(catcher);
-  const top = el('div', 'catch-top');
-  top.append(say, count);
-  body.append(top, field, help);
+  const show = (face) => who.replaceChildren(portrait(species, gender, color, face, wear));
   show('ok');
 
-  let got = 0, mistakes = 0, x = 0.5, wait = 0.4, last = 0, sinceGood = 0;
+  let got = 0, mistakes = 0, x = 0.5, target = 0.5, freeze = 0, last = 0, sinceGood = 0, lastX = 0.5, previous = '';
   let tiles = [];
-  const update = () => { count.textContent = `Chyceno ${got} z ${GOAL}`; };
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  // Padají pomalu, s plnějším košíkem jen o trochu rychleji.
+  const fallTime = () => 8 - got * 0.2;
+
+  function tell(text, ms) {
+    note.textContent = text;
+    note.hidden = false;
+    const shown = text + got + mistakes;
+    note.dataset.shown = shown;
+    later(ms, () => { if (note.dataset.shown === shown) note.hidden = true; });
+  }
 
   function spawn() {
-    const good = sinceGood >= 2 || Math.random() < 0.5;
+    const good = sinceGood >= 1 || Math.random() < 0.65;
     sinceGood = good ? 0 : sinceGood + 1;
-    const letter = pick(good ? round.good : round.bad);
-    const e = el('div', 'tile', letter);
+    let letter;
+    do letter = pick(good ? round.good : round.bad); while (letter === previous);
+    previous = letter;
+    // Další bublinka se objeví jinde, ale ne tak daleko, aby se nedala stihnout.
+    let at;
+    do at = 0.1 + Math.random() * 0.8; while (Math.abs(at - lastX) < 0.3 || Math.abs(at - lastX) > 0.55);
+    lastX = at;
+    const e = el('div', 'tile c' + Math.floor(Math.random() * 4), letter);
     field.append(e);
-    tiles.push({ e, letter, good, x: 0.08 + Math.random() * 0.84, y: -0.1 });
+    tiles.push({ e, letter, good, x: at, y: -SIZE });
+  }
+
+  function caught(tile) {
+    tile.gone = true;
+    if (tile.good) {
+      slots[got].textContent = tile.letter;
+      slots[got].className = 'full';
+      got++;
+      sound.ok();
+      show('happy');
+      note.hidden = true;
+    } else {
+      mistakes++;
+      sound.wrong();
+      show('sad');
+      // Bublinky se na chvíli zastaví, ať je čas si vysvětlení přečíst.
+      freeze = 2.2;
+      tell(`${tile.letter} je ${kindOf(tile.letter)} souhláska. Chytáme ${kindPlural[round.kind]}.`, 2200);
+    }
+    const shown = got + mistakes;
+    later(900, () => { if (shown === got + mistakes) show('ok'); });
   }
 
   function frame(t) {
@@ -218,50 +268,61 @@ export function catching() {
     const dt = Math.min(0.05, last ? (t - last) / 1000 : 0);
     last = t;
     const W = field.clientWidth, H = field.clientHeight;
-    const cw = catcher.offsetWidth, ch = catcher.offsetHeight;
-    wait -= dt;
-    if (wait <= 0) { spawn(); wait = 1.15; }
-    for (const tile of tiles) {
-      tile.y += dt / 4.6;
-      const py = tile.y * H, px = tile.x * W;
-      tile.e.style.transform = `translate(${px - 34}px, ${py - 34}px)`;
-      if (py > H - ch * 0.85 && py < H - ch * 0.2 && Math.abs(px - x * W) < cw * 0.5 + 14) {
-        tile.gone = true;
-        if (tile.good) {
-          got++;
-          sound.ok();
-          show('eat');
-          help.textContent = '';
-        } else {
-          mistakes++;
-          sound.wrong();
-          show('sad');
-          help.textContent = `${tile.letter} je ${kindOf(tile.letter)}. ${LISTS}`;
-        }
-        update();
-        const shown = got + mistakes;
-        later(700, () => { if (shown === got + mistakes) show('ok'); });
-      } else if (py > H + 40) tile.gone = true;
+    x += (target - x) * Math.min(1, dt * 18);
+    catcher.style.transform = `translateX(${x * W - catcher.offsetWidth / 2}px)`;
+    if (freeze > 0) freeze -= dt;
+    else {
+      // Nová bublinka až když je ta předchozí hodně nízko, takže nikdy nepadají vedle sebe.
+      if (!tiles.length || tiles[tiles.length - 1].y > H * 0.6) spawn();
+      const rim = H - catcher.offsetHeight + 56; // horní okraj košíku
+      for (const tile of tiles) {
+        const before = tile.y;
+        tile.y += (dt / fallTime()) * H;
+        const px = tile.x * W;
+        tile.e.style.transform = `translate(${px - SIZE / 2}px, ${tile.y - SIZE / 2}px)`;
+        if (before < rim + 26 && tile.y >= rim - 20 && Math.abs(px - x * W) < 64) caught(tile);
+        else if (tile.y > H + SIZE) tile.gone = true;
+        if (freeze > 0 || got >= GOAL) break;
+      }
+      tiles = tiles.filter((tile) => { if (tile.gone) tile.e.remove(); return !tile.gone; });
     }
-    tiles = tiles.filter((tile) => { if (tile.gone) tile.e.remove(); return !tile.gone; });
-    catcher.style.transform = `translateX(${x * W - cw / 2}px)`;
     if (got >= GOAL) {
       running = false;
-      return won({
+      const list = [...new Set(slots.map((s) => s.textContent))].join(', ');
+      return later(600, () => won({
         clean: mistakes <= 1, event: 'catch', title: 'Chytání písmen', again: catching,
-        text: mistakes ? `Všech ${GOAL} písmen je v koši.` : `Všech ${GOAL} písmen a žádná chyba!`,
-      });
+        text: `${mistakes ? 'Košík je plný.' : 'Košík je plný a bez jediné chyby!'} ${kindPlural[round.kind][0].toUpperCase() + kindPlural[round.kind].slice(1)} souhlásky v košíku: ${list}.`,
+      }));
     }
     requestAnimationFrame(frame);
   }
+
   const move = (e) => {
     const r = field.getBoundingClientRect();
-    x = Math.max(0.05, Math.min(0.95, (e.clientX - r.left) / r.width));
+    target = Math.max(0.08, Math.min(0.92, (e.clientX - r.left) / r.width));
   };
   field.addEventListener('pointerdown', (e) => { field.setPointerCapture(e.pointerId); move(e); });
   field.addEventListener('pointermove', move);
-  update();
-  requestAnimationFrame(frame);
+  noLoupe(field);
+
+  // Nejdřív zadání: co chytat a která písmena to jsou. Hra začne až tlačítkem.
+  const start = el('div', 'catch-start');
+  const go = el('button', 'math-btn primary', 'Začít');
+  start.append(
+    el('p', 'math-say', `Do košíku patří jen ${kindPlural[round.kind]} souhlásky:`),
+    el('div', 'catch-letters', round.good.map((l) => `<b>${l}</b>`).join('')),
+    el('p', 'math-say', 'Posouvej prstem a chytej. Ostatní nech spadnout. Písmena uvidíš i nahoře.'),
+    go,
+  );
+  field.append(start);
+  go.addEventListener('pointerdown', (e) => e.stopPropagation());
+  go.addEventListener('click', () => {
+    sound.click();
+    start.remove();
+    requestAnimationFrame(frame);
+  });
+  // postaví zvířátko doprostřed ještě před začátkem
+  requestAnimationFrame(() => { catcher.style.transform = `translateX(${field.clientWidth / 2 - catcher.offsetWidth / 2}px)`; });
 }
 
 // ---------- Pexeso s opačnými slovy ----------

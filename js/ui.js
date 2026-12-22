@@ -94,6 +94,13 @@ export function starBurst(pt) {
   }
 }
 
+// Podržení prstu na iPadu otevírá lupu pro výběr textu. Tam, kde se prst drží nebo tahá, ji vypneme.
+export function noLoupe(node) {
+  node.addEventListener('touchstart', (e) => {
+    if (!e.target.closest('button, input')) e.preventDefault();
+  }, { passive: false });
+}
+
 export function inRect(x, y, r, pad = 0) {
   return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
 }
@@ -139,6 +146,7 @@ export const clearItems = () => layer.querySelectorAll('.item').forEach((e) => e
 // ---------- Tlačítka, která je potřeba podržet 3 vteřiny ----------
 export function holdButton(button, done) {
   let timer = 0;
+  button.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
   const cancel = () => {
     clearTimeout(timer);
     button.classList.remove('holding');
