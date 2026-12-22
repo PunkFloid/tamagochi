@@ -5,15 +5,13 @@ import { createPet } from './storage.js';
 import { data, game, save } from './state.js';
 import { $, scene } from './ui.js';
 import { FUR, portrait } from './animals.js';
-import { words } from './kinds.js';
 
 export function setup(start) {
   const s = { species: null, gender: null, color: 'orange' };
   const overlay = $('setup');
   const nameInput = $('nameInput');
   const done = $('setupDone');
-  const speciesButtons = [...document.querySelectorAll('#speciesChoice button')];
-  const genderButtons = [...document.querySelectorAll('#genderChoice button')];
+  const petButtons = [...document.querySelectorAll('#petChoice button')];
   const colorBox = $('colorChoice');
   overlay.hidden = false;
 
@@ -23,15 +21,10 @@ export function setup(start) {
   function refresh() {
     const species = s.species || 'cat';
     const gender = s.gender || 'f';
-    for (const b of speciesButtons) {
-      b.classList.toggle('selected', b.dataset.species === s.species);
-      b.querySelector('.pic').replaceChildren(portrait(b.dataset.species, gender, s.color));
-    }
-    for (const b of genderButtons) {
-      const g = b.dataset.gender;
-      b.classList.toggle('selected', g === s.gender);
-      b.querySelector('.pic').replaceChildren(portrait(species, g, s.color));
-      b.querySelector('.word').textContent = words({ species, gender: g }).nom;
+    for (const b of petButtons) {
+      const { species: kind, gender: g } = b.dataset;
+      b.classList.toggle('selected', kind === s.species && g === s.gender);
+      b.querySelector('.pic').replaceChildren(portrait(kind, g, s.color));
     }
     colorBox.replaceChildren(...Object.entries(FUR[species]).map(([key, c]) => {
       const b = document.createElement('button');
@@ -50,8 +43,12 @@ export function setup(start) {
     sound.setVoice(s.species || 'cat', s.gender || 'f');
     sound.meow();
   }
-  speciesButtons.forEach((b) => b.addEventListener('click', () => { s.species = b.dataset.species; refresh(); speak(); }));
-  genderButtons.forEach((b) => b.addEventListener('click', () => { s.gender = b.dataset.gender; refresh(); speak(); }));
+  petButtons.forEach((b) => b.addEventListener('click', () => {
+    s.species = b.dataset.species;
+    s.gender = b.dataset.gender;
+    refresh();
+    speak();
+  }));
 
   nameInput.addEventListener('input', check);
   nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') nameInput.blur(); });

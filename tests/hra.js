@@ -68,8 +68,7 @@ async function play(name, width, height, part) {
   // první spuštění
   await run(500);
   await shot('zacatek');
-  await page.click('[data-species=cat]');
-  await page.click('[data-gender=f]');
+  await page.click('[data-species=cat][data-gender=f]');
   await page.fill('#nameInput', 'Micka');
   await page.click('#setupDone');
   await run(4500);
