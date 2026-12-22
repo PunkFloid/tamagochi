@@ -401,6 +401,8 @@ async function play(name, width, height, part) {
 
     // zapne limity přes rodičovské nastavení
     await page.click('#starsBtn');
+    // boundingBox na zobrazení nečeká a pomalejší prohlížeč okno nemusí stihnout otevřít
+    await page.locator('#parentBtn').waitFor();
     const r = await page.locator('#parentBtn').boundingBox();
     await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
     await page.mouse.down();
