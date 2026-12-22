@@ -44,3 +44,18 @@ export function skyAt(now = new Date()) {
 export function roomShade(elevation) {
   return 0.22 * Math.max(0, Math.min(1, (3 - elevation) / 9));
 }
+
+// Hodina v Praze (0–23), ať má iPad nastavené jakékoli pásmo.
+const hourIn = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', hour: 'numeric', hourCycle: 'h23' });
+const pragueHour = (now) => parseInt(hourIn.format(now), 10);
+
+export function greeting(now = new Date()) {
+  const h = pragueHour(now);
+  if (h < 5 || h >= 22) return 'Ahoj! Ještě je noc.';
+  if (h < 9) return 'Dobré ráno!';
+  if (h < 12) return 'Dobré dopoledne!';
+  if (h < 18) return 'Dobré odpoledne!';
+  return 'Dobrý večer!';
+}
+
+export const goodNight = (now = new Date()) => (pragueHour(now) >= 18 || pragueHour(now) < 5 ? 'Dobrou noc!' : 'Jdu si zdřímnout.');

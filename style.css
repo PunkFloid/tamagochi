@@ -254,6 +254,27 @@ img.px { image-rendering: pixelated; pointer-events: none; }
   animation: fadeUp .3s steps(3);
 }
 
+/* Bublina zvířátka: kulatá jako v komiksu, na rozdíl od hranatých pokynů hry. */
+#speech {
+  position: absolute;
+  z-index: 7;
+  width: max-content;
+  background: #fff;
+  color: var(--ink);
+  border: 4px solid var(--pink);
+  border-radius: 26px;
+  padding: 8px 18px 10px;
+  font-size: clamp(19px, 2.4vw, 24px);
+  font-weight: 700;
+  line-height: 1.25;
+  pointer-events: none;
+  animation: pop .25s steps(3);
+}
+#speech[hidden] { display: none; }
+#speech b { display: block; font-size: .7em; color: var(--pink); text-transform: uppercase; }
+#speech::before, #speech::after { content: ''; position: absolute; bottom: -18px; left: 18px; border: 9px solid transparent; border-top-color: var(--pink); border-left-color: var(--pink); }
+#speech::after { bottom: -11px; left: 22px; border-width: 6px; border-top-color: #fff; border-left-color: #fff; }
+
 /* ---------- Předměty, které se přetahují ---------- */
 .item {
   position: absolute;
