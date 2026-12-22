@@ -37,7 +37,7 @@ export function drawWreathAndSnowman(c, ox, oy, has, wall) {
     rect(c, x, y - 12, 3, 1, P.cat);
   }
   if (has(11)) {
-    const x = ox - 86, y = oy - 99;
+    const x = ox - 93, y = oy - 99;
     ellipse(c, x, y, 9, 9, P.green);
     ellipse(c, x, y, 3.5, 3.5, wall);
     for (const [dx, dy] of [[-6, -2], [5, -4], [3, 5], [-4, 5]]) rect(c, x + dx, y + dy, 2, 2, P.red);

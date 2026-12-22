@@ -5,7 +5,7 @@
 import { P, rect, box, shape, ellipse, sprite, inEllipse, ICONS } from './px.js';
 import { drawAnimal } from './animals.js';
 import { drawWreathAndSnowman, drawStockings, drawTree, drawCookies } from './xmas.js';
-import { wallColors, drawOutside, drawHoliday, raining } from './seasons.js';
+import { wallColors, drawOutside, drawHoliday, raining, season } from './seasons.js';
 import { CLOSET, drawCloset } from './clothes.js';
 import { BIG } from './icons.js';
 import { skyAt, sun, roomShade } from './sun.js';
@@ -36,6 +36,7 @@ const HOME = { f: { bed: P.pink, bowl: P.purple }, m: { bed: P.blue, bowl: P.gre
 // Kde sedí kočička (střed spodku).
 const SPOTS = { center: { x: 0, y: 24 }, bed: { x: -82, y: 18 } };
 const BOWL = { x: 74, y: 16 };
+const LAMP = { x: -68, y: -86 };
 const YARN = { x: 106, y: 27 };
 // Nejmenší kus pokoje, který musí být vidět (v pixelech hry).
 const MIN_W = 250, MIN_H = 166, FLOOR_H = 52;
@@ -136,20 +137,28 @@ export function createScene(holder) {
     rect(c, x - 45, y + 4, 1, 68, P.ink);
     rect(c, x + 45, y + 4, 1, 68, P.ink);
     rect(c, x - 44, y + 72, 89, 1, P.ink);
+    // Slunce a měsíc jsou jen v horní části okna, aby je zvířátko nezakrylo.
     if (sky.night) {
-      for (const [sx, sy] of [[-34, 14], [-17, 26], [30, 42], [-39, 9], [8, 12], [37, 30]]) rect(c, x + sx, y + sy, 1, 1, P.white);
-      if (!raining()) {
-        ellipse(c, x + 27, y + 20, 7, 7, P.yellow);
-        ellipse(c, x + 31, y + 18, 6, 6, sky.colors[0], null);
+      // v zimě sněží pořád, hvězdy by se s vločkami pletly
+      if (season() !== 'winter' && !raining()) {
+        for (const [sx, sy] of [[-34, 10], [-17, 18], [8, 9], [37, 30], [-39, 28]]) rect(c, x + sx, y + sy, 1, 1, P.white);
       }
-    } else if (!raining()) {
-      // slunce vychází vlevo, v poledne je nejvýš a zapadá vpravo
-      const sx = x - 32 + Math.round(sky.path * 64);
-      const sy = y + 56 - Math.round(Math.max(0, Math.sin(sky.path * Math.PI)) * Math.min(1, 0.35 + Math.max(0, sky.elevation) / 30) * 42);
-      ellipse(c, sx, sy, 7, 7, sky.phase === 'day' ? P.yellow : P.cat);
-    }
-    if (!sky.night) {
-      for (const [sx, sy] of [[-37, 10], [4, 18]]) sprite(c, x + sx, y + sy, ['....aaaa....', '..aaaaaaaa..', 'aaaaaaaaaaaa'], { a: 'white' });
+      if (!raining()) { // srpek měsíce jedním tvarem, bez tmavého kolečka vedle
+        const full = inEllipse(x + 26, y + 17, 8, 8), bite = inEllipse(x + 30.5, y + 14.5, 7, 7);
+        shape(c, [x + 18, y + 9, x + 34, y + 25], (px, py) => full(px, py) && !bite(px, py), P.yellow);
+      }
+    } else {
+      if (!raining()) {
+        // slunce vychází vlevo, v poledne je nejvýš a zapadá vpravo
+        const sx = x - 30 + Math.round(sky.path * 60);
+        const sy = y + 21 - Math.round(Math.max(0, Math.sin(sky.path * Math.PI)) * 8);
+        ellipse(c, sx, sy, 7, 7, sky.phase === 'day' ? P.yellow : P.cat);
+      }
+      // dva mráčky pomalu plují po obloze
+      for (const [start, cy] of [[10, 9], [55, 27]]) {
+        const cx = x - 44 + ((start + Math.floor(t / 1500)) % 74);
+        sprite(c, cx, y + cy, ['....aaaa.....', '..aaaaaaaa...', '.aaaaaaaaaaa.', 'aaaaaaaaaaaaa'], { a: 'white' });
+      }
     }
     drawOutside(c, ox, oy, sky.night, t);
     rect(c, x, y + 4, 1, 68, P.ink);
@@ -168,7 +177,7 @@ export function createScene(holder) {
 
   const DECO = {
     1() { // obrázek rybičky
-      const x = ox - 104, y = oy - 88;
+      const x = ox - 115, y = oy - 88;
       box(c, x, y, 37, 29, P.purple);
       box(c, x + 3, y + 3, 31, 23, P.white);
       bigIcon(species === 'dog' ? 'bone' : 'fish', x + 6, y + 3);
@@ -215,7 +224,7 @@ export function createScene(holder) {
       box(c, x - 8, oy + 6, 27, 7, P.purple);
     },
     10() { // balónky
-      for (const [dx, dy, col] of [[-126, -90, P.red], [-115, -98, P.yellow], [-113, -80, P.blue]]) {
+      for (const [dx, dy, col] of [[-132, -90, P.red], [-124, -101, P.yellow], [-122, -79, P.blue]]) {
         rect(c, ox + dx, oy + dy + 6, 1, -62 - (dy + 6), P.ink);
         ellipse(c, ox + dx, oy + dy, 5, 6, col);
       }
@@ -319,24 +328,23 @@ export function createScene(holder) {
     bigIcon(bubble, bx + 5, by + 3);
   }
 
-  // ---------- Lampa nad zvířátkem ----------
-  // Visí ze stropu. Když svítí a venku se stmívá, je pod ní teplé světlo.
+  // ---------- Lampička na zdi vedle okna ----------
+  // Je mimo zvířátko i kartu s úkolem, aby byla vždycky vidět. Klepnutím se zhasíná.
   function drawLamp() {
-    const y = oy - 111;
-    if (!flags.dark && sun().elevation < -1) {
-      c.fillStyle = 'rgba(255, 208, 74, 0.13)';
+    const x = ox + LAMP.x, y = oy + LAMP.y;
+    if (!flags.dark) { // teplé světlo okolo, za tmy výraznější
+      c.fillStyle = `rgba(255, 208, 74, ${sun().elevation < -1 ? 0.3 : 0.16})`;
       c.beginPath();
-      c.moveTo(ox - 10, y + 11);
-      c.lineTo(ox + 11, y + 11);
-      c.lineTo(ox + 62, oy + 30);
-      c.lineTo(ox - 61, oy + 30);
+      c.arc(x + 0.5, y + 10, 17, 0, Math.PI * 2);
       c.fill();
     }
-    rect(c, ox, 0, 1, y, P.ink);
-    ellipse(c, ox + 0.5, y + 10, 4, 4, flags.dark ? P.grey : P.yellow);
-    shape(c, [ox - 12, y, ox + 13, y + 10],
-      (px, py) => py < y + 10 && Math.abs(px - ox - 0.5) < 5 + (py - y) * 0.75, P.green);
-    rect(c, ox - 9, y + 7, 19, 1, P.white);
+    rect(c, x, y + 14, 1, 11, P.ink); // provázek k zatáhnutí
+    ellipse(c, x + 0.5, y + 26, 2, 2, P.red);
+    ellipse(c, x + 0.5, y + 14, 4, 4, flags.dark ? P.grey : P.white);
+    shape(c, [x - 8, y, x + 9, y + 13],
+      (px, py) => py < y + 13 && Math.abs(px - x - 0.5) < 4 + (py - y) * 0.33, flags.dark ? P.purple : P.yellow);
+    rect(c, x - 6, y + 10, 13, 1, P.white);
+    box(c, x - 3, y - 4, 7, 4, P.brown);
   }
 
   // ---------- Snímek ----------
@@ -433,8 +441,8 @@ export function createScene(holder) {
     lampHit.hidden = off > 0;
     lampHit.setAttribute('aria-label', flags.dark ? 'Rozsvítit' : 'Zhasnout');
     Object.assign(lampHit.style, {
-      left: (ox - 22) * size + 'px', top: (oy - 116) * size + 'px',
-      width: 44 * size + 'px', height: 28 * size + 'px',
+      left: (ox + LAMP.x - 12) * size + 'px', top: (oy + LAMP.y - 6) * size + 'px',
+      width: 24 * size + 'px', height: 36 * size + 'px',
     });
     Object.assign(closetHit.style, {
       left: (ox + CLOSET.x) * size + 'px', top: (oy + CLOSET.y - 4) * size + 'px',
