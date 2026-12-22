@@ -16,7 +16,7 @@ function show() {
   const { pet } = game;
   $('doneTitle').textContent = `${pet.name} je kompletní!`;
   $('donePic').replaceChildren(portrait(pet.species, pet.gender, pet.color, 'happy', pet.wear));
-  $('doneText').textContent = `Všechny úkoly jsou splněné, hvězdičky posbírané a oblečení koupené. Jste spolu už ${daysTogether(pet)}.\u00a0den.`;
+  $('doneText').textContent = `Všechny úkoly jsou splněné a všechno oblečení koupené. Jste spolu už ${daysTogether(pet)}.\u00a0den.`;
   $('doneAsk').hidden = false;
   $('doneSure').hidden = true;
   $('donePanel').hidden = false;
@@ -45,7 +45,7 @@ $('doneStay').addEventListener('click', () => {
 });
 $('doneNew').addEventListener('click', () => {
   sound.click();
-  $('doneSureText').textContent = `${game.pet.name} zůstane v deníku. S novým zvířátkem začneš od začátku: úkoly, hvězdičky, oblečení i pokojíček.`;
+  $('doneSureText').textContent = `${game.pet.name} zůstane v deníku. S novým zvířátkem začneš od začátku: úkoly, peníze, oblečení i pokojíček.`;
   $('doneAsk').hidden = true;
   $('doneSure').hidden = false;
 });

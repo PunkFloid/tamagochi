@@ -80,18 +80,18 @@ function odd(lo, hi) {
   return n;
 }
 
-// ---------- Obchůdek ----------
-// Ceny podle úrovně. V pokladničce je nejvýš 100 Kč, takže se počítá do 100.
-export const MAX_MONEY = 100;
+// ---------- Obchod ----------
+// Ceny balíčků podle úrovně. Do košíku se vejde nákup nejvýš za 100 Kč, takže se počítá do 100.
+export const MAX_BASKET = 100;
 const PRICES = {
-  food: [[12, 29], [17, 39], [24, 48]],
-  shampoo: [[19, 34], [26, 49], [37, 59]],
+  food: [[14, 29], [17, 38], [24, 46]],
+  milk: [[11, 19], [13, 28], [16, 37]],
+  treat: [[11, 18], [12, 24], [14, 29]],
+  shampoo: [[19, 34], [26, 45], [34, 52]],
 };
 export const makePrice = (kind, level) => odd(...PRICES[kind][level - 1]);
-
-// Co zbude po zaplacení, a kolik chybí, když peníze nestačí.
-export const restExample = (money, price) => ({ a: money, b: price, op: '−', result: money - price });
-export const missingExample = (money, price) => ({ a: price, b: money, op: '−', result: price - money });
+export const plus = (a, b) => ({ a, b, op: '+', result: a + b });
+export const minus = (a, b) => ({ a, b, op: '−', result: a - b });
 
 // ---------- Brigáda v dílně na korálky ----------
 // Tři objednávky a výplata. Výsledek je vždycky počet korálků, který se opravdu nasype do krabičky.
@@ -101,13 +101,8 @@ export function makeOrder(level, kind = ['add', 'fill', 'take'][rnd(0, 2)]) {
   return { ...e, kind };
 }
 
-// Výplata se vejde do pokladničky. Když už je skoro plná, vrátí 0.
-export function makePay(money) {
-  const room = MAX_MONEY - money;
-  if (room < 12) return 0;
-  return odd(Math.min(28, room - 1), Math.min(58, room));
-}
-export const payExample = (money, pay) => ({ a: money, b: pay, op: '+', result: money + pay });
+// Výplata má dvě části, které se sečtou: za práci a spropitné.
+export const makePay = () => ({ work: odd(17, 27), tip: odd(11, 18) });
 
 // Tvary slova podle počtu: 1 korálek, 3 korálky, 27 korálků.
 export const plural = (n, one, few, many) => `${n} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;

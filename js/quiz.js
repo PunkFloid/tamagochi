@@ -1,7 +1,10 @@
 // Otázky z češtiny a prvouky (2. třída). Čisté funkce a texty, bez stránky.
 // V každé otázce je první odpověď ta správná, před zobrazením se zamíchají.
 
-// Čeština je v bludišti a v chytání písmen, prvouka na výletě.
+// Čeština je v bludišti a v chytání písmen, prvouka na výletě (otázky jsou ve world.js).
+
+import { SEASONS, holidayQuestions } from './world.js';
+import { season } from './seasons.js';
 
 const HARD = ['H', 'CH', 'K', 'R', 'D', 'T', 'N'];
 const SOFT = ['Ž', 'Š', 'Č', 'Ř', 'C', 'J', 'Ď', 'Ť', 'Ň'];
@@ -17,49 +20,6 @@ const WORDS = [
   'j[i]skra', 'c[i]hla', 'ř[i]dič', 'ž[i]dle', 'c[i]rkus', 'hod[i]ny', 'd[i]vadlo', 't[i]cho', 'n[i]tka', 't[i]síc',
 ];
 
-// [měsíce, kdy se hodí, otázka, správně, špatně, špatně]
-const WINTER = [12, 1, 2], SPRING = [3, 4, 5], SUMMER = [6, 7, 8], AUTUMN = [9, 10, 11];
-const WORLD = [
-  [[], 'Kolik ročních období má rok?', '4', '3', '12'],
-  [[], 'Kolik měsíců má rok?', '12', '10', '7'],
-  [WINTER, 'Které roční období přijde po zimě?', 'jaro', 'léto', 'podzim'],
-  [SUMMER, 'Které roční období přijde po létu?', 'podzim', 'zima', 'jaro'],
-  [AUTUMN, 'Které roční období přijde po podzimu?', 'zima', 'jaro', 'léto'],
-  [AUTUMN, 'Kdy padá listí ze stromů?', 'na podzim', 'na jaře', 'v létě'],
-  [SUMMER, 'Kdy se sklízí obilí?', 'v létě', 'v zimě', 'na jaře'],
-  [[2, 3], 'Kdy kvetou sněženky?', 'na konci zimy', 'v létě', 'na podzim'],
-  [SPRING, 'Kdy se k nám vracejí vlaštovky?', 'na jaře', 'v zimě', 'na podzim'],
-  [WINTER, 'Kdo spí zimním spánkem?', 'ježek', 'srna', 'zajíc'],
-  [WINTER, 'Který strom je zelený i v zimě?', 'smrk', 'bříza', 'lípa'],
-  [WINTER, 'Který pták u nás zůstává přes zimu?', 'sýkora', 'vlaštovka', 'čáp'],
-  [WINTER, 'Který měsíc patří k zimě?', 'leden', 'červen', 'září'],
-  [SUMMER, 'Který měsíc patří k létu?', 'červenec', 'březen', 'listopad'],
-  [SPRING, 'Kdy začíná jaro?', 'v březnu', 'v lednu', 'v září'],
-  [SUMMER, 'Kdy začíná léto?', 'v červnu', 'v dubnu', 'v prosinci'],
-  [AUTUMN, 'Kdy začíná podzim?', 'v září', 'v červenci', 'v únoru'],
-  [WINTER, 'Kdy začíná zima?', 'v prosinci', 'v říjnu', 'v březnu'],
-  [SUMMER, 'Kdy jsou dny nejdelší?', 'v létě', 'v zimě', 'na podzim'],
-  [[12], 'Kdy je Štědrý den?', '24. prosince', '31. prosince', '6. prosince'],
-  [[12], 'Kolik svíček je na adventním věnci?', '4', '3', '7'],
-  [[12], 'Kdy chodí Mikuláš?', '5. prosince večer', '1. ledna ráno', 'o Velikonocích'],
-  [[12], 'Která ryba patří ke štědrovečerní večeři?', 'kapr', 'žralok', 'sleď'],
-  [[12, 1], 'Kdy je Silvestr?', '31. prosince', '24. prosince', '1. ledna'],
-  [[12, 1], 'Kdy je Nový rok?', '1. ledna', '31. prosince', '1. září'],
-  [[12, 1], 'Kdo patří mezi tři krále?', 'Melichar', 'Mikuláš', 'Martin'],
-  [[1], 'Kdy slavíme Tři krále?', '6. ledna', '6. prosince', '1. května'],
-  [[2], 'Co si lidé oblékají o masopustu?', 'masky', 'plavky', 'pyžama'],
-  [[3, 4], 'Kdy slavíme Velikonoce?', 'na jaře', 'na podzim', 'v zimě'],
-  [[3, 4], 'Co se o Velikonocích barví?', 'vajíčka', 'kaštany', 'šišky'],
-  [[3, 4], 'S čím se chodí na velikonoční koledu?', 's pomlázkou', 's lampionem', 's kytarou'],
-  [[4], 'Kdy se pálí čarodějnice?', '30. dubna', '30. října', '1. ledna'],
-  [[5], 'Ve kterém měsíci slavíme Den matek?', 'v květnu', 'v březnu', 'v září'],
-  [[5, 6], 'Kdy je Den dětí?', '1. června', '1. září', '8. března'],
-  [[9], 'Kdy začíná školní rok?', 'v září', 'v lednu', 'v červnu'],
-  [[11], 'Co se peče na svatého Martina?', 'husa', 'kapr', 'beránek'],
-  [[10, 11], 'Co lidé nosí na hroby o Dušičkách?', 'svíčky a květiny', 'pomlázky', 'balónky'],
-  [[10], 'Co slavíme 28. října?', 'vznik Československa', 'Den dětí', 'Velikonoce'],
-];
-
 const rnd = (n) => Math.floor(Math.random() * n);
 const pick = (list) => list[rnd(list.length)];
 export function shuffle(list) {
@@ -71,10 +31,11 @@ export function shuffle(list) {
   return out;
 }
 
-// Vybere otázku, která v poslední době nebyla.
+// Vybere otázku, která v poslední době nebyla. Když už byly všechny, vezme jednu z nejdávnějších.
 function fresh(list, key, seen) {
   const unseen = list.filter((x) => !seen.includes(key(x)));
-  return pick(unseen.length ? unseen : list);
+  if (unseen.length) return pick(unseen);
+  return pick([...list].sort((a, b) => seen.lastIndexOf(key(a)) - seen.lastIndexOf(key(b))).slice(0, Math.ceil(list.length / 4)));
 }
 
 function wordQuestion(seen) {
@@ -109,10 +70,8 @@ function consonantQuestion() {
   return { id: 'which-' + letter, subject: 'cz', say: `Která souhláska je ${kind}?`, right: letter, options: shuffle([letter, ...others]), hint: LISTS };
 }
 
-function worldQuestion(list, seen) {
-  const [, say, right, ...wrong] = fresh(list, (q) => q[1], seen);
-  return { id: say, subject: 'pr', say, right, options: shuffle([right, ...wrong]), hint: 'Zkus to ještě jednou.' };
-}
+const OTHER = 0.1;   // kolik otázek na výletě je z jiného ročního období
+const HOLIDAY = 0.4; // jak často se ptát na blízký svátek, když nějaký je
 
 // Troje dveře v bludišti: dvakrát i/y ve slově a jednou tvrdé, měkké a obojetné souhlásky.
 export function mazeQuestions(seen = []) {
@@ -120,12 +79,19 @@ export function mazeQuestions(seen = []) {
   return shuffle([first, wordQuestion([...seen, first.id]), consonantQuestion()]);
 }
 
-// Tři otázky na výlet. První se týká toho, co je zrovna za období a svátky.
-export function tripQuestions(seen = [], month = new Date().getMonth() + 1) {
-  const out = [worldQuestion(WORLD.filter((q) => q[0].includes(month)), seen)];
+// Tři otázky na výlet: z tohoto ročního období a o blízkých svátcích, jen občas odjinud.
+export function tripQuestions(seen = [], now = new Date()) {
+  const here = season(now);
+  const near = holidayQuestions(now);
+  const others = Object.keys(SEASONS).filter((s) => s !== here).flatMap((s) => SEASONS[s]);
+  const out = [];
   while (out.length < 3) {
     const used = out.map((q) => q.id);
-    out.push(worldQuestion(WORLD.filter((q) => !used.includes(q[1])), [...seen, ...used]));
+    const from = Math.random() < OTHER ? others : Math.random() < HOLIDAY && near.length ? near : SEASONS[here];
+    let list = from.filter((q) => !used.includes(q[0]));
+    if (!list.length) list = SEASONS[here].filter((q) => !used.includes(q[0]));
+    const [say, right, ...wrong] = fresh(list, (q) => q[0], seen);
+    out.push({ id: say, subject: 'pr', say, right, options: shuffle([right, ...wrong]), hint: 'Zkus to ještě jednou.' });
   }
   return out;
 }

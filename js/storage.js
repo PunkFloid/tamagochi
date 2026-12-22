@@ -25,13 +25,14 @@ function emptySave() {
     colors: 2,   // verze barev zvířátek
     tasks: { done: [], progress: {} }, // progress: kolikrát už se povedlo u úkolů "několikrát"
     math: { v: 2, feed: 2, shop: 2 }, // obtížnost počítání (1–3)
-    points: 0,   // dílky do hvězdiček
-    starSize: 2, // kolik dílků je jedna hvězdička (podle toho jsou počítané points)
-    shampoo: 0,  // na kolik koupelí ještě je
-    money: 80,   // koruny v pokladničce (0 až 100)
-    shopping: {}, // rozdělaný nákup jídla nebo šamponu
+    points: 0,   // kolik odměn už dítě dostalo (skříň, vánoční ozdoby)
+    starSize: 2, // jen kvůli převodu starých her
+    currency: 2, // 2 = všechno je v korunách, dřív byly vedle nich hvězdičky
+    money: 80,   // koruny v peněžence
+    stock: { food: 0, milk: 0, treat: 0, shampoo: 0 }, // zásoby doma
+    prices: {},  // ceny, které jsou teď v obchodě
+    basket: null, // rozdělaný nákup
     job: null,   // rozdělaná brigáda
-    spent: 0,    // utracené hvězdičky (oblečení i pokojíček)
     room: { owned: [], use: {}, hidden: [] }, // věci do pokojíčku
     quiz: { seen: [] }, // nedávné otázky, ať se neopakují
     counts: {},  // počítadla do deníku
@@ -92,6 +93,22 @@ export function reset() {
 
 const OLD_DECORATIONS = ['picture', 'plant', 'neckbow', 'rug', 'lights', 'pillow', 'mouse', 'stars', 'post', 'balloons', 'clock', 'cake'];
 
+// Dřív byly hvězdičky (dva dílky = hvězdička) a zvlášť koruny. Ceny jsou teď 25krát větší číslo
+// než dřív v hvězdičkách, takže se za převedené peníze dá koupit přesně to samé.
+function toOneCurrency(merged, data) {
+  const stars = Math.max(0, Math.floor(merged.points / 2) - (merged.spent || 0));
+  merged.money = (data.money ?? 80) + stars * 25 + (merged.points % 2) * 10;
+  merged.stock = {
+    ...emptySave().stock,
+    food: (data.pets || []).some((p) => p.hasFood) ? 1 : 0,
+    shampoo: data.shampoo || 0,
+  };
+  if (merged.job) merged.job = { ...merged.job, pay: null };
+  for (const pet of merged.pets || []) delete pet.hasFood;
+  for (const k of ['spent', 'shampoo', 'shopping', 'today']) delete merged[k];
+  merged.currency = 2;
+}
+
 // Až se změní formát uložené hry, sem přibude převod ze staré verze.
 export function migrate(data) {
   const base = emptySave();
@@ -118,6 +135,7 @@ export function migrate(data) {
     }
     merged.spent = merged.wardrobe?.spent || 0;
   }
+  if (!data.currency) toOneCurrency(merged, data);
   if (!data.colors) {
     // Dřív měli psi pod stejnou barvou jiný odstín než kočky. Založeným psům zůstane, jak vypadali.
     const keep = (pet) => {

@@ -1,4 +1,4 @@
-// Věci do pokojíčku, které se kupují za hvězdičky. Každá má svoje pevné místo, takže se nic nepřekrývá.
+// Věci do pokojíčku, které se kupují v obchodě. Ceny jsou v korunách. Každá má svoje pevné místo, takže se nic nepřekrývá.
 // Souřadnice: (ox, oy) je střed podlahy u zdi, záporné y jde nahoru po zdi.
 // e = { species, t, W, tall } (tall = obrazovka nastojato, volné místo je nahoře na zdi)
 
@@ -27,20 +27,20 @@ const spot = (e, wide, tall) => (e.tall ? tall : wide);
 // area = [x, y, šířka, výška] výřez pro obrázek v nabídce
 export const ROOM = {
   // ---------- Věci ----------
-  picture: { group: 'thing', name: 'obrázek', price: 1, area: [-119, -90, 41, 33], draw(c, ox, oy, e) {
+  picture: { group: 'thing', name: 'obrázek', price: 25, area: [-119, -90, 41, 33], draw(c, ox, oy, e) {
     const x = ox - 117, y = oy - 88;
     box(c, x, y, 37, 29, P.purple);
     box(c, x + 3, y + 3, 31, 23, P.white);
     big(c, e.species === 'dog' ? 'bone' : 'fish', x + 6, y + 3);
   } },
-  plant: { group: 'thing', name: 'kytička', price: 1, area: [79, -84, 34, 34], draw(c, ox, oy) {
+  plant: { group: 'thing', name: 'kytička', price: 25, area: [79, -84, 34, 34], draw(c, ox, oy) {
     box(c, ox + 89, oy - 64, 15, 12, P.red);
     for (const [x, y] of [[85, -76], [96, -82], [103, -72]]) {
       rect(c, ox + 96, oy + y + 4, 1, -64 - (y + 4), P.ink);
       ellipse(c, ox + x + 4, oy + y + 3, 5, 4, P.green);
     }
   } },
-  lights: { group: 'thing', name: 'světýlka', price: 2, area: [-30, -124, 60, 18], draw(c, ox, oy, e) {
+  lights: { group: 'thing', name: 'světýlka', price: 50, area: [-30, -124, 60, 18], draw(c, ox, oy, e) {
     const colors = [P.yellow, P.pink, P.blue, P.purple];
     let prev = null;
     for (let x = 0; x <= e.W; x += 2) {
@@ -50,10 +50,10 @@ export const ROOM = {
       if (x % 18 === 0) box(c, x - 2, y + 1, 5, 5, colors[(x / 18 + Math.floor(e.t / 700)) % 4]);
     }
   } },
-  pillow: { group: 'thing', name: 'polštářek', price: 1, area: [-72, 1, 17, 14], draw(c, ox, oy) {
+  pillow: { group: 'thing', name: 'polštářek', price: 25, area: [-72, 1, 17, 14], draw(c, ox, oy) {
     sprite(c, ox - 68, oy + 4, ICONS.heart[0], ICONS.heart[1]);
   } },
-  mouse: { group: 'thing', name: 'myška', dog: 'kachnička', price: 1, area: [25, 33, 32, 20], draw(c, ox, oy, e) {
+  mouse: { group: 'thing', name: 'myška', dog: 'kachnička', price: 25, area: [25, 33, 32, 20], draw(c, ox, oy, e) {
     const x = ox + 40, y = oy + 46;
     if (e.species === 'dog') { // gumová kachnička
       ellipse(c, x, y, 8, 5, P.yellow);
@@ -67,10 +67,10 @@ export const ROOM = {
     rect(c, x - 4, y - 1, 1, 1, P.ink);
     sprite(c, x + 8, y - 3, ['...ii', '..i..', 'ii...'], { i: 'ink' });
   } },
-  stars: { group: 'thing', name: 'hvězdičky na zeď', price: 2, area: [60, -103, 62, 42], draw(c, ox, oy) {
+  stars: { group: 'thing', name: 'hvězdičky na zeď', price: 50, area: [60, -103, 62, 42], draw(c, ox, oy) {
     for (const [x, y] of [[64, -100], [110, -98], [65, -72]]) sprite(c, ox + x, oy + y, ICONS.star[0], ICONS.star[1]);
   } },
-  post: { group: 'thing', name: 'škrabadlo', dog: 'bouda', price: 4, area: [-128, -60, 46, 76], draw(c, ox, oy, e) {
+  post: { group: 'thing', name: 'škrabadlo', dog: 'bouda', price: 100, area: [-128, -60, 46, 76], draw(c, ox, oy, e) {
     // Naležato stojí v rohu vedle pelíšku. Nastojato tam není místo, a tak se při spánku uklidí.
     if (e.tall && e.lying) return;
     const at = ox - spot(e, 60, 0);
@@ -88,13 +88,13 @@ export const ROOM = {
     box(c, x - 7, oy - 52, 25, 7, P.purple);
     box(c, x - 8, oy + 6, 27, 7, P.purple);
   } },
-  balloons: { group: 'thing', name: 'balónky', price: 2, area: [-141, -110, 30, 50], draw(c, ox, oy) {
+  balloons: { group: 'thing', name: 'balónky', price: 50, area: [-141, -110, 30, 50], draw(c, ox, oy) {
     for (const [dx, dy, col] of [[-133, -90, P.red], [-126, -101, P.yellow], [-124, -79, P.blue]]) {
       rect(c, ox + dx, oy + dy + 6, 1, -62 - (dy + 6), P.ink);
       ellipse(c, ox + dx, oy + dy, 5, 6, col);
     }
   } },
-  clock: { group: 'thing', name: 'hodiny', price: 3, area: [75, -109, 25, 25], draw(c, ox, oy, e) {
+  clock: { group: 'thing', name: 'hodiny', price: 75, area: [75, -109, 25, 25], draw(c, ox, oy, e) {
     const x = ox + 87, y = oy - 97, now = e.now || new Date();
     ellipse(c, x, y, 10, 10, P.purple);
     ellipse(c, x, y, 7.5, 7.5, P.white);
@@ -103,14 +103,14 @@ export const ROOM = {
     hand(now.getMinutes() / 60, 6);
     hand((now.getHours() % 12 + now.getMinutes() / 60) / 12, 3.5);
   } },
-  cake: { group: 'thing', name: 'dort', price: 2, area: [-56, 30, 28, 22], draw(c, ox, oy) {
+  cake: { group: 'thing', name: 'dort', price: 50, area: [-56, 30, 28, 22], draw(c, ox, oy) {
     const x = ox - 42, y = oy + 47;
     box(c, x - 10, y - 8, 21, 11, P.light);
     rect(c, x - 9, y - 7, 19, 3, P.pink);
     rect(c, x, y - 13, 1, 5, P.blue);
     rect(c, x, y - 15, 1, 2, P.yellow);
   } },
-  map: { group: 'thing', name: 'mapa', price: 4, area: [-186, -152, 42, 30], draw(c, ox, oy, e) {
+  map: { group: 'thing', name: 'mapa', price: 100, area: [-186, -152, 42, 30], draw(c, ox, oy, e) {
     const [dx, dy] = spot(e, [-184, -150], [-136, -166]);
     const x = ox + dx, y = oy + dy;
     box(c, x, y, 38, 26, P.brown);
@@ -121,7 +121,7 @@ export const ROOM = {
     ellipse(c, x + 28, y + 17, 4, 3, P.green, null);
     rect(c, x + 25, y + 7, 2, 2, P.red);
   } },
-  aqua: { group: 'thing', name: 'akvárium', price: 6, area: [-186, -103, 42, 33], draw(c, ox, oy, e) {
+  aqua: { group: 'thing', name: 'akvárium', price: 150, area: [-186, -103, 42, 33], draw(c, ox, oy, e) {
     const [dx, dy] = spot(e, [-184, -101], [-50, -166]);
     const x = ox + dx, y = oy + dy;
     box(c, x + 2, y, 34, 24, P.blue);
@@ -135,7 +135,7 @@ export const ROOM = {
     rect(c, fx + (back ? -3 : 2), y + 10, 1, 1, P.ink);
     box(c, x, y + 24, 38, 5, P.floor2);
   } },
-  books: { group: 'thing', name: 'polička s knihami', price: 5, area: [132, -112, 50, 26], draw(c, ox, oy, e) {
+  books: { group: 'thing', name: 'polička s knihami', price: 125, area: [132, -112, 50, 26], draw(c, ox, oy, e) {
     const [dx, dy] = spot(e, [134, -110], [2, -160]);
     const x = ox + dx, y = oy + dy;
     [[2, 5, 15, P.red], [7, 6, 13, P.blue], [13, 5, 16, P.yellow], [18, 7, 12, P.green], [25, 5, 15, P.purple], [30, 6, 13, P.pink]]
@@ -143,7 +143,7 @@ export const ROOM = {
     ellipse(c, x + 41, y + 13, 4, 4, P.sky);
     box(c, x, y + 18, 46, 5, P.floor2);
   } },
-  rocket: { group: 'thing', name: 'plakát s raketou', price: 4, area: [142, -152, 32, 34], draw(c, ox, oy, e) {
+  rocket: { group: 'thing', name: 'plakát s raketou', price: 100, area: [142, -152, 32, 34], draw(c, ox, oy, e) {
     const [dx, dy] = spot(e, [144, -150], [66, -168]);
     const x = ox + dx, y = oy + dy;
     box(c, x, y, 28, 30, '#4a5590');
@@ -156,35 +156,35 @@ export const ROOM = {
 
   // ---------- Koberec ----------
   'no-rug': { group: 'rug', name: 'bez koberce', price: 0, area: RUG, draw() {} },
-  rug: { group: 'rug', name: 'modrý', price: 2, area: RUG, draw: rug(P.blue, P.white) },
-  'rug-pink': { group: 'rug', name: 'růžový', price: 3, area: RUG, draw: rug(P.pink, P.yellow) },
-  'rug-rainbow': { group: 'rug', name: 'duhový', price: 6, area: RUG, draw(c, ox, oy) {
+  rug: { group: 'rug', name: 'modrý', price: 50, area: RUG, draw: rug(P.blue, P.white) },
+  'rug-pink': { group: 'rug', name: 'růžový', price: 75, area: RUG, draw: rug(P.pink, P.yellow) },
+  'rug-rainbow': { group: 'rug', name: 'duhový', price: 150, area: RUG, draw(c, ox, oy) {
     [P.red, P.cat, P.yellow, P.green, P.blue, P.purple].forEach((col, i) => ellipse(c, ox, oy + 26, 52 - i * 8, 10 - i * 1.5, col, i ? null : P.ink));
   } },
 
   // ---------- Zeď ----------
   'wall-season': { group: 'wall', name: 'podle ročního období', price: 0, colors: () => wallColors(), pattern: 'cross' },
-  'wall-stripes': { group: 'wall', name: 'proužky', price: 4, colors: () => ['#cfe3f0', '#b4d0e4'], pattern: 'stripes' },
-  'wall-dots': { group: 'wall', name: 'puntíky', price: 4, colors: () => ['#f6c9d2', '#eda6b5'], pattern: 'dots' },
-  'wall-hearts': { group: 'wall', name: 'srdíčka', price: 5, colors: () => ['#dccdf0', '#c2abe0'], pattern: 'hearts' },
-  'wall-night': { group: 'wall', name: 'hvězdná obloha', price: 7, colors: () => ['#66709f', '#ffd98a'], pattern: 'stars' },
+  'wall-stripes': { group: 'wall', name: 'proužky', price: 100, colors: () => ['#cfe3f0', '#b4d0e4'], pattern: 'stripes' },
+  'wall-dots': { group: 'wall', name: 'puntíky', price: 100, colors: () => ['#f6c9d2', '#eda6b5'], pattern: 'dots' },
+  'wall-hearts': { group: 'wall', name: 'srdíčka', price: 125, colors: () => ['#dccdf0', '#c2abe0'], pattern: 'hearts' },
+  'wall-night': { group: 'wall', name: 'hvězdná obloha', price: 175, colors: () => ['#66709f', '#ffd98a'], pattern: 'stars' },
 
   // ---------- Závěsy ----------
   'curtain-pink': { group: 'curtain', name: 'růžové', price: 0, colors: () => [P.pink, P.red] },
-  'curtain-blue': { group: 'curtain', name: 'modré', price: 2, colors: () => [P.blue, '#4a8fc8'] },
-  'curtain-green': { group: 'curtain', name: 'zelené', price: 2, colors: () => [P.green, '#4c8a46'] },
-  'curtain-yellow': { group: 'curtain', name: 'žluté', price: 2, colors: () => [P.yellow, '#e8a530'] },
+  'curtain-blue': { group: 'curtain', name: 'modré', price: 50, colors: () => [P.blue, '#4a8fc8'] },
+  'curtain-green': { group: 'curtain', name: 'zelené', price: 50, colors: () => [P.green, '#4c8a46'] },
+  'curtain-yellow': { group: 'curtain', name: 'žluté', price: 50, colors: () => [P.yellow, '#e8a530'] },
 
   // ---------- Pelíšek ----------
   'bed-home': { group: 'bed', name: 'původní', price: 0, colors: (g) => [g === 'm' ? P.blue : P.pink, P.white] },
-  'bed-purple': { group: 'bed', name: 'fialový', price: 3, colors: () => [P.purple, '#e6d8f5'] },
-  'bed-green': { group: 'bed', name: 'zelený', price: 3, colors: () => [P.green, '#e4f0c8'] },
-  'bed-gold': { group: 'bed', name: 'zlatý', price: 6, colors: () => [P.yellow, P.pink] },
+  'bed-purple': { group: 'bed', name: 'fialový', price: 75, colors: () => [P.purple, '#e6d8f5'] },
+  'bed-green': { group: 'bed', name: 'zelený', price: 75, colors: () => [P.green, '#e4f0c8'] },
+  'bed-gold': { group: 'bed', name: 'zlatý', price: 150, colors: () => [P.yellow, P.pink] },
 
   // ---------- Podlaha ----------
   'floor-wood': { group: 'floor', name: 'dřevěná', price: 0, colors: () => [P.floor, P.floor2, P.light] },
-  'floor-light': { group: 'floor', name: 'světlé dřevo', price: 4, colors: () => ['#dcb98a', '#c79a6b', P.white] },
-  'floor-tiles': { group: 'floor', name: 'kostky', price: 5, colors: () => ['#e9d3ae', '#b9b6c9', P.white], tiles: true },
+  'floor-light': { group: 'floor', name: 'světlé dřevo', price: 100, colors: () => ['#dcb98a', '#c79a6b', P.white] },
+  'floor-tiles': { group: 'floor', name: 'kostky', price: 125, colors: () => ['#e9d3ae', '#b9b6c9', P.white], tiles: true },
 };
 
 export const DEFAULTS = { rug: 'no-rug', wall: 'wall-season', curtain: 'curtain-pink', bed: 'bed-home', floor: 'floor-wood' };

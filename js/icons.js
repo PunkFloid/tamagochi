@@ -136,6 +136,30 @@ export const BIG = {
     all(c, (x, y) => x > 7 && x < 17 && y > 13 && y < 19, P.white, null);
     all(c, any(el(12, 16.5, 2, 2), inPoly([[12, 13], [14, 16], [10, 16]])), P.blue, null);
   },
+  shop(c) { // krámek s pruhovanou stříškou
+    solid(c, (x, y) => x > 3 && x < 21 && y > 9 && y < 22, '#fff6e0', '#d9b98a', 1, 1);
+    rect(c, 6, 13, 5, 9, P.brown);
+    rect(c, 9, 17, 1, 2, P.yellow);
+    all(c, (x, y) => x > 12 && x < 19 && y > 12 && y < 18, P.sky);
+    const roof = inPoly([[4, 2], [20, 2], [23, 10], [1, 10]]);
+    all(c, any(roof, ...[4, 9, 15, 20].map((x) => both(el(x, 10, 2.9, 2.6), (px, y) => y >= 10))), P.red);
+    for (const x of [6, 14]) all(c, both(roof, (px, y) => px > x && px < x + 4), P.white, null);
+  },
+  milk(c) { // krabice mléka
+    solid(c, any((x, y) => x > 5 && x < 19 && y > 8 && y < 23, inPoly([[8, 3], [16, 3], [19, 9], [5, 9]])), P.white, P.grey, 2, 1);
+    rect(c, 8, 1, 8, 3, P.blue);
+    all(c, (x, y) => x > 6 && x < 18 && y > 11 && y < 19, P.blue, null);
+    all(c, any(el(12, 16, 2.4, 2.4), inPoly([[12, 11.5], [14, 15], [10, 15]])), P.white, null);
+  },
+  treat(c) { // sáček s pamlsky
+    solid(c, any((x, y) => x > 4 && x < 20 && y > 6 && y < 23, inPoly([[6, 1], [18, 1], [20, 7], [4, 7]])), P.cat, '#c96a2a', 2, 1);
+    rect(c, 5, 6, 14, 2, P.brown);
+    all(c, any(el(12, 17, 3.6, 2.8), el(8.3, 13, 1.4, 1.7), el(12, 11.5, 1.4, 1.7), el(15.7, 13, 1.4, 1.7)), '#fff6e0', null);
+  },
+  bow(c) {
+    solid(c, any(inPoly([[2, 5], [12, 12], [2, 19]]), inPoly([[22, 5], [12, 12], [22, 19]])), P.pink, '#b83f68', 1, 2);
+    solid(c, el(12, 12, 3.4, 3.8), P.pink, '#b83f68', 1, 1);
+  },
   basket(c) {
     all(c, both((x, y) => y < 11, (x, y) => el(12, 11, 8.5, 9)(x, y) && !el(12, 11, 6, 6.5)(x, y)), P.brown);
     const f = inPoly([[3, 11], [21, 11], [18, 22], [6, 22]]);

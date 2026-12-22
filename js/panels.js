@@ -11,12 +11,12 @@ import { portrait } from './animals.js';
 import { GROUPS, ROOM, itemName, thumbnail, used } from './room.js';
 import { BADGES, FINDS, badgeValue, daysTogether } from './diary.js';
 import { XMAS_TEXTS } from './xmas.js';
-import { balance, pips, spend, starWord, xmasCount } from './rewards.js';
+import { balance, spend, xmasCount } from './rewards.js';
 import { dailyState, emit, progressText, waitState } from './progress.js';
-import { PRACTICE_PER_DAY, completion, newTask, repeatTask, today } from './pace.js';
+import { EARN_PER_DAY, completion, newTask, repeatTask, today } from './pace.js';
 import { render } from './view.js';
 
-// ---------- Nákup za hvězdičky (společné pro oblečení i pokojíček) ----------
+// ---------- Nákup (společné pro oblečení i pokojíček) ----------
 let asking = null; // věc, u které čekáme na druhé klepnutí "koupit"
 
 // Vrátí zprávu, nebo null, když se právě koupilo.
@@ -25,7 +25,7 @@ function tryBuy(id, cost) {
   if (missing > 0) {
     asking = null;
     sound.click();
-    return `Ještě ti chybí ${missing} ${starWord(missing)}.`;
+    return `Ještě ti chybí ${missing} Kč.`;
   }
   if (asking !== id) { // první klepnutí se jen zeptá
     asking = id;
@@ -40,7 +40,7 @@ function tryBuy(id, cost) {
 
 function offer({ id, name, pic, cost, mine, selected, onClick }) {
   const b = el('button', 'wear' + (selected ? ' selected' : '') + (mine ? '' : ' shop') + (asking === id ? ' asking' : ''),
-    `<span class="pic"></span><span>${name}</span>${mine ? '' : `<span class="cost">${asking === id ? 'Koupit? ' : ''}${icon('star')} ${cost}</span>`}`);
+    `<span class="pic"></span><span>${name}</span>${mine ? '' : `<span class="cost">${asking === id ? 'Koupit? ' : ''}${cost}&nbsp;Kč</span>`}`);
   b.querySelector('.pic').append(pic);
   b.addEventListener('click', onClick);
   return b;
@@ -53,7 +53,7 @@ export function openWardrobe(message = '') {
   const shop = forSale(pet.gender);
   const look = (wear) => portrait(pet.species, pet.gender, pet.color, 'happy', wear);
   $('wardrobeLook').replaceChildren(look(pet.wear));
-  $('wardrobeStars').innerHTML = `Máš ${icon('star')} ${balance()}`;
+  $('wardrobeStars').innerHTML = `Máš ${icon('coin')} ${balance()}&nbsp;Kč`;
   $('wardrobeNext').textContent = message;
   const list = $('wardrobeList');
   const top = list.scrollTop;
@@ -118,7 +118,7 @@ export function closePanels() {
   asking = null;
 }
 
-const starsLine = () => el('p', 'stars-line', `Máš ${icon('star')} ${balance()} ${pips()}`);
+const starsLine = () => el('p', 'stars-line', `Máš ${icon('coin')} ${balance()}&nbsp;Kč`);
 
 function row(cls, mark, text) {
   return el('li', cls, `<span class="mark">${mark}</span><span>${text}</span>`);
@@ -138,17 +138,17 @@ function tasksTab() {
   if (!main && TASKS.some((t) => !data.tasks.done.includes(t.id))) list.append(row('todo', icon('sun'), 'Další nové úkoly přijdou zítra.'));
   if (old) list.append(row('current', icon(old.icon), `${old.text(x)}${progressText(old, data.repeat)}<small>Úkol na zopakování</small>`));
   const out = [starsLine(), list];
-  if (limit.isOn()) out.push(el('p', 'small', `Dílky za příklady, hry a výlety: dnes ${Math.min(PRACTICE_PER_DAY, today(data).practice)} z ${PRACTICE_PER_DAY}.`));
+  if (limit.isOn()) out.push(el('p', 'small', `Dnes vyděláno na brigádách, hrách a výletech: ${today(data).earned} Kč. Nejvýš to může být ${EARN_PER_DAY} Kč.`));
   if (day) {
     const today = el('ol', 'tasks');
     for (const t of day.tasks) {
       const done = day.done.includes(t.id);
       today.append(row(done ? 'done' : 'current', done ? '✓' : icon(t.icon), t.text(x) + progressText(t, data.daily)));
     }
-    out.push(el('h3', '', 'Dnešní úkoly'), today, el('p', 'small', 'Za všechny tři je hvězdička navíc. Zítra budou jiné.'));
+    out.push(el('h3', '', 'Dnešní úkoly'), today, el('p', 'small', 'Za všechny tři je 20 Kč navíc. Zítra budou jiné.'));
   }
   if (xmas !== null) {
-    out.push(el('p', 'small', `Vánoční ozdoby: ${xmas} z ${XMAS_TEXTS.length}. ${xmas < XMAS_TEXTS.length ? 'Další přibude za úkol nebo příklad.' : 'Máš všechny!'}`));
+    out.push(el('p', 'small', `Vánoční ozdoby: ${xmas} z ${XMAS_TEXTS.length}. ${xmas < XMAS_TEXTS.length ? 'Další přibude za úkol, hru, výlet nebo brigádu.' : 'Máš všechny!'}`));
   }
   const done = [...TASKS, ...WAIT_TASKS].filter((t) => data.tasks.done.includes(t.id)).reverse();
   if (done.length) {

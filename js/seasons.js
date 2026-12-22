@@ -2,6 +2,7 @@
 // Všechno se pozná jen z data v iPadu, internet není potřeba.
 
 import { P, rect, box, shape, ellipse, sprite, inEllipse, ICONS } from './px.js';
+import { easter } from './world.js';
 
 export function season(now = new Date()) {
   return ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][now.getMonth()];
@@ -14,16 +15,6 @@ const WALLS = {
   autumn: ['#ecb184', '#dd9a6c'],
 };
 export const wallColors = (now) => WALLS[season(now)];
-
-// Velikonoční neděle (gregoriánský výpočet).
-function easter(year) {
-  const a = year % 19, b = Math.floor(year / 100), c = year % 100;
-  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
-  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
-  const m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const n = h + l - 7 * m + 114;
-  return new Date(year, Math.floor(n / 31) - 1, (n % 31) + 1);
-}
 
 // Svátek, který je právě blízko, nebo null. Vánoce řeší xmas.js.
 export function holiday(now = new Date()) {

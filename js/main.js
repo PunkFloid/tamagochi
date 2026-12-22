@@ -12,7 +12,7 @@ import { checkBadges, hasCloset, syncWardrobe, xmasCount } from './rewards.js';
 import { checkGoals, renderTaskCard, showNews, watchTasks } from './progress.js';
 import { dozeOff, endMode, feed, sleepButton, wakeUp, wash } from './care.js';
 import { setOnClosed, close as closeOverlay } from './overlay.js';
-import { work } from './lessons.js';
+import { shop } from './shop.js';
 import { chooseGame } from './games.js';
 import { trip } from './trip.js';
 import { setup } from './setup.js';
@@ -59,7 +59,7 @@ for (const [key, e] of Object.entries(statEls)) e.addEventListener('click', () =
 const ACTIONS = {
   feed, wash, sleep: sleepButton,
   play() { endMode(); chooseGame(); },
-  job() { endMode(); work(); },
+  shop() { endMode(); shop(); },
   trip() {
     endMode();
     if (!trip()) toast(`${w().name} je na výlet moc ${w().g('unavená', 'unavený')}. Nejdřív spánek.`, 4000);

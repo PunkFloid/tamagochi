@@ -1,11 +1,11 @@
-// Obrazovka přes celou hru: nákup, brigáda, hry a výlety. Nahoře má návrat, nadpis a hvězdičky.
+// Obrazovka přes celou hru: nákup, brigáda, hry a výlety. Nahoře má návrat, nadpis a peníze.
 
 import { icon } from './px.js';
 import { portrait } from './animals.js';
 import { data, game } from './state.js';
 import { el } from './ui.js';
 import * as sound from './sound.js';
-import { balance, pips } from './rewards.js';
+import { balance } from './rewards.js';
 
 const root = el('div', 'math');
 root.hidden = true;
@@ -38,7 +38,7 @@ export function close() {
   onClosed();
 }
 
-const meter = () => `${icon('star')}<span>${balance()}</span>${pips()}`;
+const meter = () => `${icon('coin')}<span>${balance()}&nbsp;Kč</span>`;
 export const refreshMeter = () => { const m = root.querySelector('.math-stars'); if (m) m.innerHTML = meter(); };
 
 // Otevře novou obrazovku a vrátí její obsah. step = "Krok 1 ze 2".
@@ -72,12 +72,12 @@ export function petPicture() {
 }
 
 // Závěrečná obrazovka hry nebo výletu.
-export function finish(title, text, { again, picture = null } = {}) {
+export function finish(title, text, { again, home: other, picture = null, glad = true } = {}) {
   const body = screen(title, { cls: 'end' });
   const who = petPicture();
   const row = el('div', 'choice');
-  const home = el('button', 'math-btn', 'Domů');
-  home.addEventListener('click', () => { sound.click(); close(); });
+  const home = el('button', 'math-btn', other?.label || 'Domů');
+  home.addEventListener('click', () => { sound.click(); (other?.run || close)(); });
   row.append(home);
   if (again) {
     const more = el('button', 'math-btn primary', again.label);
@@ -87,11 +87,12 @@ export function finish(title, text, { again, picture = null } = {}) {
   body.append(who);
   if (picture) body.append(el('div', 'end-pic', picture));
   body.append(el('p', 'math-say', text), row);
+  if (!glad) return;
   who.react('happy');
   sound.star();
 }
 
 // Nedávné otázky, ať se neopakují.
 export function remember(ids) {
-  data.quiz.seen = [...data.quiz.seen, ...ids].slice(-30);
+  data.quiz.seen = [...data.quiz.seen, ...ids].slice(-200);
 }

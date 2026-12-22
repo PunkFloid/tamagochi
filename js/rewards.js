@@ -1,55 +1,49 @@
-// Odměny: dílky, hvězdičky, vánoční ozdoby, skříň, odznaky a počítadla do deníku.
+// Odměny: peníze, vánoční ozdoby, skříň, odznaky a počítadla do deníku.
 
 import { data, game, save } from './state.js';
 import { scene } from './ui.js';
 import { xmasSeason, XMAS_TEXTS } from './xmas.js';
 import { STEP, FREE } from './clothes.js';
 import { newBadges } from './diary.js';
-import { practice } from './pace.js';
+import { earn } from './pace.js';
 
-// ---------- Hvězdičky ----------
-// Každý splněný úkol i každý příklad napoprvé je jeden dílek. Dva dílky jsou hvězdička.
-export const STAR_SIZE = 2;
-export const starCount = () => Math.floor(data.points / STAR_SIZE);
-// Hvězdičky, které ještě nejsou utracené.
-export const balance = () => starCount() - data.spent;
-export const starWord = (n) => (n === 1 ? 'hvězdička' : n >= 2 && n <= 4 ? 'hvězdičky' : 'hvězdiček');
-export const pips = () => `<span class="pips">${Array.from({ length: STAR_SIZE }, (_, k) => `<i class="${k < data.points % STAR_SIZE ? 'on' : ''}"></i>`).join('')}</span>`;
+// ---------- Peníze ----------
+// Koruny jsou jediná měna: za úkoly, hry, výlety a brigády přibývají, v obchodě se utrácí.
+export const REWARD = 10; // koruny za úkol, hru bez chyby nebo výlet bez chyby
+export const balance = () => data.money;
 
 // Zprávy čekají ve frontě, dokud není vidět pokojíček (ukazuje je progress.js).
 export const news = [];
-export const tell = (text, star = false, icon = 'star') => news.push({ text, star, icon });
+export const tell = (text, star = false, icon = 'coin') => news.push({ text, star, icon });
 
-// Přičte dílek. Vrátí true, když se dokončila celá hvězdička.
-export function addPoint() {
-  const before = starCount();
+// Odměna. Počet odměn (points) rozhoduje o skříni a vánočních ozdobách.
+export function addPoint(money = REWARD) {
   const xmasBefore = xmasCount();
   data.points++;
+  data.money += money;
   const xmas = xmasCount();
   if (xmas > xmasBefore) tell(XMAS_TEXTS[xmas - 1], false, 'spark');
   scene.showXmas(xmas);
   save();
-  return starCount() > before;
 }
 
-// Dílek za příklad, hru nebo výlet. Za den jich je jen několik, zbytek hvězdiček je za úkoly.
-// Vrátí false, když už jsou dnešní vyčerpané.
-export function addPractice() {
-  if (practice(data)) { addPoint(); return true; }
+// Koruny za hru, výlet nebo brigádu. Vrátí false, když už se jich dnes víc vydělat nedá.
+export function addEarned(money = REWARD) {
+  if (earn(data, money)) { addPoint(money); return true; }
   if (!data.today.told) {
     data.today.told = true;
-    tell('Za příklady, hry a výlety už máš dnes všechny dílky. Další budou zítra.', false, 'sun');
+    tell('Víc peněz se dnes hrou vydělat nedá. Na brigádě teď dostaneš jídlo.', false, 'sun');
   }
   return false;
 }
 
-export function spend(stars) {
-  data.spent += stars;
+export function spend(money) {
+  data.money -= money;
   save();
 }
 
 // ---------- Vánoce ----------
-// Ozdoby se počítají od dílků získaných od chvíle, kdy letošní Vánoce začaly.
+// Ozdoby se počítají od odměn získaných od chvíle, kdy letošní Vánoce začaly.
 // Vrátí počet ozdob, nebo null mimo vánoční čas.
 export function xmasCount() {
   const year = xmasSeason();
@@ -62,7 +56,7 @@ export function xmasCount() {
 }
 
 // ---------- Skříň ----------
-// Objeví se po několika dílcích. Oblečení se v ní kupuje za hvězdičky.
+// Objeví se po několika odměnách. Oblečení se v ní kupuje.
 export const hasCloset = () => !!data.wardrobe?.owned.includes('collar');
 
 export function syncWardrobe() {
@@ -81,7 +75,7 @@ export function syncWardrobe() {
   scene.setPet(game.pet);
   const newCloset = fresh.includes('collar');
   scene.showCloset(hasCloset(), newCloset);
-  if (newCloset) tell('V pokojíčku je nová skříň! Za hvězdičky si v ní můžeš koupit oblečení.');
+  if (newCloset) tell('V pokojíčku je nová skříň! Můžeš si v ní koupit oblečení.');
 }
 
 // ---------- Počítadla a odznaky do deníku ----------

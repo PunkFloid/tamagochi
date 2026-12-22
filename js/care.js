@@ -4,12 +4,11 @@ import * as Pet from './pet.js';
 import * as sound from './sound.js';
 import * as limit from './limit.js';
 import { data, game, save, w } from './state.js';
-import { scene, stage, toast, fx, local, inRect, makeItem, draggable, clearItems } from './ui.js';
+import { el, scene, stage, toast, fx, local, inRect, makeItem, draggable, clearItems } from './ui.js';
 import { render, showFace, glow, unglow } from './view.js';
-import { emit, waitState } from './progress.js';
-import { newTask, repeatTask } from './pace.js';
+import { emit } from './progress.js';
 import { tally } from './rewards.js';
-import { shop } from './lessons.js';
+import { FOODS, WARES, wareIcon } from './wares.js';
 
 let bathTimer = 0; // po umytí zůstane zvířátko ještě chvíli ve vaně
 let sleepTimer = 0;
@@ -23,40 +22,50 @@ export function endMode() {
   game.mode = 'idle';
 }
 
-// Čeká úkol na placení? Pak se smí nakoupit do zásoby, i když zrovna nic není potřeba.
-function shopTask() {
-  const wait = waitState();
-  return [newTask(data), repeatTask(data), wait?.ready ? wait.task : null].some((t) => t?.event === 'paid-min');
+// Zásoby došly: řekne to a ukáže na obchod.
+function goShopping(text) {
+  toast(text, 4000);
+  glow('shop');
 }
 
 // ---------- Nakrmit ----------
 export function feed() {
   endMode();
   const { pet } = game;
-  const full = Pet.full(pet, 'food');
-  if (!pet.hasFood && (!full || shopTask())) {
-    shop('food', () => { pet.hasFood = true; }, feed);
+  const foods = FOODS.filter((id) => data.stock[id] > 0);
+  if (Pet.full(pet, 'food')) {
+    toast(`${w().name} teď nemá hlad.`, 4000);
     return;
   }
-  if (full) {
-    toast(pet.hasFood ? `Jídlo je schované. ${w().name} ho sní, až bude mít hlad.` : `${w().name} teď nemá hlad.`, 4000);
+  if (!foods.length) {
+    goShopping('Zásoby jídla došly. Zajdi do obchodu.');
     return;
   }
   game.mode = 'feeding';
-  const start = scene.bowlPoint();
-  start.y -= 30;
-  const fish = makeItem(w().foodIcon, 'fish', start);
-  toast(`Jídlo je nachystané. ${w().name} už čeká!`);
+  toast(foods.length > 1 ? `Co si ${w().name} dá?` : `Jídlo je nachystané. ${w().name} už čeká!`);
+  // Zásoby se vyrovnají vedle sebe kolem misky.
+  const r = stage.getBoundingClientRect();
+  const gap = 124;
+  const bowl = scene.bowlPoint();
+  const half = ((foods.length - 1) * gap) / 2;
+  const middle = Math.max(r.left + half + 66, Math.min(r.right - half - 66, bowl.x));
+  foods.forEach((id, k) => serve(id, { x: middle - half + k * gap, y: bowl.y - 30 }));
+}
+
+function serve(id, start) {
+  const { pet } = game;
+  const food = makeItem(wareIcon(id, pet.species), 'food', start);
+  food.append(el('span', 'left', String(data.stock[id])));
   let eaten = false;
   let from = null;
 
   const eat = () => {
-    if (eaten) return;
+    if (eaten || game.mode !== 'feeding') return;
     eaten = true;
     const m = scene.mouthPoint();
-    pet.hasFood = false;
-    fish.remove();
-    Pet.add(pet, 'food', 35);
+    data.stock[id]--;
+    clearItems();
+    for (const [key, n] of Object.entries(WARES[id].gives)) Pet.add(pet, key, n);
     sound.crunch();
     showFace('eat', 1300);
     fx(m, 'spark');
@@ -70,8 +79,8 @@ export function feed() {
   };
 
   // Jídlo jde donést k pusince, nebo na něj jen ťuknout.
-  fish.addEventListener('pointerdown', (e) => { from = { x: e.clientX, y: e.clientY }; });
-  draggable(fish, {
+  food.addEventListener('pointerdown', (e) => { from = { x: e.clientX, y: e.clientY }; });
+  draggable(food, {
     onMove(x, y) {
       const m = scene.mouthPoint();
       if (Math.hypot(x - m.x, y - m.y) < 75) eat();
@@ -80,9 +89,9 @@ export function feed() {
       if (eaten) return;
       if (from && Math.hypot(x - from.x, y - from.y) < 14) return eat();
       const p = local(start);
-      fish.classList.add('back');
-      fish.style.left = p.x + 'px';
-      fish.style.top = p.y + 'px';
+      food.classList.add('back');
+      food.style.left = p.x + 'px';
+      food.style.top = p.y + 'px';
     },
   });
 }
@@ -94,12 +103,12 @@ export function wash() {
   // Večerní koupel před spaním je vždycky. Když není šampon, stačí voda.
   const evening = limit.stage(pet) === 'bath';
   const clean = !evening && Pet.full(pet, 'clean');
-  if (!evening && !data.shampoo && (!clean || shopTask())) {
-    shop('shampoo', () => { data.shampoo = 3; }, wash);
-    return;
-  }
   if (clean) {
     toast(`${w().name} je ${w().g('čistá', 'čistý')}. Koupat se teď nechce.`, 4000);
+    return;
+  }
+  if (!evening && !data.stock.shampoo) {
+    goShopping('Šampon došel. Koupíš ho v obchodě.');
     return;
   }
   game.mode = 'washing';
@@ -126,7 +135,7 @@ export function wash() {
         }
         if (progress > 900 && game.mode === 'washing') {
           pet.stats.clean = 100;
-          data.shampoo = Math.max(0, data.shampoo - 1);
+          data.stock.shampoo = Math.max(0, data.stock.shampoo - 1);
           pet.bathAt = Date.now();
           sponge.remove();
           game.mode = 'idle';
