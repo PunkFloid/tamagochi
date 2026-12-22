@@ -2,7 +2,7 @@
 // Když je internet, vždy se stáhne nejnovější verze. Bez internetu se použije uložená kopie.
 // Při přidání nového souboru ho připiš do seznamu FILES a zvyš číslo v CACHE.
 
-const CACHE = 'kocicka-v5';
+const CACHE = 'kocicka-v6';
 const FILES = [
   './',
   'index.html',
@@ -16,6 +16,8 @@ const FILES = [
   'js/tasks.js',
   'js/social.js',
   'js/px.js',
+  'js/kinds.js',
+  'js/animals.js',
   'fonts/PressStart2P-Regular.ttf',
   'icons/apple-touch-icon.png',
   'icons/icon-192.png',

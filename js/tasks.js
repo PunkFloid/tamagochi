@@ -15,7 +15,7 @@ const ALL_TASKS = [
   {
     id: 'feed',
     icon: 'fish',
-    text: (p) => `Klepni na Krmit. Pak chyť rybičku prstem a dones ji ${p.dat} k pusince.`,
+    text: (p) => `Klepni na Krmit. Pak chyť ${p.food} prstem a dones ji ${p.dat} k pusince.`,
     event: 'fed',
     hint: 'feed',
   },
@@ -29,7 +29,7 @@ const ALL_TASKS = [
   {
     id: 'play',
     icon: 'yarn',
-    text: () => `Klepni na Hrát a pak 5× klepni na klubíčko.`,
+    text: (p) => `Klepni na Hrát a pak 5× klepni na ${p.toy}.`,
     event: 'played',
     hint: 'play',
   },
@@ -55,6 +55,34 @@ const ALL_TASKS = [
     hint: 'sleep',
   },
   {
+    id: 'wake',
+    icon: 'sun',
+    text: (p) => `${p.name} spí. Klepni na Vzbudit.`,
+    event: 'woke',
+    hint: 'wake',
+  },
+  {
+    id: 'stats',
+    icon: 'hand',
+    text: () => `Klepni nahoře na některý proužek. Dozvíš se, co znamená.`,
+    event: 'stat-tap',
+    hint: 'stats',
+  },
+  {
+    id: 'sound',
+    icon: 'soundOn',
+    text: () => `Vypni zvuk tlačítkem s reproduktorem a zase ho zapni.`,
+    event: 'sound-on',
+    hint: 'sound',
+  },
+  {
+    id: 'list',
+    icon: 'star',
+    text: () => `Klepni nahoře na Úkoly, prohlédni si je a klepni na Zavřít.`,
+    event: 'list-closed',
+    hint: 'list',
+  },
+  {
     id: 'rotate',
     icon: 'spark',
     text: () => `Otoč iPad! Když ho držíš naležato, otoč ho nastojato. Nebo naopak.`,
@@ -75,4 +103,36 @@ export const TASKS = ALL_TASKS.filter((t) => !(window.nativeApp && t.id === 'ins
 
 export function currentTask(done) {
   return TASKS.find((t) => !done.includes(t.id)) || null;
+}
+
+// ---------- Čekací úkoly ----------
+// Nedají se splnit hned: až po nějaké době (minutes), nebo až další den (nextDay).
+// Běží vedle obyčejných úkolů, vždy jen jeden.
+export const WAIT_TASKS = [
+  { id: 'wait-food', minutes: 15, event: 'fed', hint: 'feed', text: (p) => `Vrať se za čtvrt hodiny a nakrm ${p.acc}.` },
+  { id: 'wait-pet', minutes: 60, event: 'petted', hint: 'swipe-cat', text: (p) => `Za hodinu přijď ${p.acc} pohladit.` },
+  { id: 'wait-play', minutes: 180, event: 'played', hint: 'play', text: (p) => `Za 3 hodiny si zase přijď hrát. ${p.name} se bude těšit.` },
+  { id: 'wait-hello', nextDay: true, event: 'cat-tap', hint: 'tap-cat', text: (p) => `Zítra ${p.acc} pozdrav: klepni na ${p.g('ni', 'něj')}.` },
+  { id: 'wait-wash', nextDay: true, event: 'washed', hint: 'wash', text: (p) => `Zítra ${p.acc} umyj.` },
+  { id: 'wait-sleep', nextDay: true, event: 'slept', hint: 'sleep', text: (p) => `Zítra ${p.acc} ulož ke spánku.` },
+];
+
+export function currentWait(done) {
+  return WAIT_TASKS.find((t) => !done.includes(t.id)) || null;
+}
+
+// Kdy bude čekací úkol jde splnit (since = kdy se objevil).
+export function readyAt(task, since) {
+  if (!task.nextDay) return since + task.minutes * 60000;
+  const d = new Date(since);
+  d.setDate(d.getDate() + 1);
+  d.setHours(5, 0, 0, 0);
+  return d.getTime();
+}
+
+// "v 15:20" nebo "zítra"
+export function whenText(time, now = Date.now()) {
+  const d = new Date(time);
+  if (d.toDateString() !== new Date(now).toDateString()) return 'zítra';
+  return `v ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
 }

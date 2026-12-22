@@ -3,8 +3,10 @@
 import * as storage from './storage.js';
 import * as Pet from './pet.js';
 import * as sound from './sound.js';
-import { createScene, FUR_COLORS, DECORATIONS } from './scene.js';
-import { TASKS, currentTask } from './tasks.js';
+import { createScene, decorationText } from './scene.js';
+import { FUR, portrait } from './animals.js';
+import { words } from './kinds.js';
+import { TASKS, currentTask, WAIT_TASKS, currentWait, readyAt, whenText } from './tasks.js';
 import { icon } from './px.js';
 
 // ---------- Stav ----------
@@ -25,18 +27,8 @@ const btn = (name) => actionButtons.find((b) => b.dataset.action === name);
 
 sound.setEnabled(data.settings.sound);
 
-// Čeština: kočička / kocourek
-function w() {
-  const f = !pet || pet.gender !== 'm';
-  return {
-    name: pet ? pet.name : '',
-    gender: f ? 'f' : 'm',
-    g: (fem, masc) => (f ? fem : masc),
-    acc: f ? 'kočičku' : 'kocourka',
-    dat: f ? 'kočičce' : 'kocourkovi',
-    loc: f ? 'kočičce' : 'kocourkovi',
-  };
-}
+// Čeština: tvary slov podle zvířátka (kočička, kocourek, fenka, pejsek).
+const w = () => words(pet);
 
 function needText(need) {
   const x = w();
@@ -127,6 +119,7 @@ function explain(key) {
     love: [`Mazlení: kolik lásky ${x.name} dostává. Pomůže tlačítko Hladit.`, 'pet'],
   }[key];
   sound.click();
+  emit('stat-tap');
   toast(`${text} Plný proužek je nejlepší!`, 6000);
   resetIdle();
   if (!pet.asleep || action === 'sleep') glow(action);
@@ -157,7 +150,8 @@ function render() {
   if (tempFace) face = tempFace;
   scene.setFace(face);
   scene.setFlags({ sad: m === 'sad' && !pet.asleep, sleeping: pet.asleep, night: pet.asleep });
-  scene.setBubble(!pet.asleep && mode === 'idle' && need ? Pet.NEED_PICTURE[need] : null);
+  const picture = { food: w().foodIcon, fun: w().toyIcon }[need] || Pet.NEED_PICTURE[need];
+  scene.setBubble(!pet.asleep && mode === 'idle' && need ? picture : null);
   scene.setDirt((50 - pet.stats.clean) / 35);
 
   $('petName').textContent = pet.name;
@@ -175,19 +169,66 @@ function render() {
 // ---------- Úkoly ----------
 let taskCardTimer = 0;
 
+// Čekací úkoly se objeví, jakmile dítě zvládne první krmení. Zapamatuje se, kdy se objevil.
+function waitState() {
+  const task = data.tasks.done.includes('feed') ? currentWait(data.tasks.done) : null;
+  if (!task) return null;
+  if (data.tasks.wait?.id !== task.id) {
+    data.tasks.wait = { id: task.id, since: Date.now() };
+    save();
+  }
+  const at = readyAt(task, data.tasks.wait.since);
+  return { task, at, ready: Date.now() >= at };
+}
+
+// Úkol, který je právě vidět nahoře: připravený čekací má přednost.
+function shownTask() {
+  const wait = waitState();
+  if (wait?.ready) return wait.task;
+  return currentTask(data.tasks.done);
+}
+
+let cardKey = '';
 function renderTaskCard() {
   const card = $('taskCard');
-  const t = currentTask(data.tasks.done);
+  const wait = waitState();
+  const t = shownTask();
   card.classList.remove('done');
-  if (!t) { card.hidden = true; return; }
+  cardKey = `${t?.id}|${wait?.task.id}|${wait?.ready}`;
+  if (!t && !wait) { card.hidden = true; return; }
   card.hidden = false;
-  card.innerHTML = `<span class="badge">${icon(t.icon)}</span><span>${t.text(w())}</span>`;
+  if (!t) {
+    card.innerHTML = `<span class="badge">${icon('clock')}</span><span>${wait.task.text(w())}<small>Půjde splnit ${whenText(wait.at)}.</small></span>`;
+    return;
+  }
+  const isWait = wait && t === wait.task;
+  card.innerHTML = `<span class="badge">${icon(isWait ? 'clock' : t.icon)}</span><span>${t.text(w())}${isWait ? '<small>Čekací úkol: už ho můžeš splnit!</small>' : ''}</span>`;
   if (t.id === 'install' && isStandalone()) setTimeout(() => emit('standalone'), 1200);
 }
 
+// Hlídá, jestli se mezitím nezměnilo, co má být na kartě (třeba dozrál čekací úkol).
+function watchTasks() {
+  if (taskCardTimer) return;
+  const wait = waitState();
+  const t = shownTask();
+  const key = `${t?.id}|${wait?.task.id}|${wait?.ready}`;
+  if (key === cardKey) return;
+  const ripe = wait?.ready && cardKey.endsWith(`${wait.task.id}|false`);
+  renderTaskCard();
+  if (ripe) {
+    sound.star();
+    toast('Čekací úkol je připravený!', 4000);
+  }
+}
+
 function emit(event) {
+  const wait = waitState();
+  if (wait?.ready && wait.task.event === event) complete(wait.task);
   const t = currentTask(data.tasks.done);
-  if (!t || t.event !== event) return;
+  if (t && t.event === event) complete(t);
+}
+
+function complete(t) {
   data.tasks.done.push(t.id);
   save();
   const count = data.tasks.done.length;
@@ -195,8 +236,9 @@ function emit(event) {
   clearHint();
 
   const card = $('taskCard');
-  const decoName = DECORATIONS[count - 1];
-  const allDone = !currentTask(data.tasks.done);
+  const decoName = decorationText(count, pet);
+  const allDone = !currentTask(data.tasks.done) && !currentWait(data.tasks.done);
+  card.hidden = false;
   card.classList.remove('done');
   void card.offsetWidth;
   card.classList.add('done');
@@ -210,6 +252,7 @@ function emit(event) {
 
   clearTimeout(taskCardTimer);
   taskCardTimer = setTimeout(() => {
+    taskCardTimer = 0;
     if (allDone) $('taskCard').hidden = true;
     else renderTaskCard();
     resetIdle();
@@ -284,12 +327,21 @@ function glow(name) {
 
 function showHint() {
   if (!pet || !$('setup').hidden || !$('tasksPanel').hidden || !$('resetPanel').hidden) return;
-  const t = currentTask(data.tasks.done);
+  const t = shownTask();
   if (!t || !t.hint) return;
   const item = (cls) => layer.querySelector('.item.' + cls);
   const itemPt = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
 
+  const pointAt = (id) => {
+    const r = $(id).getBoundingClientRect();
+    const s = stage.getBoundingClientRect();
+    finger({ x: r.left + r.width / 2, y: s.top + 10 }, 'tap'); // ručička pod horní lištou
+  };
   switch (t.hint) {
+    case 'wake': glow('sleep'); break;
+    case 'stats': pointAt('stats'); break;
+    case 'sound': pointAt('soundBtn'); break;
+    case 'list': pointAt('starsBtn'); break;
     case 'tap-cat': finger(scene.catCenter(), 'tap'); break;
     case 'double-cat': finger(scene.catCenter(), 'double'); break;
     case 'swipe-cat': if (!pet.asleep) fingerSwipe(scene.catCenter()); break;
@@ -377,8 +429,8 @@ function feed() {
   mode = 'feeding';
   const start = scene.bowlPoint();
   start.y -= 30;
-  const fish = makeItem('fish', 'fish', start);
-  toast(`Chyť rybičku a dones ji ${w().dat} k pusince.`);
+  const fish = makeItem(w().foodIcon, 'fish', start);
+  toast(`Chyť ${w().food} a dones ji ${w().dat} k pusince.`);
   let eaten = false;
 
   draggable(fish, {
@@ -433,7 +485,7 @@ function petStroke(x, y, dist) {
   if (now - lastPurr > 1300) { sound.purr(1.3); lastPurr = now; }
   if (strokeTotal > 700) {
     strokeTotal = -100000; // jednou za pohlazení
-    toast(`${w().name} přede. Má tě ${w().g('ráda', 'rád')}!`);
+    toast(`${w().name} ${w().purrs}. Má tě ${w().g('ráda', 'rád')}!`);
     emit('petted');
     save();
   }
@@ -443,10 +495,10 @@ function petStroke(x, y, dist) {
 function play() {
   endMode();
   mode = 'playing';
-  const yarn = makeItem('yarn', 'yarn', scene.yarnPoint());
+  const yarn = makeItem(w().toyIcon, 'yarn', scene.yarnPoint());
   scene.showStaticYarn(false);
   let taps = 0;
-  toast('Klepej na klubíčko!');
+  toast(`Klepej na ${w().toy}!`);
 
   yarn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -576,6 +628,7 @@ function wakeUp(auto = false) {
   pet.asleep = false;
   scene.moveCat('center');
   setTimeout(() => sound.meow(), 600);
+  if (!auto) emit('woke');
   toast(auto ? `${w().name} se ${w().g('vyspala', 'vyspal')}. Dobré ráno!` : 'Dobré ráno!');
   save();
   render();
@@ -676,6 +729,7 @@ $('soundBtn').addEventListener('click', () => {
   save();
   render();
   sound.click();
+  if (data.settings.sound) emit('sound-on');
 });
 
 // ---------- Seznam úkolů ----------
@@ -690,9 +744,19 @@ $('starsBtn').addEventListener('click', () => {
     li.innerHTML = `<span class="mark">${done ? icon('star') : t === cur ? icon('hand') : ''}</span><span>${t.text(w())}</span>`;
     list.appendChild(li);
   }
+  const wait = waitState();
+  for (const t of WAIT_TASKS) {
+    const done = data.tasks.done.includes(t.id);
+    if (!done && t !== wait?.task) continue; // další čekací úkoly jsou překvapení
+    const li = document.createElement('li');
+    li.className = done ? 'done' : 'current';
+    const note = done ? '' : `<small>${wait.ready ? 'Už ho můžeš splnit!' : `Půjde splnit ${whenText(wait.at)}.`}</small>`;
+    li.innerHTML = `<span class="mark">${icon(done ? 'star' : 'clock')}</span><span>${t.text(w())}${note}</span>`;
+    list.appendChild(li);
+  }
   $('tasksPanel').hidden = false;
 });
-$('tasksClose').addEventListener('click', () => { $('tasksPanel').hidden = true; resetIdle(); });
+$('tasksClose').addEventListener('click', () => { $('tasksPanel').hidden = true; emit('list-closed'); resetIdle(); });
 // ---------- Úplný restart: podržet 3 vteřiny a potvrdit ----------
 const resetBtn = $('resetBtn');
 let resetTimer = 0;
@@ -722,49 +786,61 @@ $('resetYes').addEventListener('click', () => {
   location.reload();
 });
 
-// ---------- První spuštění: pojmenování ----------
+// ---------- První spuštění: výběr zvířátka a jména ----------
 function setup() {
-  const s = { gender: null, color: 'orange' };
+  const s = { species: null, gender: null, color: 'orange' };
   const overlay = $('setup');
   const nameInput = $('nameInput');
   const done = $('setupDone');
-  overlay.hidden = false;
-  scene.setColor(s.color);
-  scene.setFace('happy');
-
+  const speciesButtons = [...document.querySelectorAll('#speciesChoice button')];
+  const genderButtons = [...document.querySelectorAll('#genderChoice button')];
   const colorBox = $('colorChoice');
-  for (const [key, c] of Object.entries(FUR_COLORS)) {
-    const b = document.createElement('button');
-    b.className = 'swatch' + (key === s.color ? ' selected' : '');
-    b.style.background = c.fur;
-    b.setAttribute('aria-label', c.name);
-    b.addEventListener('click', () => {
-      s.color = key;
-      colorBox.querySelectorAll('.swatch').forEach((x) => x.classList.toggle('selected', x === b));
-      scene.setColor(key);
-      sound.click();
-    });
-    colorBox.appendChild(b);
+  overlay.hidden = false;
+
+  const check = () => { done.disabled = !(s.species && s.gender && nameInput.value.trim()); };
+
+  // Překreslí obrázky v tlačítkách a barvy podle toho, co je zrovna vybrané.
+  function refresh() {
+    const species = s.species || 'cat';
+    const gender = s.gender || 'f';
+    for (const b of speciesButtons) {
+      b.classList.toggle('selected', b.dataset.species === s.species);
+      b.querySelector('.pic').replaceChildren(portrait(b.dataset.species, gender, s.color));
+    }
+    for (const b of genderButtons) {
+      const g = b.dataset.gender;
+      b.classList.toggle('selected', g === s.gender);
+      b.querySelector('.pic').replaceChildren(portrait(species, g, s.color));
+      b.querySelector('.word').textContent = words({ species, gender: g }).nom;
+    }
+    colorBox.replaceChildren(...Object.entries(FUR[species]).map(([key, c]) => {
+      const b = document.createElement('button');
+      b.className = 'swatch' + (key === s.color ? ' selected' : '');
+      b.style.background = c.fur;
+      b.setAttribute('aria-label', c.name);
+      b.addEventListener('click', () => { s.color = key; sound.click(); refresh(); });
+      return b;
+    }));
+    scene.setPet({ species, gender, color: s.color });
+    scene.setFace('happy');
+    check();
   }
 
-  document.querySelectorAll('#genderChoice button').forEach((b) => {
-    b.addEventListener('click', () => {
-      s.gender = b.dataset.gender;
-      document.querySelectorAll('#genderChoice button').forEach((x) => x.classList.toggle('selected', x === b));
-      sound.meow();
-      check();
-    });
-  });
+  function speak() {
+    sound.setVoice(s.species || 'cat', s.gender || 'f');
+    sound.meow();
+  }
+  speciesButtons.forEach((b) => b.addEventListener('click', () => { s.species = b.dataset.species; refresh(); speak(); }));
+  genderButtons.forEach((b) => b.addEventListener('click', () => { s.gender = b.dataset.gender; refresh(); speak(); }));
 
-  const check = () => { done.disabled = !(s.gender && nameInput.value.trim()); };
   nameInput.addEventListener('input', check);
   nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') nameInput.blur(); });
 
   done.addEventListener('click', () => {
     const name = nameInput.value.trim();
-    if (!name || !s.gender) return;
+    if (!name || !s.species || !s.gender) return;
     const name1 = name.charAt(0).toUpperCase() + name.slice(1);
-    pet = storage.createPet({ species: 'cat', name: name1, gender: s.gender, color: s.color });
+    pet = storage.createPet({ species: s.species, name: name1, gender: s.gender, color: s.color });
     data.pets.push(pet);
     data.activePetId = pet.id;
     save();
@@ -773,6 +849,7 @@ function setup() {
     window.scrollTo(0, 0);
     start(true);
   });
+  refresh();
 }
 
 // ---------- Hlavní smyčka ----------
@@ -785,7 +862,13 @@ function loop() {
   const live = now - pet.lastUpdate < 10000;
   Pet.tick(pet, now, live);
 
-  if (pet.asleep && pet.stats.energy >= 100) wakeUp(true);
+  if (pet.asleep && pet.stats.energy >= 100 && shownTask()?.id !== 'wake') wakeUp(true);
+  // Úkol "Vzbudit" potřebuje spící zvířátko.
+  if (!pet.asleep && shownTask()?.id === 'wake' && mode === 'idle' && !taskCardTimer) {
+    pet.asleep = true;
+    scene.moveCat('bed');
+  }
+  watchTasks();
 
   // Občas kočička připomene, co potřebuje.
   if (!pet.asleep && mode === 'idle' && now - lastNag > 25000) {
@@ -804,8 +887,19 @@ function loop() {
   render();
 }
 
+// Ikonky jídla a hračky podle zvířátka (rybička a klubíčko, nebo kostička a míček).
+function applyKind() {
+  const x = w();
+  scene.setPet(pet);
+  sound.setVoice(pet.species, pet.gender);
+  for (const [stat, action, name] of [['food', 'feed', x.foodIcon], ['fun', 'play', x.toyIcon]]) {
+    setIcon(btn(action).querySelector('.ico'), name);
+    statEls[stat].querySelector('.head img').outerHTML = icon(name);
+  }
+}
+
 function start(firstTime = false) {
-  scene.setColor(pet.color);
+  applyKind();
   scene.showDecorations(data.tasks.done.length);
   scene.moveCat(pet.asleep ? 'bed' : 'center');
 

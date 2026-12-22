@@ -37,9 +37,37 @@ function noiseBuffer(seconds) {
   return buf;
 }
 
+// Kdo mluví: kočka mňouká, pes štěká. Holka má vyšší hlas, kluk hlubší.
+const voice = { dog: false, base: 1 };
+export function setVoice(species, gender) {
+  voice.dog = species === 'dog';
+  voice.base = gender === 'm' ? 0.78 : 1.25;
+}
+
+// Haf haf: dvě krátká štěknutí.
+function woof(pitch) {
+  [0, 0.22].forEach((delay) => {
+    const t = ctx.currentTime + delay;
+    const g = envGain(t, 0.01, 0.04, 0.1, 0.3);
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 1100 * pitch;
+    f.connect(g);
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(420 * pitch, t);
+    o.frequency.exponentialRampToValueAtTime(150 * pitch, t + 0.14);
+    o.connect(f);
+    o.start(t);
+    o.stop(t + 0.17);
+  });
+}
+
 // Mňau: dva oscilátory s měnící se výškou přes filtr.
 export function meow(pitch = 1) {
   if (!ready()) return;
+  if (voice.dog) return woof(pitch * voice.base);
+  pitch *= voice.base;
   const t = ctx.currentTime;
   const dur = 0.55;
   const g = envGain(t, 0.05, dur - 0.25, 0.2, 0.22);
@@ -69,6 +97,19 @@ export function sadMeow() { meow(0.75); }
 // Předení: tiché, hluboké vrnění.
 export function purr(seconds = 1.2) {
   if (!ready()) return;
+  if (voice.dog) { // spokojené zakňučení
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(330 * voice.base, t);
+    o.frequency.linearRampToValueAtTime(470 * voice.base, t + 0.3);
+    o.frequency.linearRampToValueAtTime(360 * voice.base, t + 0.6);
+    const g = envGain(t, 0.1, 0.25, 0.3, 0.1);
+    o.connect(g);
+    o.start(t);
+    o.stop(t + 0.7);
+    return;
+  }
   const t = ctx.currentTime;
   const src = ctx.createBufferSource();
   src.buffer = noiseBuffer(seconds);

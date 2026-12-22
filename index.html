@@ -21,7 +21,7 @@
   <div id="app">
     <!-- Horní lišta: jméno, ukazatele, hvězdičky, zvuk -->
     <header id="topbar">
-      <div id="petName">Kočička</div>
+      <div id="petName"></div>
       <div id="stats"></div>
       <button id="starsBtn" class="pill" aria-label="Úkoly"><span data-icon="star"></span><span id="starsCount">0</span><span class="pill-label">Úkoly</span></button>
       <button id="soundBtn" class="pill" aria-label="Zvuk" data-icon="soundOn"></button>
@@ -45,14 +45,19 @@
     </nav>
   </div>
 
-  <!-- První spuštění: pojmenování kočičky -->
+  <!-- První spuštění: výběr zvířátka -->
   <div id="setup" class="overlay" hidden>
     <div class="card">
       <h1>Ahoj!</h1>
-      <p>Bude to kočička, nebo kocourek?</p>
+      <p>Koho chceš?</p>
+      <div class="choice" id="speciesChoice">
+        <button data-species="cat" class="big-choice"><span class="pic"></span><span class="word">kočku</span></button>
+        <button data-species="dog" class="big-choice"><span class="pic"></span><span class="word">pejska</span></button>
+      </div>
+      <p>Bude to holka, nebo kluk?</p>
       <div class="choice" id="genderChoice">
-        <button data-gender="f" class="big-choice">kočička</button>
-        <button data-gender="m" class="big-choice">kocourek</button>
+        <button data-gender="f" class="big-choice"><span class="pic"></span><span class="word">kočička</span></button>
+        <button data-gender="m" class="big-choice"><span class="pic"></span><span class="word">kocourek</span></button>
       </div>
       <p>Jakou bude mít barvu?</p>
       <div class="choice" id="colorChoice"></div>
@@ -76,7 +81,7 @@
   <div id="resetPanel" class="overlay" hidden>
     <div class="card">
       <h2>Opravdu?</h2>
-      <p>Kočička i hvězdičky zmizí a začne se od začátku.</p>
+      <p>Zvířátko i hvězdičky zmizí a začne se od začátku.</p>
       <div class="choice">
         <button id="resetNo" class="big-choice selected">Ne, nechat</button>
         <button id="resetYes" class="big-choice">Ano, smazat</button>

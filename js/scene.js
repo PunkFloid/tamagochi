@@ -2,27 +2,30 @@
 // Jeden "pixel hry" je několik pixelů displeje. Střed podlahy je bod (0, 0):
 // záporné y jde nahoru po zdi, kladné y dolů po podlaze.
 
-import { P, rect, box, shape, ellipse, sprite, inEllipse, inPoly, inLine, ICONS } from './px.js';
-
-export const FUR_COLORS = {
-  orange: { fur: '#f29a3f', light: '#ffe3b0', stripe: '#c96a2a', name: 'zrzavá' },
-  grey:   { fur: '#aaa6bd', light: '#e8e5f0', stripe: '#807a99', name: 'šedá' },
-  cream:  { fur: '#fff1dc', light: '#ffffff', stripe: '#e8c492', name: 'bílá' },
-  black:  { fur: '#5e5270', light: '#968aa8', stripe: '#443a55', name: 'černá' },
-};
+import { P, rect, box, shape, ellipse, sprite, inEllipse, ICONS } from './px.js';
+import { drawAnimal } from './animals.js';
 
 // Ozdoby, které dítě získá za splněné úkoly (pořadí = pořadí hvězdiček).
-export const DECORATIONS = [
-  'Na zeď přibyl obrázek rybičky.',
-  'Do domečku přibyla kytička.',
-  'Na krk přibyla mašlička.',
-  'Na zem přibyl kobereček.',
-  'Rozsvítila se světýlka.',
-  'Do pelíšku přibyl polštářek.',
-  'Přibyla myška na hraní.',
-  'Na zeď přibyly hvězdičky.',
-  'Přibylo škrabadlo.',
-];
+export function decorationText(n, pet) {
+  const dog = pet.species === 'dog';
+  return [
+    dog ? 'Na zeď přibyl obrázek kostičky.' : 'Na zeď přibyl obrázek rybičky.',
+    'Do domečku přibyla kytička.',
+    pet.gender === 'm' ? 'Na krk přibyl motýlek.' : 'Na krk přibyla mašlička.',
+    'Na zem přibyl kobereček.',
+    'Rozsvítila se světýlka.',
+    'Do pelíšku přibyl polštářek.',
+    dog ? 'Přibyla kachnička na hraní.' : 'Přibyla myška na hraní.',
+    'Na zeď přibyly hvězdičky.',
+    dog ? 'Přibyla bouda.' : 'Přibylo škrabadlo.',
+    'Přibyly balónky.',
+    'Na zeď přibyly hodiny.',
+    'Přibyl dort na oslavu!',
+  ][n - 1] || '';
+}
+
+// Pelíšek a miska mají jinou barvu pro holku a pro kluka.
+const HOME = { f: { bed: P.pink, bowl: P.purple }, m: { bed: P.blue, bowl: P.green } };
 
 // Kde sedí kočička (střed spodku).
 const SPOTS = { center: { x: 0, y: 24 }, bed: { x: -82, y: 18 } };
@@ -42,7 +45,9 @@ export function createScene(holder) {
   let size = 4;               // kolik CSS pixelů má jeden pixel hry
   let W = 278, H = 170;       // velikost scény v pixelech hry
   let ox = 139, oy = 128;     // kde je na plátně bod (0, 0)
-  let color = FUR_COLORS.orange;
+  let colorKey = 'orange';
+  let species = 'cat';
+  let gender = 'f';
   let face = 'ok';
   let flags = { sad: false, sleeping: false, night: false };
   let bubble = null;
@@ -120,7 +125,8 @@ export function createScene(holder) {
       const x = ox - 104, y = oy - 88;
       box(c, x, y, 37, 29, P.purple);
       box(c, x + 3, y + 3, 31, 23, P.white);
-      sprite(c, x + 8, y + 9, ICONS.fish[0], ICONS.fish[1], 2);
+      const [rows, colors] = ICONS[species === 'dog' ? 'bone' : 'fish'];
+      sprite(c, x + 8, y + 9, rows, colors, 2);
     },
     2() { // kytička na poličce
       box(c, ox + 89, oy - 64, 15, 12, P.red);
@@ -148,12 +154,40 @@ export function createScene(holder) {
     8() { // hvězdičky na zdi
       for (const [x, y] of [[58, -104], [110, -98], [64, -72]]) sprite(c, ox + x, oy + y, ICONS.star[0], ICONS.star[1]);
     },
-    9() { // škrabadlo
+    9() { // škrabadlo nebo bouda
+      if (species === 'dog') {
+        const x = ox - 122;
+        box(c, x, oy - 34, 33, 40, P.floor2);
+        shape(c, [x - 4, oy - 56, x + 37, oy - 33], (px, py) => py < oy - 33 && Math.abs(px - x - 16.5) < (py - (oy - 57)) * 0.95, P.red);
+        ellipse(c, x + 16.5, oy - 16, 9, 10, P.ink, null);
+        rect(c, x + 8, oy - 16, 17, 22, P.ink);
+        return;
+      }
       const x = ox - 116;
       box(c, x, oy - 46, 11, 54, P.light);
       for (let y = oy - 40; y < oy + 4; y += 6) rect(c, x + 1, y, 9, 1, P.floor);
       box(c, x - 7, oy - 52, 25, 7, P.purple);
       box(c, x - 8, oy + 6, 27, 7, P.purple);
+    },
+    10() { // balónky
+      for (const [dx, dy, col] of [[59, -46, P.red], [69, -56, P.yellow], [66, -36, P.blue]]) {
+        rect(c, ox + dx, oy + dy + 6, 1, -22 - (dy + 6), P.ink);
+        ellipse(c, ox + dx, oy + dy, 5, 6, col);
+      }
+    },
+    11() { // hodiny
+      const x = ox + 87, y = oy - 90;
+      ellipse(c, x, y, 10, 10, P.purple);
+      ellipse(c, x, y, 7.5, 7.5, P.white);
+      rect(c, x, y - 5, 1, 6, P.ink);
+      rect(c, x, y, 5, 1, P.ink);
+    },
+    12() { // dort
+      const x = ox - 40, y = oy + 34;
+      box(c, x - 10, y - 8, 21, 11, P.light);
+      rect(c, x - 9, y - 7, 19, 3, P.pink);
+      rect(c, x, y - 13, 1, 5, P.blue);
+      rect(c, x, y - 15, 1, 2, P.yellow);
     },
   };
   const has = (n) => decoCount >= n;
@@ -166,7 +200,7 @@ export function createScene(holder) {
   }
 
   function drawBed() {
-    ellipse(c, ox - 82, oy + 11, 39, 17, P.purple);
+    ellipse(c, ox - 82, oy + 11, 39, 17, HOME[gender].bed);
     ellipse(c, ox - 82, oy + 9, 30, 10, P.white);
     if (has(6)) sprite(c, ox - 68, oy + 4, ICONS.heart[0], ICONS.heart[1]);
   }
@@ -174,19 +208,31 @@ export function createScene(holder) {
   // přední okraj pelíšku se kreslí přes kočičku
   function drawBedFront() {
     shape(c, [ox - 122, oy + 10, ox - 42, oy + 29],
-      (x, y) => y > oy + 11 && inEllipse(ox - 82, oy + 11, 39, 17)(x, y) && !inEllipse(ox - 82, oy + 9, 33, 12)(x, y), P.purple);
+      (x, y) => y > oy + 11 && inEllipse(ox - 82, oy + 11, 39, 17)(x, y) && !inEllipse(ox - 82, oy + 9, 33, 12)(x, y), HOME[gender].bed);
   }
 
   function drawBowl() {
     const x = ox + BOWL.x, y = oy + BOWL.y;
     shape(c, [x - 21, y - 6, x + 21, y + 17],
-      (px, py) => inEllipse(x, y, 21, 6)(px, py) || (py > y && inEllipse(x, y, 21, 17)(px, py)), P.red);
+      (px, py) => inEllipse(x, y, 21, 6)(px, py) || (py > y && inEllipse(x, y, 21, 17)(px, py)), HOME[gender].bowl);
     ellipse(c, x, y, 18, 4, P.floor2);
-    for (let i = -12; i <= 12; i += 6) rect(c, x + i, y, 2, 1, P.yellow);
+    if (species === 'dog') { // granule
+      for (const [dx, dy] of [[-12, 0], [-8, -2], [-4, 1], [0, -2], [4, 0], [8, -1], [12, 0], [-2, -4], [5, -3]]) {
+        box(c, x + dx - 1, y + dy - 1, 4, 4, P.cat);
+      }
+    } else {
+      for (let i = -12; i <= 12; i += 6) rect(c, x + i, y, 2, 1, P.yellow);
+    }
   }
 
   function drawYarn() {
     const x = ox + YARN.x, y = oy + YARN.y;
+    if (species === 'dog') {
+      ellipse(c, x, y, 9, 9, P.red);
+      shape(c, [x - 9, y - 3, x + 9, y + 4], (px, py) => inEllipse(x, y, 9, 9)(px, py) && Math.abs(py - y - (px - x) * 0.25) < 2, P.yellow, null);
+      rect(c, x - 4, y - 5, 2, 2, P.white);
+      return;
+    }
     ellipse(c, x, y, 9, 8, P.pink);
     sprite(c, x - 6, y - 5, ['...iiiii....', '.ii.....ii..', 'i..iiiii..i.', '..i.....i..i', '........i..i', '.........i..', '.........i..'], { i: 'ink' });
     sprite(c, x + 7, y + 6, ['ii.....', '..iiii.', '......i'], { i: 'ink' });
@@ -195,84 +241,17 @@ export function createScene(holder) {
   function drawMouse() {
     if (!has(7)) return;
     const x = ox + 40, y = oy + 34;
+    if (species === 'dog') { // gumová kachnička
+      ellipse(c, x, y, 8, 5, P.yellow);
+      ellipse(c, x - 5, y - 6, 4.5, 4.5, P.yellow);
+      rect(c, x - 12, y - 6, 4, 2, P.cat);
+      rect(c, x - 6, y - 7, 1, 1, P.ink);
+      return;
+    }
     ellipse(c, x, y, 7, 4, P.grey);
     ellipse(c, x - 5, y - 4, 2.5, 2.5, P.pink);
     rect(c, x - 4, y - 1, 1, 1, P.ink);
     sprite(c, x + 8, y - 3, ['...ii', '..i..', 'ii...'], { i: 'ink' });
-  }
-
-  // ---------- Kočička ----------
-  function drawCat(x, y, t) {
-    const asleep = flags.sleeping;
-    const dark = color === FUR_COLORS.black;
-    const breathe = Math.floor(t / (asleep ? 1600 : 900)) % 2;
-    const wag = asleep ? 0 : Math.round(Math.sin(t / (flags.sad ? 900 : 420)) * 3);
-    const hy = y + breathe; // hlava se při dýchání o pixel pohne
-
-    const tail = [[x + 18, y - 10], [x + 33, y - 13], [x + 37, y - 25], [x + 32 + wag, y - 36]];
-    shape(c, [x + 12, y - 42, x + 44, y - 4], inLine(tail, 3.6), color.fur);
-    ellipse(c, x, y - 23, 24, 23, color.fur);
-    ellipse(c, x, y - 19, 13, 15, color.light, null);
-    for (const px of [x - 14, x + 14]) ellipse(c, px, y - 3, 7, 4.5, color.light);
-    if (has(3)) sprite(c, x - 8, y - 29, ['ii.........ii', 'iaai.....iaai', 'iaaaiiiiiaaai', 'iaaaiaaaiaaai', 'iaaaiiiiiaaai', 'iaai.....iaai', 'ii.........ii'], { i: 'ink', a: 'pink' });
-
-    const head = [x - 29, hy - 95, x + 29, hy - 36];
-    const ears = [inPoly([[x - 27, hy - 66], [x - 22, hy - 95], [x - 5, hy - 79]]), inPoly([[x + 27, hy - 66], [x + 22, hy - 95], [x + 5, hy - 79]])];
-    const skull = inEllipse(x, hy - 60, 28, 24);
-    shape(c, head, (px, py) => skull(px, py) || ears[0](px, py) || ears[1](px, py), color.fur);
-    for (const s of [-1, 1]) {
-      shape(c, head, inPoly([[x + s * 23, hy - 77], [x + s * 20, hy - 89], [x + s * 11, hy - 79]]), P.pink, null);
-    }
-    for (const sx of [-7, -1, 5]) rect(c, x + sx, hy - 83, 2, 8, color.stripe);
-    ellipse(c, x, hy - 50, 13, 9, color.light, null);
-
-    // očička
-    const line = dark ? P.white : P.ink;
-    const open = face === 'ok' || face === 'sad' || face === 'meow';
-    const blink = open && t % 4200 < 140;
-    for (const ex of [x - 17, x + 9]) {
-      if (open && !blink) {
-        sprite(c, ex, hy - 68, ['..iiii..', '.iiiiii.', 'iiwwiiii', 'iiwwiiii', 'iiiiiiii', 'iiiiiwii', '.iiiiii.', '..iiii..'], { i: 'ink', w: 'white' });
-        if (dark) sprite(c, ex, hy - 69, ['..wwww..', '.w....w.', 'w......w'], { w: 'white' });
-      } else if (blink) {
-        rect(c, ex + 1, hy - 64, 6, 2, line);
-      } else if (face === 'sleep') {
-        sprite(c, ex, hy - 65, ['i......i', '.i....i.', '..iiii..'], { i: line });
-      } else { // šťastné oblouky
-        sprite(c, ex, hy - 66, ['..iiii..', '.ii..ii.', 'ii....ii', 'i......i'], { i: line });
-      }
-    }
-    if (face === 'sad') {
-      sprite(c, x - 18, hy - 74, ['.......ii', '....iii..', '.iii.....', 'ii.......'], { i: line });
-      sprite(c, x + 9, hy - 74, ['ii.......', '..iii....', '.....iii.', '.......ii'], { i: line });
-      sprite(c, x - 16, hy - 58, ICONS.tear[0], ICONS.tear[1]);
-    }
-    if (face === 'happy' || face === 'eat' || face === 'sleep') {
-      for (const px of [x - 24, x + 18]) rect(c, px, hy - 55, 7, 2, P.pink);
-    }
-    sprite(c, x - 3, hy - 53, ['aaaaaaa', '.aaaaa.', '..aaa..'], { a: 'pink' });
-    if (face === 'eat' || face === 'meow') ellipse(c, x + 0.5, hy - 46, 3.5, 3, P.red);
-    else if (face === 'sad') sprite(c, x - 4, hy - 48, ['..iiiii..', '.i.....i.', 'i.......i'], { i: 'ink' });
-    else sprite(c, x - 6, hy - 49, ['......i......', 'i.....i.....i', '.i...i.i...i.', '..iii...iii..'], { i: 'ink' });
-
-    const wl = dark ? P.white : P.ink;
-    for (const s of [-1, 1]) {
-      for (let i = 0; i < 16; i++) {
-        rect(c, x + s * (18 + i), hy - 51 - Math.floor(i / 6), 1, 1, wl);
-        rect(c, x + s * (18 + i), hy - 46 + Math.floor(i / 7), 1, 1, wl);
-      }
-    }
-
-    // špína: čím déle neumytá, tím víc fleků
-    const spots = [[-17, -22, 3], [13, -13, 3], [18, -68, 2], [-8, -6, 2], [-21, -64, 2], [6, -30, 2]];
-    spots.slice(0, Math.ceil(dirt * spots.length)).forEach(([dx, dy, r]) => ellipse(c, x + dx, y + dy, r, r, P.brown, null));
-
-    if (asleep) {
-      for (let i = 0; i < 3; i++) {
-        const k = ((t / 900) + i) % 3;
-        sprite(c, x + 24 + Math.round(k * 7), y - 84 - Math.round(k * 10), ICONS.zzz[0], ICONS.zzz[1], 1 + (k > 1.5 ? 1 : 0));
-      }
-    }
   }
 
   function drawBubble(x, y, t) {
@@ -314,11 +293,15 @@ export function createScene(holder) {
     drawBowl();
     if (yarnOn) drawYarn();
     drawMouse();
+    for (const n of [10, 11, 12]) deco(n, t);
 
     const [dx, dy] = catOffset(t);
     const x = ox + Math.round(pos.x) + dx;
     const y = oy + Math.round(pos.y) + dy;
-    drawCat(x, y, t);
+    drawAnimal(c, x, y, {
+      species, gender, colorKey, face, dirt,
+      sad: flags.sad, asleep: flags.sleeping, neckBow: has(3),
+    }, t);
     if (spot === 'bed') drawBedFront();
 
     if (flags.night) {
@@ -351,7 +334,11 @@ export function createScene(holder) {
 
   const api = {
     catHit,
-    setColor(key) { color = FUR_COLORS[key] || FUR_COLORS.orange; },
+    setPet(p) {
+      species = p.species === 'dog' ? 'dog' : 'cat';
+      gender = p.gender === 'm' ? 'm' : 'f';
+      colorKey = p.color || 'orange';
+    },
     setFace(f) { face = f; },
     getFace() { return face; },
     setFlags(f) { flags = { ...flags, ...f }; },

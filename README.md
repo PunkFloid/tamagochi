@@ -12,6 +12,14 @@ Za každý úkol je hvězdička a nová ozdoba do domečku.
 
 ---
 
+## Zvířátka a úkoly
+
+Na začátku si dítě vybere kočku nebo pejska, holku nebo kluka, barvu a jméno. Jiné zvířátko jde vybrat po **Začít úplně znovu** (v okně Úkoly, podržet 3 vteřiny).
+Holka má mašli, řasy, růžový pelíšek a vyšší hlas. Kluk má kšiltovku, obojek, modrý pelíšek a hlubší hlas.
+Kromě obyčejných úkolů jsou i **čekací**: dají se splnit až za čtvrt hodiny, za hodinu, za tři hodiny nebo další den.
+
+---
+
 ## Jak hru dostat na iPad
 
 1. Na iPadu otevři v **Safari** adresu https://punkfloid.github.io/tamagochi/
@@ -67,6 +75,8 @@ a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.htm
 | `style.css` | Barvy, rozložení na výšku i na šířku, animace |
 | `js/main.js` | Hlavní logika: co dělají tlačítka a dotyky, hlášky, nápověda |
 | `js/pet.js` | Pravidla péče: jak rychle ubývá jídlo, spánek… a kdy je kočička smutná |
+| `js/kinds.js` | Kočka a pes, holka a kluk: české tvary slov, jídlo, hračka |
+| `js/animals.js` | Obrázky kočky a psa |
 | `js/tasks.js` | Seznam úkolů (texty jdou snadno měnit) |
 | `js/scene.js` | Pixelový obrázek domečku a kočičky, barvy srsti, ozdoby za hvězdičky |
 | `js/px.js` | Barvy, ikonky a pomůcky pro pixelovou grafiku |
@@ -79,7 +89,7 @@ a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.htm
 Snadné úpravy:
 - **Rychlost, jak kočičce ubývají potřeby:** `js/pet.js`, řádek `DECAY_PER_HOUR`.
 - **Texty úkolů:** `js/tasks.js`.
-- **Barvy srsti:** `js/scene.js`, `FUR_COLORS`.
+- **Barvy srsti:** `js/animals.js`, `FUR`.
 
 Když přidáš nový soubor, připiš ho do seznamu `FILES` v `sw.js` a zvyš číslo v `CACHE` (např. `kocicka-v3`).
 
