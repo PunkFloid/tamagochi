@@ -1,80 +1,170 @@
-// Denní limit hraní. Počítá jen čas, kdy je hra vidět a někdo se jí dotýká.
-// Ukládá se zvlášť, takže ho "Začít úplně znovu" nesmaže.
+// Denní režim zvířátka ("limity"). Zapíná a vypíná ho rodič. Když je vypnutý, nic z toho neplatí.
+//
+//  9:00–19:30  den: 10 minut hraní zvířátko úplně unaví, pak potřebuje hodinu spát
+// 19:30–21:00  večer: jde jen koupel a potom spánek, únava klesá tak, aby byla ve 21:00 na nule
+// 21:00– 9:00  noc: spí se do 9:00; kdo zvířátko vzbudí dřív, má ho vyspané jen zčásti
+//
+// Nastavení se ukládá zvlášť, takže ho "Začít úplně znovu" nesmaže.
 
+import * as Pet from './pet.js';
+
+const MIN = 60000;
+const HOUR = 60 * MIN;
+
+// ---------- Čísla, která jde snadno změnit ----------
+const MORNING = 9 * 60;            // kdy končí noc (minuty od půlnoci)
+const EARLY = 6 * 60;              // od kdy se dá s předčasně vzbuzeným zvířátkem hrát
+const EVENING = 19 * 60 + 30;      // odkdy jde jen koupel a spánek
+const NIGHT = 21 * 60;             // kdy je zvířátko úplně unavené
+const PLAY = 10 * MIN;             // za jak dlouhé hraní klesne spánek ze 100 na 0
+const NAP = HOUR;                  // jak dlouhý denní spánek doplní 0 na 100
+const NIGHT_SLEEP = 12 * HOUR;     // jak dlouhý noční spánek doplní 0 na 100
+const LATE_NAP = 17 * 60 + 30;     // odkdy se denním spánkem doplní čím dál míň...
+const LATE_NAP_MAX = 50;           // ...až v 19:30 nejvýš na tolik
+const RESTED = 10;                 // kolik spánku je potřeba, aby si unavené zvířátko zase hrálo
+const DOZE_OFF = 10 * MIN;         // když je v noci hra zavřená, za tuhle dobu usne samo
+export const GRACE = 2 * MIN;      // rozdělaná hra se nechá ještě chvíli dohrát
+
+// ---------- Přepínač ----------
 const KEY = 'tamagochi.limit';
-export const CHOICES = [15, 30, 45, 60]; // minuty
-export const EXTRA_MINUTES = 15;
-const IDLE_MS = 60000;   // po minutě bez dotyku se čas nepočítá
-const WARN_SECONDS = 180; // kdy zvířátko začne zívat
-
-const today = (now) => {
-  const d = new Date(now);
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-};
-
-// Limit je zatím jen k vyzkoušení, takže je vypnutý, dokud ho rodič nezapne.
-let state = { on: false, minutes: 30, day: '', used: 0, extra: 0, warned: false, slept: false };
-try { state = { ...state, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (e) { /* začne se od nuly */ }
-
-let lastTouch = Date.now();
-let lastCount = Date.now();
-
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* nevadí */ }
-}
-
-// Nový den: čas se počítá od začátku. Příznak "slept" zůstává, ať se zvířátko ráno vzbudí.
-function roll(now) {
-  if (state.day === today(now)) return;
-  state = { ...state, day: today(now), used: 0, extra: 0, warned: false };
-  save();
-}
-
-export function touch() { lastTouch = Date.now(); }
-
-// Volá se každou vteřinu.
-export function count(playing, now = Date.now()) {
-  roll(now);
-  const seconds = Math.max(0, Math.min(now - lastCount, 2000)) / 1000;
-  lastCount = now;
-  if (!state.on || !playing || now - lastTouch > IDLE_MS) return;
-  state.used += seconds;
-  save();
-}
-
-const budget = () => state.minutes * 60 + state.extra;
-export const isOn = () => state.on;
-export const minutes = () => state.minutes;
-export const usedMinutes = () => Math.floor(state.used / 60);
-// O kolik vteřin je limit překročený (záporné číslo: kolik ještě zbývá).
-export const over = () => (state.on ? state.used - budget() : -Infinity);
-
-// Vrátí true jen jednou za den, krátce před koncem.
-export function shouldWarn() {
-  if (state.warned || over() < -WARN_SECONDS || over() >= 0) return false;
-  state.warned = true;
-  save();
-  return true;
-}
-
-export const slept = () => state.slept;
-export function setSlept(value) { state.slept = value; save(); }
-
+let on = false;
+try { on = !!JSON.parse(localStorage.getItem(KEY))?.on; } catch (e) { /* zůstane vypnutý */ }
+export const isOn = () => on;
 export function setOn(value) {
-  state.on = value;
-  state.warned = false;
-  save();
+  on = value;
+  try { localStorage.setItem(KEY, JSON.stringify({ on })); } catch (e) { /* nevadí */ }
 }
 
-export function setMinutes(m) {
-  state.minutes = m;
-  state.warned = false;
-  save();
+// ---------- Denní doba ----------
+const minuteOf = (t) => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes(); };
+function at(t, minutes, days = 0) {
+  const d = new Date(t);
+  d.setDate(d.getDate() + days);
+  d.setHours(0, minutes, 0, 0);
+  return d.getTime();
+}
+function phase(t) {
+  const m = minuteOf(t);
+  if (m < MORNING || m >= NIGHT) return 'night';
+  return m >= EVENING ? 'evening' : 'day';
+}
+const nextChange = (t) => [at(t, MORNING), at(t, EVENING), at(t, NIGHT), at(t, MORNING, 1)].find((x) => x > t);
+const nextMorning = (t) => (minuteOf(t) < MORNING ? at(t, MORNING) : at(t, MORNING, 1));
+
+// Čas, kdy jde jen koupel a spánek.
+export function bedtime(t = Date.now()) {
+  const m = minuteOf(t);
+  return on && (m >= EVENING || m < EARLY);
 }
 
-// Rodič přidá čas navíc jen pro dnešek.
-export function addExtra() {
-  state.extra = Math.max(state.extra, state.used - state.minutes * 60) + EXTRA_MINUTES * 60;
-  state.warned = false;
-  save();
+// Na kolik se zvířátko denním spánkem nejvýš doplní.
+function napTop(t) {
+  const late = (t - at(t, LATE_NAP)) / (at(t, EVENING) - at(t, LATE_NAP));
+  return 100 - (100 - LATE_NAP_MAX) * Math.max(0, Math.min(1, late));
+}
+
+// ---------- Plynutí času ----------
+// Posune zvířátko od poslední změny do "now". playing = hra byla celou dobu otevřená.
+export function advance(pet, now = Date.now(), playing = false) {
+  const from = Math.max(Math.min(pet.lastUpdate, now), now - 7 * 24 * HOUR);
+  const s = pet.stats;
+  for (let t = from; t < now;) {
+    const change = nextChange(t);
+    const next = Math.min(now, t + MIN, change);
+    const ms = next - t;
+    const part = phase(t);
+    if (part === 'night' && !pet.asleep && !playing && t - from >= DOZE_OFF) pet.asleep = true;
+    Pet.needs(pet, ms / HOUR);
+
+    if (pet.asleep) {
+      s.energy += (100 * ms) / (part === 'day' ? NAP : NIGHT_SLEEP);
+      if (part === 'day' && s.energy >= napTop(next)) {
+        s.energy = napTop(next);
+        pet.asleep = false;
+      }
+    } else if (part === 'evening') {
+      s.energy *= (at(t, NIGHT) - next) / (at(t, NIGHT) - t);
+    } else if (playing) {
+      s.energy -= (100 * ms) / PLAY;
+    }
+    s.energy = Math.max(0, Math.min(100, s.energy));
+
+    // Ráno v 9:00 noc končí. V 19:30 končí denní spánek, protože před nocí je koupel.
+    if (next === change && phase(next) !== 'night') pet.asleep = false;
+    if (s.energy <= 0) pet.tired = true;
+    else if (s.energy >= RESTED) pet.tired = false;
+    t = next;
+  }
+  pet.lastUpdate = now;
+}
+
+// Kdy se spící zvířátko samo vzbudí.
+export function wakesAt(pet, now = Date.now()) {
+  if (phase(now) !== 'day') return nextMorning(now);
+  const speed = 100 / NAP;
+  const plain = now + (100 - pet.stats.energy) / speed;
+  const late = at(now, LATE_NAP);
+  if (plain <= late) return plain;
+  const drop = (100 - LATE_NAP_MAX) / (at(now, EVENING) - late);
+  return Math.min(at(now, EVENING), Math.max(now, (100 - pet.stats.energy + speed * now + drop * late) / (speed + drop)));
+}
+
+// ---------- Co se teď smí ----------
+// 'bath' = jen koupel, 'bed' = jen noční spánek, 'nap' = jen denní spánek, null = všechno
+export function stage(pet, now = Date.now()) {
+  if (!on || pet.asleep) return null;
+  if (bedtime(now)) {
+    const evening = minuteOf(now) >= EVENING ? at(now, EVENING) : at(now, EVENING, -1);
+    return (pet.bathAt || 0) >= evening ? 'bed' : 'bath';
+  }
+  return pet.tired ? 'nap' : null;
+}
+export function allows(pet, action, now = Date.now()) {
+  const s = stage(pet, now);
+  return !s || action === (s === 'bath' ? 'wash' : 'sleep');
+}
+
+// Je zvířátko na spaní ještě moc čilé?
+export function wideAwake(pet, now = Date.now()) {
+  if (!on) return Pet.full(pet, 'energy');
+  if (stage(pet, now)) return false;
+  return pet.stats.energy >= (phase(now) === 'day' ? Math.min(Pet.FULL, napTop(now)) : Pet.FULL);
+}
+
+// Potřeba do bublinky.
+export function need(pet, now = Date.now()) {
+  const s = stage(pet, now);
+  if (!s) return Pet.biggestNeed(pet);
+  return s === 'bath' ? 'clean' : 'energy';
+}
+
+// ---------- Texty ----------
+const clock = (t) => { const d = new Date(Math.ceil(t / MIN) * MIN); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+// Karta nahoře v pokojíčku: co se právě děje. x = tvary slov podle zvířátka.
+export function notice(pet, x, now = Date.now()) {
+  if (!on) return null;
+  if (pet.asleep) return { icon: 'moon', text: `${x.name} spí. Vzbudí se v ${clock(wakesAt(pet, now))}.` };
+  return {
+    bath: { icon: 'sponge', text: `Je čas jít spát. ${x.name} se ale nejdřív potřebuje umýt.` },
+    bed: { icon: 'moon', text: `${x.name} je po koupeli ${x.g('čistá', 'čistý')} a chce spát.` },
+    nap: { icon: 'moon', text: `${x.name} je ${x.g('unavená', 'unavený')} a potřebuje si odpočinout.` },
+  }[stage(pet, now)] || null;
+}
+
+// Proč to teď nejde.
+export function refusal(pet, x, now = Date.now()) {
+  return {
+    bath: `Teď už ne, je večer. ${x.name} potřebuje umýt a pak spát.`,
+    bed: `Teď už ne. ${x.name} chce spát.`,
+    nap: `${x.name} je moc ${x.g('unavená', 'unavený')}. Nejdřív spánek.`,
+  }[stage(pet, now)] || '';
+}
+
+// Hláška, když dítě zvířátko vzbudí moc brzy.
+export function wokenEarly(x, now = Date.now()) {
+  if (!on) return null;
+  return phase(now) === 'day'
+    ? `${x.name} se ještě ${x.g('nevyspala', 'nevyspal')}.`
+    : `${x.name} se ještě ${x.g('nevyspala', 'nevyspal')}. V noci se spí do 9 hodin.`;
 }

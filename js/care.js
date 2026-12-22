@@ -2,6 +2,7 @@
 
 import * as Pet from './pet.js';
 import * as sound from './sound.js';
+import * as limit from './limit.js';
 import { data, game, save, w } from './state.js';
 import { scene, stage, toast, fx, local, inRect, makeItem, draggable, clearItems } from './ui.js';
 import { render, showFace, glow, unglow } from './view.js';
@@ -90,8 +91,10 @@ export function feed() {
 export function wash() {
   endMode();
   const { pet } = game;
-  const clean = Pet.full(pet, 'clean');
-  if (!data.shampoo && (!clean || shopTask())) {
+  // Večerní koupel před spaním je vždycky. Když není šampon, stačí voda.
+  const evening = limit.stage(pet) === 'bath';
+  const clean = !evening && Pet.full(pet, 'clean');
+  if (!evening && !data.shampoo && (!clean || shopTask())) {
     shop('shampoo', () => { data.shampoo = 3; }, wash);
     return;
   }
@@ -123,7 +126,8 @@ export function wash() {
         }
         if (progress > 900 && game.mode === 'washing') {
           pet.stats.clean = 100;
-          data.shampoo--;
+          data.shampoo = Math.max(0, data.shampoo - 1);
+          pet.bathAt = Date.now();
           sponge.remove();
           game.mode = 'idle';
           scene.rinse(1800);
@@ -150,7 +154,7 @@ export function sleepButton() {
   if (game.pet.asleep) return wakeUp();
   if (game.mode === 'falling-asleep') { endMode(); toast('Tak ještě nespinkáme.'); return; }
   endMode();
-  if (Pet.full(game.pet, 'energy')) {
+  if (limit.wideAwake(game.pet)) {
     toast(`${w().name} ještě není ${w().g('unavená', 'unavený')}. Zahrajte si spolu.`, 4000);
     return;
   }
@@ -165,11 +169,17 @@ export function sleepButton() {
     game.mode = 'idle';
     game.pet.asleep = true;
     sound.lullaby();
-    toast(`Dobrou noc! ${w().name} už spinká.`);
+    toast(`${limit.isOn() && !limit.bedtime() ? '' : 'Dobrou noc! '}${w().name} už spinká.`);
     emit('slept');
     save();
     render();
   }, 1800);
+}
+
+// Zvířátko usnulo samo, když byla hra v noci zavřená.
+export function dozeOff() {
+  endMode();
+  scene.moveCat('bed');
 }
 
 export function wakeUp(auto = false) {
@@ -177,7 +187,7 @@ export function wakeUp(auto = false) {
   data.lightOff = false;
   scene.moveCat('center');
   setTimeout(() => sound.meow(), 600);
-  toast(auto ? `${w().name} se ${w().g('vyspala', 'vyspal')}. Dobré ráno!` : 'Dobré ráno!');
+  toast(auto ? `${w().name} se ${w().g('vyspala', 'vyspal')}. Dobré ráno!` : limit.wokenEarly(w()) || 'Dobré ráno!', 4000);
   save();
   render();
 }

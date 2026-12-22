@@ -2,6 +2,7 @@
 // Čeština 2. třídy je přímo jejich součástí.
 
 import * as Pet from './pet.js';
+import * as limit from './limit.js';
 import * as sound from './sound.js';
 import { icon } from './px.js';
 import { portrait } from './animals.js';
@@ -16,7 +17,7 @@ import { makeMaze, open, wayTo } from './maze.js';
 // Konec hry: zvířátko má radost, ale také se unaví, ušpiní a vyhládne mu.
 function won({ clean, event, title, text, again }) {
   Pet.add(game.pet, 'fun', 35);
-  Pet.add(game.pet, 'energy', -6);
+  if (!limit.isOn()) Pet.add(game.pet, 'energy', -6); // s limity se únava počítá podle času
   Pet.add(game.pet, 'clean', -6);
   Pet.add(game.pet, 'food', -4);
   if (clean) addPoint();

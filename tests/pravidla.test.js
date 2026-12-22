@@ -24,6 +24,7 @@ globalThis.localStorage = {
   removeItem: (k) => box.delete(k),
 };
 const storage = await import('../js/storage.js');
+const limit = await import('../js/limit.js');
 
 test('příklady jsou správně a do 100', () => {
   many(5000, (i) => {
@@ -157,4 +158,117 @@ test('nečitelná hra se obnoví ze zálohy a nepřepíše se', () => {
 test('sw.js má v seznamu všechny soubory hry', () => {
   const sw = readFileSync('sw.js', 'utf8');
   for (const f of readdirSync('js')) assert.ok(sw.includes(`'js/${f}'`), f);
+});
+
+// ---------- Denní režim (limity) ----------
+const T = (h, m = 0, day = 22) => new Date(2026, 11, day, h, m).getTime();
+const petAt = (time, energy = 100, extra = {}) => ({ asleep: false, lastUpdate: time, stats: { food: 80, energy, clean: 80, fun: 80 }, ...extra });
+// Hra otevřená od "from" do "to", po vteřinách.
+const playUntil = (pet, to) => { for (let t = pet.lastUpdate + 1000; t <= to; t += 1000) limit.advance(pet, t, true); };
+const near = (a, b, tol = 1.5) => assert.ok(Math.abs(a - b) <= tol, `${a} má být asi ${b}`);
+
+test('limity jsou vypnuté, dokud je rodič nezapne', () => {
+  assert.equal(limit.isOn(), false);
+  const pet = petAt(T(22), 0, { tired: true });
+  assert.equal(limit.stage(pet, T(22)), null);
+  assert.ok(limit.allows(pet, 'play', T(22)));
+  assert.equal(limit.notice(pet, words(null), T(22)), null);
+});
+
+test('s limity: 10 minut hraní unaví, zavřená hra ne', () => {
+  limit.setOn(true);
+  const pet = petAt(T(10));
+  playUntil(pet, T(10, 5));
+  near(pet.stats.energy, 50);
+  limit.advance(pet, T(12), false); // dvě hodiny zavřená hra
+  near(pet.stats.energy, 50);
+  playUntil(pet, T(12, 4));
+  assert.equal(limit.stage(pet, T(12, 4)), null);
+  playUntil(pet, T(12, 5) + 2000);
+  assert.equal(pet.stats.energy, 0);
+  assert.equal(limit.stage(pet, T(12, 6)), 'nap');
+  for (const a of ['feed', 'play', 'trip', 'job', 'wash']) assert.equal(limit.allows(pet, a, T(12, 6)), false);
+  assert.ok(limit.allows(pet, 'sleep', T(12, 6)));
+});
+
+test('s limity: denní spánek trvá hodinu, kratší doplní jen část', () => {
+  const pet = petAt(T(13), 0, { asleep: true, tired: true });
+  near(limit.wakesAt(pet, T(13)), T(14), 1000);
+  const half = structuredClone(pet);
+  limit.advance(half, T(13, 30), false);
+  assert.equal(half.asleep, true);
+  near(half.stats.energy, 50);
+  limit.advance(pet, T(13, 59), false);
+  assert.equal(pet.asleep, true);
+  limit.advance(pet, T(14, 1), false);
+  assert.equal(pet.asleep, false);
+  near(pet.stats.energy, 100);
+  assert.equal(pet.tired, false);
+});
+
+test('s limity: pozdní denní spánek doplní jen část a v 19:30 skončí', () => {
+  let last = 101;
+  for (const m of [0, 30, 60, 90, 110]) {
+    const start = T(17, 30) + m * 60000;
+    const pet = petAt(start, 0, { asleep: true });
+    const end = limit.wakesAt(pet, start);
+    limit.advance(pet, end - 61000, false);
+    assert.equal(pet.asleep, true, `spánek po ${m} min`);
+    limit.advance(pet, end + 61000, false);
+    assert.equal(pet.asleep, false);
+    assert.ok(end <= T(19, 30));
+    assert.ok(pet.stats.energy < last);
+    last = pet.stats.energy;
+  }
+});
+
+test('s limity: večer jen koupel a spánek, ve 21:00 je spánek na nule', () => {
+  for (const energy of [100, 40]) {
+    const pet = petAt(T(19), energy);
+    assert.equal(limit.stage(pet, T(19, 29)), null);
+    limit.advance(pet, T(20, 15), false);
+    near(pet.stats.energy, energy / 2);
+    assert.equal(limit.stage(pet, T(20, 15)), 'bath');
+    assert.equal(limit.allows(pet, 'sleep', T(20, 15)), false, 'neumyté spát nejde');
+    assert.equal(limit.allows(pet, 'play', T(20, 15)), false);
+    playUntil(pet, T(21));
+    assert.equal(pet.stats.energy, 0);
+    pet.bathAt = T(20, 20);
+    assert.equal(limit.stage(pet, T(20, 30)), 'bed');
+    assert.equal(limit.stage(pet, T(2, 0, 23)), 'bed', 'koupel platí celou noc');
+    assert.equal(limit.stage(pet, T(20, 0, 23)), 'bath', 'další večer znovu');
+  }
+});
+
+test('s limity: noční spánek do 9:00, dřívější buzení jen zčásti', () => {
+  const night = petAt(T(21), 0, { asleep: true });
+  const early = structuredClone(night);
+  limit.advance(early, T(3, 0, 23), false);
+  assert.equal(early.asleep, true);
+  near(early.stats.energy, 50);
+  assert.equal(limit.wakesAt(early, T(3, 0, 23)), T(9, 0, 23));
+  limit.advance(night, T(8, 59, 23), true);
+  assert.equal(night.asleep, true);
+  limit.advance(night, T(9, 0, 23), true);
+  assert.equal(night.asleep, false);
+  near(night.stats.energy, 100);
+  // vzbuzené v sedm ráno: hrát se dá, dokud mu síly stačí
+  early.asleep = false;
+  assert.equal(limit.stage(early, T(3, 0, 23)), 'bath');
+  assert.equal(limit.stage(early, T(7, 0, 23)), null);
+});
+
+test('s limity: zavřená hra v noci zvířátko uspí, po 9:00 je vzhůru', () => {
+  const pet = petAt(T(18), 60);
+  limit.advance(pet, T(23), false);
+  assert.equal(pet.asleep, true);
+  const next = petAt(T(18), 60);
+  limit.advance(next, T(9, 5, 23), false);
+  assert.equal(next.asleep, false);
+  near(next.stats.energy, 100);
+  // krátké odskočení v noci ho neuspí
+  const awake = petAt(T(22), 5);
+  limit.advance(awake, T(22, 5), false);
+  assert.equal(awake.asleep, false);
+  limit.setOn(false);
 });

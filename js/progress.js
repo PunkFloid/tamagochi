@@ -2,6 +2,7 @@
 
 import * as Pet from './pet.js';
 import * as sound from './sound.js';
+import * as limit from './limit.js';
 import { icon } from './px.js';
 import { data, game, save, w } from './state.js';
 import { $, scene, starBurst, toast } from './ui.js';
@@ -53,7 +54,7 @@ export function progressText(t, book = data.tasks) {
 }
 
 let cardKey = '';
-const keyNow = () => { const s = shownTask(), wait = waitState(); return `${s?.t.id}|${wait?.task.id}|${wait?.ready}`; };
+const keyNow = () => { const s = shownTask(), wait = waitState(); return `${limit.notice(game.pet, w())?.text}|${s?.t.id}|${wait?.task.id}|${wait?.ready}`; };
 
 export function renderTaskCard() {
   const card = $('taskCard');
@@ -61,6 +62,12 @@ export function renderTaskCard() {
   const wait = waitState();
   cardKey = keyNow();
   card.classList.remove('done');
+  const now = limit.notice(game.pet, w());
+  if (now) {
+    card.hidden = false;
+    card.innerHTML = `<span class="badge">${icon(now.icon)}</span><span>${now.text}</span>`;
+    return;
+  }
   card.hidden = !s && !wait;
   if (card.hidden) return;
   if (!s) {
@@ -105,14 +112,8 @@ export function showNews() {
   } else sound.click();
   newsTimer = setTimeout(() => {
     newsTimer = 0;
-    if (game.pet && $('limitLock').hidden) { renderTaskCard(); showNews(); }
+    if (game.pet) { renderTaskCard(); showNews(); }
   }, 4000);
-}
-
-export function stopNews() {
-  clearTimeout(newsTimer);
-  newsTimer = 0;
-  $('taskCard').hidden = true;
 }
 
 // ---------- Postup ----------

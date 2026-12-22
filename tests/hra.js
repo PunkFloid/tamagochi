@@ -76,7 +76,7 @@ async function play(name, width, height, part) {
   await shot('domecek');
   await fits('lišty', '#topbar *, #actions *');
 
-  if (part === 1) await beginning(); else await later();
+  await [beginning, later, rhythm][part - 1]();
   assert.deepEqual(errors, []);
   await ctx.close();
   console.log(`${name}, část ${part}: v pořádku`);
@@ -141,6 +141,7 @@ async function play(name, width, height, part) {
   for (let k = 0; k < 400 && await page.$('.field'); k++) {
     // jde za nejbližším písmenem, které se má chytat
     await page.evaluate(() => {
+      if (!document.querySelector('.field')) return; // hra mezitím skončila
       const f = document.querySelector('.field').getBoundingClientRect();
       const lists = { tvrdé: 'H CH K R D T N', měkké: 'Ž Š Č Ř C J Ď Ť Ň', obojetné: 'B F L M P S V Z' };
       const good = lists[Object.keys(lists).find((k) => document.querySelector('.math-say').textContent.includes(k))].split(' ');
@@ -269,6 +270,103 @@ async function play(name, width, height, part) {
   assert.equal((await saved()).pets[0].asleep, false);
   }
 
+  // Denní režim: únava, denní spánek, večerní koupel, noc a ráno.
+  async function rhythm() {
+    const jumpTo = async (h, m, days = 0) => {
+      const now = await page.evaluate(() => Date.now());
+      const d = new Date(now);
+      const target = Date.parse(`${d.toISOString().slice(0, 10)}T00:00:00+01:00`) + ((days * 24 + h) * 60 + m) * 60000;
+      await page.clock.fastForward(target - now);
+      await run(1500);
+    };
+    const card = () => page.textContent('#taskCard');
+    const pet = async () => (await saved()).pets[0];
+    const lampOff = async () => { await page.click('#lampHit'); await run(200); };
+
+    // zapne limity přes rodičovské nastavení
+    await page.click('#starsBtn');
+    const r = await page.locator('#parentBtn').boundingBox();
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await page.mouse.down();
+    await run(3200);
+    await page.mouse.up();
+    const [, a, b] = (await page.textContent('#parentQuestion')).match(/(\d+) × (\d+)/);
+    await page.fill('#parentAnswer', String(a * b));
+    await page.click('#parentGate [type=submit]');
+    await page.click('#limitsOn');
+    await shot('nastaveni');
+    await fits('rodičovské nastavení', '#parentPanel .card');
+    await page.click('#parentClose');
+
+    // hraní unaví (na začátku je spánek na 80, tedy 8 minut)
+    for (let k = 0; k < 51; k++) await page.clock.fastForward(9000);
+    assert.ok((await pet()).stats.energy > 0);
+    await act('play');
+    for (let k = 0; k < 5; k++) await page.clock.fastForward(9000);
+    assert.equal((await pet()).stats.energy, 0);
+    assert.ok(await page.$('.game-card'), 'rozdělaná hra se nezavře hned');
+    for (let k = 0; k < 14; k++) await page.clock.fastForward(9000);
+    await run(100);
+    assert.equal(await page.$('.game-card'), null, 'po dvou minutách se hra zavře');
+    assert.match(await card(), /odpočinout/);
+    await act('trip');
+    assert.equal(await page.$('.trip'), null);
+    await shot('unavena');
+    await lampOff();
+    await act('sleep');
+    await run(6000);
+    assert.match(await card(), /Vzbudí se v 15:/);
+    await shot('denni-spanek');
+    await page.clock.fastForward(61 * 60000);
+    await run(1500);
+    assert.equal((await pet()).asleep, false);
+    assert.ok((await pet()).stats.energy > 98);
+
+    // večer: nejdřív koupel, potom spánek
+    await jumpTo(19, 40);
+    assert.match(await card(), /umýt/);
+    await act('feed');
+    assert.equal(await page.$('.math-ware'), null);
+    await lampOff();
+    await act('sleep');
+    await run(3000);
+    assert.equal((await pet()).asleep, false, 'neumyté spát nejde');
+    await shot('vecer');
+    await act('wash');
+    await run(900);
+    for (let k = 0; k < 40 && await page.$('.sponge'); k++) {
+      const c = await page.locator('#catHit').boundingBox();
+      if (!k) { await page.hover('.sponge'); await page.mouse.down(); }
+      await page.mouse.move(c.x + c.width * (k % 2 ? 0.2 : 0.8), c.y + c.height / 2, { steps: 3 });
+    }
+    await page.mouse.up();
+    await run(9000);
+    assert.match(await card(), /chce spát/);
+    await shot('po-koupeli');
+    await act('sleep');
+    await run(6000);
+    assert.equal((await pet()).asleep, true);
+    assert.match(await card(), /Vzbudí se v 9:00/);
+    await shot('noc');
+
+    // vzbuzení v noci: hrát se nedá, jen znovu usnout
+    await jumpTo(23, 0);
+    await act('sleep');
+    await run(500);
+    assert.equal((await pet()).asleep, false);
+    await shot('vzbuzena-v-noci');
+    await act('play');
+    assert.equal(await page.$('.game-card'), null);
+    await jumpTo(9, 1, 1);
+    const morning = await pet();
+    assert.equal(morning.asleep, false, 'po deváté je vzhůru');
+    assert.ok(morning.stats.energy > 80);
+    await run(6000);
+    await shot('rano');
+    await act('play');
+    assert.ok(await page.$('.game-card'));
+  }
+
   async function answer(sel) {
     for (let k = 0; k < 4; k++) {
       const b = await page.$(`${sel} .math-answer:not([disabled])`);
@@ -344,8 +442,8 @@ async function setSave(page, change) {
 }
 
 try {
-  // obě otočení a obě části naráz
-  await Promise.all([1, 2].flatMap((part) => [play('nalezato', 1112, 834, part), play('nastojato', 834, 1112, part)]));
+  // obě otočení a všechny části naráz
+  await Promise.all([1, 2, 3].flatMap((part) => [play('nalezato', 1112, 834, part), play('nastojato', 834, 1112, part)]));
 } finally {
   await browser.close();
   server.close();

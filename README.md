@@ -79,7 +79,7 @@ a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.htm
 | `js/icons.js`, `js/px.js` | Ikony, barvy a pomůcky pro pixelovou grafiku |
 | `js/kinds.js` | Kočka a pes, holka a kluk: české tvary slov |
 | `js/view.js`, `js/ui.js` | Ukazatele, tlačítka, hlášky, přetahování |
-| `js/setup.js`, `js/parent.js`, `js/limit.js` | První spuštění, rodičovské nastavení, denní limit |
+| `js/setup.js`, `js/parent.js`, `js/limit.js` | První spuštění, rodičovské nastavení, denní režim |
 | `js/sound.js` | Zvuky (vyrábí se ve hře, žádné soubory) |
 | `sw.js` | Aby webová verze fungovala bez internetu |
 | `tests/` | Automatické zkoušky |
@@ -108,14 +108,21 @@ V okně **Úkoly** podrž 3 vteřiny **Začít úplně znovu** a potvrď.
 Návštěvy mezi zvířátky přes internet a hra na iPhonu. Hra je na to připravená:
 každé zvířátko má své `id` a zařízení své `deviceId`.
 
-## Denní limit
+## Limity (denní režim)
 
-Limit je **vypnutý**, dokud ho nezapneš. Po zapnutí zvířátko po 30 minutách hraní za den usne a hra se do zítřka zastaví. Počítá se jen čas, kdy je hra vidět
-a někdo se jí za poslední minutu dotkl. Rozdělaná hra nebo příklad se nechá dokončit.
+Hra má dva režimy: **Bez limitů** (výchozí) a **S limity**. Přepíná je rodič: okno **Úkoly** → podržet
+**Pro rodiče** 3 vteřiny → vyřešit násobení. **Začít úplně znovu** nastavení nesmaže. S limity platí:
 
-Limit změníš v okně **Úkoly** (nebo na obrazovce se spícím zvířátkem): podrž **Pro rodiče** 3 vteřiny a vyřeš
-příklad na násobení. Tam je přepínač zapnuto/vypnuto, výběr 15, 30, 45 nebo 60 minut a jde dnes přidat 15 minut.
-**Začít úplně znovu** limit nesmaže.
+- **Přes den (9:00–19:30):** 10 minut otevřené hry (vkuse i po částech) unaví zvířátko ze 100 na 0. Pak jde jen spát.
+  Hodina spánku doplní 0 na 100, kratší spánek jen část. Koupat se před ním nemusí.
+- **Pozdní denní spánek:** od 17:30 se doplní čím dál míň, těsně před 19:30 nejvýš na 50. V 19:30 zvířátko vstane.
+- **Večer (od 19:30):** jde jen koupel (i bez šamponu) a po ní spánek. Únava klesá tak, aby byla ve 21:00 na nule.
+- **Noc:** spí se do 9:00, 12 hodin spánku doplní 0 na 100. Po předčasném vzbuzení má zvířátko jen to, co naspalo.
+  Do 6:00 pak jde zase jen spát, od 6:00 si může hrát, dokud mu síly stačí.
+- Když se večer hra jen zavře, zvířátko po 21:00 usne samo.
+- Rozdělaná hra se nechá ještě 2 minuty dohrát.
+
+Všechna čísla jsou nahoře v `js/limit.js`.
 
 ## Proměny během roku
 
