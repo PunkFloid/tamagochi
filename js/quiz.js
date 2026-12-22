@@ -104,12 +104,3 @@ export function catchRound() {
 export const kindOf = (letter) => KINDS.find((k) => k[1].includes(letter))[0];
 // "Chytej tvrdé souhlásky"
 export const kindPlural = { tvrdá: 'tvrdé', měkká: 'měkké', obojetná: 'obojetné' };
-
-// Slova opačného významu do pexesa.
-const OPPOSITES = [
-  ['den', 'noc'], ['velký', 'malý'], ['starý', 'mladý'], ['teplo', 'zima'], ['nahoře', 'dole'], ['vysoký', 'nízký'],
-  ['rychle', 'pomalu'], ['mokrý', 'suchý'], ['veselý', 'smutný'], ['plný', 'prázdný'], ['světlo', 'tma'], ['tvrdý', 'měkký'],
-  ['začátek', 'konec'], ['daleko', 'blízko'], ['lehký', 'těžký'], ['otevřít', 'zavřít'], ['vpravo', 'vlevo'], ['hlasitý', 'tichý'],
-  ['čistý', 'špinavý'], ['silný', 'slabý'], ['široký', 'úzký'], ['brzy', 'pozdě'], ['levný', 'drahý'], ['sladký', 'hořký'],
-];
-export const pairs = (n) => shuffle(OPPOSITES).slice(0, n);
