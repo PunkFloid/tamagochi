@@ -329,28 +329,30 @@ export function createScene(holder) {
 
     closetHit.hidden = !closet || off > 0;
     lampHit.hidden = off > 0;
-    lampHit.setAttribute('aria-label', flags.dark ? 'Rozsvítit' : 'Zhasnout');
-    Object.assign(lampHit.style, {
-      left: (ox + LAMP.x - 12) * size + 'px', top: (oy + LAMP.y - 6) * size + 'px',
-      width: 24 * size + 'px', height: 36 * size + 'px',
-    });
-    Object.assign(closetHit.style, {
-      left: (ox + CLOSET.x) * size + 'px', top: (oy + CLOSET.y - 4) * size + 'px',
-      width: CLOSET.w * size + 'px', height: (CLOSET.h + 4) * size + 'px',
-    });
+    const lampText = flags.dark ? 'Rozsvítit' : 'Zhasnout';
+    if (lampHit.getAttribute('aria-label') !== lampText) lampHit.setAttribute('aria-label', lampText);
+    place(lampHit, ox + LAMP.x - 12, oy + LAMP.y - 6, 24, 36);
+    place(closetHit, ox + CLOSET.x, oy + CLOSET.y - 4, CLOSET.w, CLOSET.h + 4);
     // Neviditelná plocha pro dotyk se hýbe s kočičkou. Ležící je nízká, aby nezakrývala lampu.
     const [hx, hy, hw, hh] = flags.sleeping ? [-52, -46, 110, 56] : [-32, -94, 64, 96];
-    Object.assign(catHit.style, {
-      left: (x + hx) * size + 'px', top: (y + hy) * size + 'px',
-      width: hw * size + 'px', height: hh * size + 'px',
-    });
+    place(catHit, x + hx, y + hy, hw, hh);
   }
 
+  // Dotykové plochy se přepisují jen při změně, jinak by prohlížeč 15× za vteřinu přepočítával stránku.
+  const placed = new Map();
+  function place(node, x, y, w, h) {
+    const key = `${x} ${y} ${w} ${h} ${size}`;
+    if (placed.get(node) === key) return;
+    placed.set(node, key);
+    Object.assign(node.style, { left: x * size + 'px', top: y * size + 'px', width: w * size + 'px', height: h * size + 'px' });
+  }
+
+  let paused = false;         // pokojíček je zakrytý hrou, nákupem nebo výletem
   let prevFrame = 0;
   function frame(t) {
     // cca 15 snímků za vteřinu stačí, jen posun pozadí je plynulý
     const sliding = bathing ? slide < 1 : slide > 0;
-    if (sliding || t - prevFrame > 60) { prevFrame = t; draw(t); }
+    if (!paused && (sliding || t - prevFrame > 60)) { prevFrame = t; draw(t); }
     requestAnimationFrame(frame);
   }
 
@@ -400,6 +402,7 @@ export function createScene(holder) {
       if (count !== null && xmas !== null && count > xmas) newXmas = { index: count, at: seenAt() };
       xmas = count;
     },
+    pause(on) { paused = on; },
     bath(on) { bathing = on; if (!on) rinseUntil = 0; },
     rinse(ms) { rinseUntil = performance.now() + ms; },
     mouthPoint: () => catPoint(-48),

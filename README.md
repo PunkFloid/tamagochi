@@ -107,6 +107,9 @@ Po každém nahrání na GitHub se samy spustí zkoušky (záložka **Actions**)
 i převod staré uložené hry a pak projdou celou hru v prohlížeči naležato i nastojato.
 Na počítači: `npm test` a `npm run test:hra` (co je k tomu potřeba, je na začátku `tests/hra.js`).
 
+Průchod hrou je rozdělený na pět částí, které na GitHubu běží naráz. Jednu část spustíš `CAST=2 npm run test:hra`.
+Když přidáš další, připiš ji i do `.github/workflows/zkousky.yml`.
+
 ### Začít hru znovu
 
 V okně **Úkoly** podrž 3 vteřiny **Začít úplně znovu** a potvrď.

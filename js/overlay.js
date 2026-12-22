@@ -3,7 +3,7 @@
 import { icon } from './px.js';
 import { portrait } from './animals.js';
 import { data, game } from './state.js';
-import { el } from './ui.js';
+import { el, scene } from './ui.js';
 import * as sound from './sound.js';
 import { balance } from './rewards.js';
 
@@ -34,6 +34,7 @@ export function close() {
   if (!isOpen()) return;
   clear();
   root.hidden = true;
+  scene.pause(false);
   game.mode = 'idle';
   onClosed();
 }
@@ -47,6 +48,7 @@ export function screen(title, { step = '', cls = '', leave = null } = {}) {
   onLeave = leave;
   game.mode = 'busy';
   root.hidden = false;
+  scene.pause(true); // pod hrou není pokojíček vidět, tak se nekreslí
   const head = el('header', 'math-head');
   const back = el('button', 'math-btn', '✕ Domů');
   back.addEventListener('click', () => { sound.click(); close(); });
