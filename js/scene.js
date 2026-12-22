@@ -36,10 +36,12 @@ const HOME = { f: { bed: P.pink, bowl: P.purple }, m: { bed: P.blue, bowl: P.gre
 // Kde sedí kočička (střed spodku).
 const SPOTS = { center: { x: 0, y: 24 }, bed: { x: -82, y: 18 } };
 const BOWL = { x: 74, y: 16 };
-const LAMP = { x: -68, y: -86 };
+const LAMP = { x: -70, y: -86 };
 const YARN = { x: 106, y: 27 };
 // Nejmenší kus pokoje, který musí být vidět (v pixelech hry).
 const MIN_W = 250, MIN_H = 166, FLOOR_H = 52;
+// Nahoře je karta s úkolem (CARD bodů displeje). Okno a lampička (TOP pixelů nad podlahou) musí zůstat pod ní.
+const CARD = 86, TOP = 110;
 // Jak dlouho se posouvá pozadí do koupelny a ve vaně se zvířátko usadí o kousek výš.
 const SLIDE_MS = 700, TUB_Y = 16;
 
@@ -87,7 +89,7 @@ export function createScene(holder) {
     if (!r.width || !r.height) return;
     const dpr = window.devicePixelRatio || 1;
     // celý počet pixelů displeje na jeden pixel hry, aby hrany zůstaly ostré
-    size = Math.max(1, Math.floor(Math.min(r.width / MIN_W, r.height / MIN_H) * dpr)) / dpr;
+    size = Math.max(1, Math.floor(Math.min(r.width / MIN_W, r.height / MIN_H, (r.height - CARD) / (TOP + FLOOR_H)) * dpr)) / dpr;
     W = Math.ceil(r.width / size);
     H = Math.ceil(r.height / size);
     canvas.width = W;
@@ -177,7 +179,7 @@ export function createScene(holder) {
 
   const DECO = {
     1() { // obrázek rybičky
-      const x = ox - 115, y = oy - 88;
+      const x = ox - 117, y = oy - 88;
       box(c, x, y, 37, 29, P.purple);
       box(c, x + 3, y + 3, 31, 23, P.white);
       bigIcon(species === 'dog' ? 'bone' : 'fish', x + 6, y + 3);
@@ -224,7 +226,7 @@ export function createScene(holder) {
       box(c, x - 8, oy + 6, 27, 7, P.purple);
     },
     10() { // balónky
-      for (const [dx, dy, col] of [[-132, -90, P.red], [-124, -101, P.yellow], [-122, -79, P.blue]]) {
+      for (const [dx, dy, col] of [[-133, -90, P.red], [-126, -101, P.yellow], [-124, -79, P.blue]]) {
         rect(c, ox + dx, oy + dy + 6, 1, -62 - (dy + 6), P.ink);
         ellipse(c, ox + dx, oy + dy, 5, 6, col);
       }
@@ -335,7 +337,7 @@ export function createScene(holder) {
     if (!flags.dark) { // teplé světlo okolo, za tmy výraznější
       c.fillStyle = `rgba(255, 208, 74, ${sun().elevation < -1 ? 0.3 : 0.16})`;
       c.beginPath();
-      c.arc(x + 0.5, y + 10, 17, 0, Math.PI * 2);
+      c.arc(x + 0.5, y + 10, 11, 0, Math.PI * 2);
       c.fill();
     }
     rect(c, x, y + 14, 1, 11, P.ink); // provázek k zatáhnutí
