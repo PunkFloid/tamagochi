@@ -42,7 +42,6 @@ function needText(need) {
     energy: `${x.name} je ${x.g('unavená', 'unavený')}.`,
     clean: `${x.name} by se ${x.g('ráda', 'rád')} umyl${x.g('a', '')}.`,
     fun: `${x.name} se nudí.`,
-    love: `${x.name} se chce mazlit.`,
   }[need];
 }
 
@@ -121,12 +120,12 @@ function explain(key) {
     energy: [`Spánek: jak je ${x.name} ${x.g('vyspaná', 'vyspaný')}. Pomůže tlačítko Spát.`, 'sleep'],
     clean: [`Čistota: jak je ${x.name} ${x.g('čistá', 'čistý')}. Pomůže tlačítko Umýt.`, 'wash'],
     fun: [`Hraní: jak moc se ${x.name} baví. Pomůže tlačítko Hrát.`, 'play'],
-    love: [`Mazlení: kolik lásky ${x.name} dostává. Pomůže tlačítko Hladit.`, 'pet'],
+    joy: [`Štěstí: jak se ${x.name} celkově má. Pomůže péče a hlazení prstem.`, null],
   }[key];
   sound.click();
   emit('stat-tap');
   toast(`${text} Plný proužek je nejlepší!`, 6000);
-  if (!pet.asleep || action === 'sleep') glow(action);
+  if (action && (!pet.asleep || action === 'sleep')) glow(action);
 }
 
 // ---------- Vykreslení stavu ----------
@@ -143,7 +142,7 @@ function render() {
   const need = Pet.biggestNeed(pet);
 
   for (const s of Pet.STATS) {
-    const v = pet.stats[s.key];
+    const v = Pet.value(pet, s.key);
     const el = statEls[s.key];
     el.querySelector('.fill').style.width = v + '%';
     el.classList.toggle('low', v < 25);
@@ -377,7 +376,7 @@ function emit(event) {
 // Úkoly, které se splní samy, jakmile je toho dosaženo.
 function checkGoals() {
   if (mode !== 'idle' || taskCardTimer) return;
-  if (Object.values(pet.stats).every((v) => v >= 85)) emit('all-good');
+  if (Pet.STATS.every((s) => Pet.value(pet, s.key) >= Pet.FULL)) emit('all-good');
   if (balance() >= 5) emit('rich');
   // Když už není co koupit, úkol o nákupu oblečení nesmí zůstat viset.
   if (data.wardrobe && forSale(pet.gender).every((id) => data.wardrobe.owned.includes(id))) emit('bought');
@@ -482,11 +481,23 @@ function endMode() {
 }
 
 // ---------- Péče: nakrmit ----------
+// Čeká úkol na příklady nebo placení? Pak se smí do obchůdku, i když zrovna nic nepotřebuje.
+function shopTask() {
+  const wait = waitState();
+  return [currentTask(data.tasks.done), wait?.ready ? wait.task : null]
+    .some((t) => ['solved', 'paid', 'paid-min'].includes(t?.event));
+}
+
 function feed() {
   endMode();
-  if (!pet.hasFood) {
+  const full = Pet.full(pet, 'food');
+  if (!pet.hasFood && (!full || shopTask())) {
     mode = 'math';
-    math.food(() => { pet.hasFood = true; save(); feed(); });
+    math.food(() => { pet.hasFood = true; save(); feed(); }, full);
+    return;
+  }
+  if (full) {
+    toast(pet.hasFood ? `Jídlo je schované. ${w().name} ho sní, až bude mít hlad.` : `${w().name} teď nemá hlad.`, 4000);
     return;
   }
   mode = 'feeding';
@@ -503,14 +514,12 @@ function feed() {
     const m = scene.mouthPoint();
     pet.hasFood = false;
     fish.remove();
-    const full = pet.stats.food >= 95;
     Pet.add(pet, 'food', 30);
     Pet.add(pet, 'love', 3);
     sound.crunch();
     showFace('eat', 1300);
     fx(m, 'spark');
-    if (full) toast(`${w().name} už je ${w().g('plná', 'plný')}! Víc už nesní.`);
-    else toast('Mňam! Děkuju.');
+    toast('Mňam! Děkuju.');
     setTimeout(() => { sound.meow(1.1); fx(scene.headPoint(), 'heart'); }, 900);
     mode = 'idle';
     emit('fed');
@@ -576,8 +585,11 @@ function play() {
     e.preventDefault();
     taps++;
     sound.boing();
+    // Hraní baví vždycky, ale zvířátko se při něm unaví, ušpiní a vyhládne mu.
     Pet.add(pet, 'fun', 7);
     Pet.add(pet, 'energy', -2);
+    Pet.add(pet, 'clean', -2);
+    Pet.add(pet, 'food', -1);
     scene.hop();
     showFace('happy', 1200);
 
@@ -608,9 +620,14 @@ function play() {
 // ---------- Péče: umýt ----------
 function wash() {
   endMode();
-  if (!data.shampoo) {
+  const clean = Pet.full(pet, 'clean');
+  if (!data.shampoo && (!clean || shopTask())) {
     mode = 'math';
     math.shampoo(() => { data.shampoo = 3; save(); wash(); });
+    return;
+  }
+  if (clean) {
+    toast(`${w().name} je ${w().g('čistá', 'čistý')}. Koupat se teď nechce.`, 4000);
     return;
   }
   mode = 'washing';
@@ -663,6 +680,10 @@ let sleepTimer = 0;
 
 function startSleep() {
   endMode();
+  if (Pet.full(pet, 'energy')) {
+    toast(`${w().name} ještě není ${w().g('unavená', 'unavený')}. Zahrajte si spolu.`, 4000);
+    return;
+  }
   if (!data.lightOff) {
     toast('Nejdřív zhasni. Klepni na lampu.', 4000);
     return;
@@ -818,10 +839,6 @@ for (const b of actionButtons) {
       return;
     }
     if (a === 'feed') feed();
-    if (a === 'pet') {
-      endMode();
-      toast(`${w().name} nastavuje hlavičku. Pohlaď ${w().g('ji', 'ho')}.`);
-    }
     if (a === 'play') play();
     if (a === 'wash') wash();
     if (a === 'sleep') {

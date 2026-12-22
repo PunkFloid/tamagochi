@@ -1,12 +1,17 @@
 // Pravidla péče o zvířátko: jak rychle ubývají potřeby a jakou má náladu.
 // Zvířátko nikdy neumře. Když se o něj nikdo nestará, je jen smutné.
 
+export const NEEDS = ['food', 'energy', 'clean', 'fun'];
+// Od téhle hodnoty už zvířátko nechce jíst, spát ani se koupat (hrát si chce vždycky).
+export const FULL = 85;
+
+// Ukazatele nahoře. Štěstí se nepočítá samo pro sebe, skládá se z péče a hlazení.
 export const STATS = [
   { key: 'food',   icon: 'fish',  label: 'Jídlo' },
   { key: 'energy', icon: 'zzz',   label: 'Spánek' },
   { key: 'clean',  icon: 'drop',  label: 'Čistota' },
   { key: 'fun',    icon: 'yarn',  label: 'Hraní' },
-  { key: 'love',   icon: 'heart', label: 'Mazlení' },
+  { key: 'joy',    icon: 'heart', label: 'Štěstí' },
 ];
 
 // Kolik bodů za hodinu ubude (body jsou 0–100).
@@ -49,9 +54,18 @@ export function add(pet, key, amount) {
   pet.stats[key] = clamp(pet.stats[key] + amount);
 }
 
+// Hodnota ukazatele. Štěstí jsou ze tří čtvrtin potřeby a ze čtvrtiny hlazení (love).
+export function value(pet, key) {
+  if (key !== 'joy') return pet.stats[key];
+  const care = NEEDS.reduce((a, k) => a + pet.stats[k], 0) / NEEDS.length;
+  return Math.round(care * 0.75 + pet.stats.love * 0.25);
+}
+
+export const full = (pet, key) => pet.stats[key] >= FULL;
+
 // Celková nálada: 'happy' | 'ok' | 'sad'
 export function mood(pet) {
-  const vals = Object.values(pet.stats);
+  const vals = NEEDS.map((k) => pet.stats[k]);
   const min = Math.min(...vals);
   const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
   if (min < 20 || avg < 40) return 'sad';
@@ -62,7 +76,7 @@ export function mood(pet) {
 // Co zvířátko nejvíc potřebuje (nebo null, když je spokojené).
 export function biggestNeed(pet) {
   let worst = null;
-  for (const { key } of STATS) {
+  for (const key of NEEDS) {
     if (pet.asleep && key === 'energy') continue;
     if (pet.stats[key] < 45 && (!worst || pet.stats[key] < pet.stats[worst])) worst = key;
   }
@@ -75,5 +89,4 @@ export const NEED_PICTURE = {
   energy: 'bed',
   clean: 'sponge',
   fun: 'yarn',
-  love: 'heart',
 };

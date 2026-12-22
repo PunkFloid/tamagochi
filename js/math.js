@@ -114,13 +114,13 @@ export function createMath({ state, pet, portrait, sound, stars, onSolved, onPai
   }
 
   // ---------- Kolik toho zvířátko chce ----------
-  function count(body, ctl) {
+  function count(body, ctl, later) {
     const x = pet();
     const unit = x.species === 'dog' ? 'kostiček' : 'rybiček';
     const ex = makeExample(state.feed);
     const who = portrait();
     const text = ex.op === '+'
-      ? `${x.name} má hlad. Chce ${ex.a} ${unit} a potom ještě ${ex.b}. Kolik ${unit} chce dohromady?`
+      ? `${later ? 'Nakupujeme do zásoby.' : `${x.name} má hlad.`} Chce ${ex.a} ${unit} a potom ještě ${ex.b}. Kolik ${unit} chce dohromady?`
       : `${x.name} chce ${ex.a} ${unit}. Doma máš jen ${ex.b}. Kolik ${unit} musíš dokoupit?`;
     const help = el('div', 'math-help');
     body.append(who, el('p', 'math-say', text), el('div', 'math-big', `${ex.a} ${ex.op} ${ex.b} = <span class="q">?</span>`), help);
@@ -226,11 +226,11 @@ export function createMath({ state, pet, portrait, sound, stars, onSolved, onPai
   return {
     close,
     // spočítat → koupit → done()
-    food(done) {
+    food(done, later) {
       const dog = pet().species === 'dog';
       const ware = dog ? { ic: 'bone', name: 'kostičky', acc: 'kostičky' } : { ic: 'fish', name: 'rybičky', acc: 'rybičky' };
       const finish = () => { close(); done(); };
-      count(screen('Nákup jídla', 0, 2), control('feed', () => buy(screen('Obchůdek', 1, 2), ware, control('shop', finish))));
+      count(screen('Nákup jídla', 0, 2), control('feed', () => buy(screen('Obchůdek', 1, 2), ware, control('shop', finish))), later);
     },
     // jen koupit → done()
     shampoo(done) {
