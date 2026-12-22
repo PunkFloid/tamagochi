@@ -6,9 +6,11 @@ import * as limit from './limit.js';
 import { icon } from './px.js';
 import { data, game, save, w } from './state.js';
 import { $, scene, starBurst, toast } from './ui.js';
-import { TASKS, WAIT_TASKS, currentTask, currentWait, readyAt, whenText } from './tasks.js';
+import { TASKS, WAIT_TASKS, currentWait, readyAt, whenText } from './tasks.js';
 import { dailyTasks, dayKey } from './daily.js';
 import { forSale } from './clothes.js';
+import { newTask, repeatTask, taskDone } from './pace.js';
+import { ROOM } from './room.js';
 import { addPoint, balance, news, pips, syncWardrobe, tell } from './rewards.js';
 import { render } from './view.js';
 
@@ -34,15 +36,17 @@ export function dailyState() {
   return { tasks: dailyTasks(), ...data.daily };
 }
 
-// Úkol, který je právě vidět nahoře: připravený čekací, pak hlavní, pak dnešní.
+// Úkol, který je právě vidět nahoře: připravený čekací, nový hlavní, dnešní a nakonec starší na zopakování.
 export function shownTask() {
   const wait = waitState();
   if (wait?.ready) return { t: wait.task, kind: 'wait' };
-  const main = currentTask(data.tasks.done);
+  const main = newTask(data);
   if (main) return { t: main, kind: 'main' };
   const day = dailyState();
   const t = day?.tasks.find((x) => !day.done.includes(x.id));
-  return t ? { t, kind: 'day' } : null;
+  if (t) return { t, kind: 'day' };
+  const old = repeatTask(data);
+  return old ? { t: old, kind: 'repeat' } : null;
 }
 
 // Počet u úkolů, které mají víc kroků: " (1 z 3)".
@@ -54,7 +58,7 @@ export function progressText(t, book = data.tasks) {
 }
 
 let cardKey = '';
-const keyNow = () => { const s = shownTask(), wait = waitState(); return `${limit.notice(game.pet, w())?.text}|${s?.t.id}|${wait?.task.id}|${wait?.ready}`; };
+const keyNow = () => { const s = shownTask(), wait = waitState(); return `${limit.notice(game.pet, w())?.text}|${s?.kind}|${s?.t.id}|${wait?.task.id}|${wait?.ready}`; };
 
 export function renderTaskCard() {
   const card = $('taskCard');
@@ -75,8 +79,8 @@ export function renderTaskCard() {
     return;
   }
   const { t, kind } = s;
-  const note = { wait: '<small>Čekací úkol: už ho můžeš splnit!</small>', day: '<small>Dnešní úkol</small>', main: '' }[kind];
-  card.innerHTML = `<span class="badge">${icon(kind === 'wait' ? 'clock' : t.icon)}</span><span>${t.text(w())}${progressText(t, kind === 'day' ? data.daily : data.tasks)}${note}</span>`;
+  const note = { wait: '<small>Čekací úkol: už ho můžeš splnit!</small>', day: '<small>Dnešní úkol</small>', repeat: '<small>Úkol na zopakování</small>', main: '' }[kind];
+  card.innerHTML = `<span class="badge">${icon(kind === 'wait' ? 'clock' : t.icon)}</span><span>${t.text(w())}${progressText(t, { day: data.daily, repeat: data.repeat }[kind] || data.tasks)}${note}</span>`;
 }
 
 // Hlídá, jestli se mezitím nezměnilo, co má být na kartě (třeba dozrál čekací úkol).
@@ -142,16 +146,20 @@ function advance(t, event, book) {
 
 export function emit(event) {
   const wait = waitState();
-  const main = currentTask(data.tasks.done);
+  const main = newTask(data);
+  const old = repeatTask(data);
   const day = dailyState();
   if (wait?.ready) advance(wait.task, event, data.tasks);
   if (main) advance(main, event, data.tasks);
+  if (old) advance(old, event, data.repeat);
   if (day) day.tasks.forEach((t) => advance(t, event, data.daily));
   showNews();
 }
 
 function complete(t, book) {
   book.done.push(t.id);
+  if (book === data.repeat) taskDone(data, t.id, true);
+  else if (TASKS.includes(t)) taskDone(data, t.id, false);
   const star = addPoint();
   let text = star ? 'Splněno! Máš novou hvězdičku.' : `Splněno! Dílek do hvězdičky: ${pips()}`;
   if (book === data.daily && dailyTasks().every((x) => book.done.includes(x.id))) {
@@ -171,6 +179,7 @@ export function checkGoals() {
   if (balance() >= 5) emit('rich');
   // Když už není co koupit, úkol o nákupu nesmí zůstat viset.
   if (data.wardrobe && forSale(game.pet.gender).every((id) => data.wardrobe.owned.includes(id))) emit('bought');
+  if (Object.keys(ROOM).every((id) => !ROOM[id].price || data.room.owned.includes(id))) emit('bought-room');
 }
 
 export const allTasks = { TASKS, WAIT_TASKS };

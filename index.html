@@ -96,6 +96,29 @@
     </div>
   </div>
 
+  <!-- Zvířátko je kompletní -->
+  <div id="donePanel" class="overlay" hidden>
+    <div class="card">
+      <h2 id="doneTitle"></h2>
+      <div id="donePic"></div>
+      <div id="doneAsk">
+        <p id="doneText"></p>
+        <p>Chceš si dál hrát se stejným zvířátkem, nebo založit nové?</p>
+        <div class="choice">
+          <button id="doneStay" class="big-choice selected">Pokračovat</button>
+          <button id="doneNew" class="big-choice">Založit nové</button>
+        </div>
+      </div>
+      <div id="doneSure" hidden>
+        <p id="doneSureText"></p>
+        <div class="choice">
+          <button id="doneBack" class="big-choice selected">Zpět</button>
+          <button id="doneYes" class="big-choice">Ano, založit nové</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Potvrzení úplného restartu -->
   <div id="resetPanel" class="overlay" hidden>
     <div class="card">
@@ -125,10 +148,12 @@
           <button id="limitsOff" class="big-choice">Bez limitů</button>
           <button id="limitsOn" class="big-choice">S limity</button>
         </div>
+        <p>S limity platí:</p>
         <ul>
           <li>Po 10 minutách hraní potřebuje zvířátko hodinu spát.</li>
           <li>Od 19:30 jde jen koupel a potom spánek.</li>
           <li>V noci se spí do 9:00.</li>
+          <li>Všechny úkoly, hvězdičky a oblečení jde získat nejdřív za týden.</li>
         </ul>
         <button id="parentClose" class="primary">Hotovo</button>
       </div>

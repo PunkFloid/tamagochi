@@ -160,6 +160,10 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 .wear .thumb { width: 88px; height: 88px; image-rendering: pixelated; display: block; margin: 4px auto; }
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 28px; text-align: left; font-size: 19px; }
 .facts div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 3px dotted var(--panel); padding: 5px 2px; }
+#donePic .portrait, .album .portrait { width: 126px; height: 156px; image-rendering: pixelated; display: block; margin: 0 auto; }
+.album { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.album div { border: 3px solid var(--ink); background: #fff; padding: 8px 12px; font-size: 17px; }
+.album b, .album span { display: block; }
 .finds { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
 .finds div { border: 3px solid var(--panel); padding: 8px 2px; font-size: 16px; font-weight: 700; }
 .finds img { width: 60px; height: 60px; display: block; margin: 0 auto 4px; filter: brightness(0); opacity: .18; }

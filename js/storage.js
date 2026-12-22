@@ -36,6 +36,7 @@ function emptySave() {
     counts: {},  // počítadla do deníku
     badges: [],  // získané odznaky
     finds: {},   // nálezy z výletů
+    album: [],   // kompletní zvířátka: [{ pet, game }], game je celá jejich uložená hra
     settings: { sound: true },
   };
 }
@@ -73,6 +74,15 @@ export function save(data) {
   } catch (e) {
     console.warn('Hru se nepodařilo uložit.', e);
   }
+}
+
+// Nová hra s novým zvířátkem. Zůstane album, zvuk, obtížnost počítání a nedávné otázky.
+export function startNew(data, pet) {
+  const { album, ...old } = data;
+  save({
+    ...emptySave(), deviceId: data.deviceId, settings: data.settings, math: data.math, quiz: data.quiz,
+    album: [...album, { pet, game: old }],
+  });
 }
 
 export function reset() {

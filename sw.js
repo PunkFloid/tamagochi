@@ -25,6 +25,8 @@ const FILES = [
   'js/overlay.js',
   'js/panels.js',
   'js/parent.js',
+  'js/pace.js',
+  'js/complete.js',
   'js/pet.js',
   'js/progress.js',
   'js/px.js',
