@@ -156,7 +156,7 @@ function render() {
   scene.setDirt((50 - pet.stats.clean) / 35);
 
   $('petName').textContent = pet.name;
-  $('starsCount').textContent = data.tasks.done.length + data.math.stars;
+  $('starsCount').textContent = starCount();
   setIcon($('soundBtn'), data.settings.sound ? 'soundOn' : 'soundOff');
 
   const sleepBtn = btn('sleep');
@@ -166,6 +166,13 @@ function render() {
     b.classList.toggle('disabled', pet.asleep && b.dataset.action !== 'sleep');
   }
 }
+
+// ---------- Hvězdičky ----------
+// Každý splněný úkol i každý příklad napoprvé je jeden dílek. Pět dílků je hvězdička.
+const STAR_SIZE = 5;
+const starCount = () => Math.floor(data.points / STAR_SIZE);
+const addPoint = () => { data.points++; };
+const pips = () => `<span class="pips">${Array.from({ length: STAR_SIZE }, (_, k) => `<i class="${k < data.points % STAR_SIZE ? 'on' : ''}"></i>`).join('')}</span>`;
 
 // ---------- Úkoly ----------
 let taskCardTimer = 0;
@@ -231,9 +238,12 @@ function emit(event) {
 
 function complete(t) {
   data.tasks.done.push(t.id);
+  const before = starCount();
+  addPoint();
   save();
-  const count = data.tasks.done.length;
-  sound.star();
+  const count = starCount();
+  const newStar = count > before;
+  newStar ? sound.star() : sound.click();
   clearHint();
 
   const card = $('taskCard');
@@ -243,11 +253,12 @@ function complete(t) {
   card.classList.remove('done');
   void card.offsetWidth;
   card.classList.add('done');
-  card.innerHTML = `<span class="badge">${icon('star')}</span><span>Hvězdička! ${decoName || ''}${allDone ? ' Všechny úkoly máš splněné!' : ''}</span>`;
+  const praise = newStar ? `Hvězdička! ${decoName || ''}` : `Splněno! Dílek do hvězdičky: ${pips()}`;
+  card.innerHTML = `<span class="badge">${icon('star')}</span><span>${praise}${allDone ? ' Všechny úkoly máš splněné!' : ''}</span>`;
   const r = card.getBoundingClientRect();
-  starBurst({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  if (newStar) starBurst({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
-  scene.showDecorations(count, count);
+  scene.showDecorations(count, newStar ? count : -1);
   scene.hop();
   render();
 
@@ -427,6 +438,11 @@ function endMode() {
 // ---------- Péče: nakrmit ----------
 function feed() {
   endMode();
+  if (!pet.hasFood) {
+    mode = 'math';
+    math.food(() => { pet.hasFood = true; save(); feed(); });
+    return;
+  }
   mode = 'feeding';
   const start = scene.bowlPoint();
   start.y -= 30;
@@ -440,6 +456,7 @@ function feed() {
       const m = scene.mouthPoint();
       if (Math.hypot(x - m.x, y - m.y) < 75) {
         eaten = true;
+        pet.hasFood = false;
         fish.remove();
         const full = pet.stats.food >= 95;
         Pet.add(pet, 'food', 30);
@@ -537,6 +554,11 @@ function play() {
 // ---------- Péče: umýt ----------
 function wash() {
   endMode();
+  if (!data.shampoo) {
+    mode = 'math';
+    math.shampoo(() => { data.shampoo = 3; save(); wash(); });
+    return;
+  }
   mode = 'washing';
   const c = scene.catCenter();
   const r = stage.getBoundingClientRect();
@@ -560,6 +582,7 @@ function wash() {
         }
         if (progress > 1300) {
           pet.stats.clean = 100;
+          data.shampoo--;
           sponge.remove();
           mode = 'idle';
           scene.shake();
@@ -657,8 +680,14 @@ const math = createMath({
   pet: () => ({ name: pet.name, species: pet.species }),
   portrait: mathPortrait,
   sound,
-  onStar() { save(); render(); },
-  onFed() { Pet.add(pet, 'food', 20); Pet.add(pet, 'love', 3); save(); render(); },
+  stars: () => ({ count: starCount(), filled: data.points % STAR_SIZE, size: STAR_SIZE }),
+  onSolved() {
+    const before = starCount();
+    addPoint();
+    if (starCount() > before) scene.showDecorations(starCount(), starCount());
+    save();
+    render();
+  },
   onClose() { mode = 'idle'; render(); resetIdle(); },
 });
 
@@ -733,7 +762,6 @@ for (const b of actionButtons) {
       btn('sleep').classList.add('glow');
       return;
     }
-    if (a === 'math') { endMode(); mode = 'math'; math.open(); }
     if (a === 'feed') feed();
     if (a === 'pet') {
       endMode();
@@ -765,12 +793,12 @@ $('soundBtn').addEventListener('click', () => {
 $('starsBtn').addEventListener('click', () => {
   const list = $('tasksList');
   const cur = currentTask(data.tasks.done);
-  list.innerHTML = '';
+  list.innerHTML = `<li><span class="mark">${icon('star')}</span><span>Do další hvězdičky: ${pips()}</span></li>`;
   for (const t of TASKS) {
     const done = data.tasks.done.includes(t.id);
     const li = document.createElement('li');
     li.className = done ? 'done' : t === cur ? 'current' : 'todo';
-    li.innerHTML = `<span class="mark">${done ? icon('star') : t === cur ? icon('hand') : ''}</span><span>${t.text(w())}</span>`;
+    li.innerHTML = `<span class="mark">${done ? '✓' : t === cur ? icon('hand') : ''}</span><span>${t.text(w())}</span>`;
     list.appendChild(li);
   }
   const wait = waitState();
@@ -780,7 +808,7 @@ $('starsBtn').addEventListener('click', () => {
     const li = document.createElement('li');
     li.className = done ? 'done' : 'current';
     const note = done ? '' : `<small>${wait.ready ? 'Už ho můžeš splnit!' : `Půjde splnit ${whenText(wait.at)}.`}</small>`;
-    li.innerHTML = `<span class="mark">${icon(done ? 'star' : 'clock')}</span><span>${t.text(w())}${note}</span>`;
+    li.innerHTML = `<span class="mark">${done ? '✓' : icon('clock')}</span><span>${t.text(w())}${note}</span>`;
     list.appendChild(li);
   }
   $('tasksPanel').hidden = false;
@@ -929,7 +957,7 @@ function applyKind() {
 
 function start(firstTime = false) {
   applyKind();
-  scene.showDecorations(data.tasks.done.length);
+  scene.showDecorations(starCount());
   scene.moveCat(pet.asleep ? 'bed' : 'center');
 
   const away = Date.now() - pet.lastUpdate;

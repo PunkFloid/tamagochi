@@ -147,11 +147,10 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 .act:nth-child(3) { --accent: var(--yellow); }
 .act:nth-child(4) { --accent: var(--purple); }
 .act:nth-child(5) { --accent: var(--green); }
-.act:nth-child(6) { --accent: var(--red); }
 .act:active { transform: translateY(4px); }
 .act .ico { flex: 1; display: flex; align-items: center; }
 .act .ico img { width: auto; height: clamp(46px, 7vh, 62px); }
-.act .lbl { font-family: var(--title); font-size: clamp(12px, 1.8vw, 22px); line-height: 1; padding-bottom: 6px; }
+.act .lbl { font-family: var(--title); font-size: clamp(14px, 2.3vw, 24px); line-height: 1; padding-bottom: 6px; }
 .act.disabled { opacity: .45; }
 .act.glow { animation: glow 1s steps(2) infinite; }
 
@@ -383,7 +382,7 @@ img.px { image-rendering: pixelated; pointer-events: none; }
   border-bottom: 4px solid var(--ink);
 }
 .math-head h2 { margin: 0; font-family: var(--title); font-weight: 400; font-size: clamp(16px, 2.6vw, 26px); }
-.math-stars { display: flex; align-items: center; gap: 8px; min-width: 110px; justify-content: flex-end; font-family: var(--title); font-size: 18px; }
+.math-stars { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 110px; justify-content: flex-end; font-family: var(--title); font-size: 18px; }
 .math-stars img { width: auto; height: 27px; }
 .math-btn {
   min-width: 110px; padding: 12px 18px;
@@ -397,15 +396,6 @@ img.px { image-rendering: pixelated; pointer-events: none; }
   padding: 14px 16px calc(var(--safe-bottom) + 16px);
   text-align: center;
 }
-.math-menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; }
-.math-card {
-  width: min(320px, 90vw); min-height: 260px; padding: 24px 18px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-  background: var(--white); border: 4px solid var(--ink); box-shadow: 8px 8px 0 var(--ink);
-  font-size: 22px; font-weight: 600;
-}
-.math-card img { height: 90px; width: auto; }
-.math-card b { font-family: var(--title); font-weight: 400; font-size: 24px; }
 .math-dots { display: flex; gap: 12px; }
 .math-dots i { width: 20px; height: 20px; border: 3px solid var(--ink); background: var(--white); }
 .math-dots i.done { background: var(--green); }
@@ -472,3 +462,6 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 }
 .math-pet { position: relative; flex: none; }
 .math-pet .portrait { width: auto; height: clamp(104px, 17vh, 208px); image-rendering: pixelated; display: block; }
+.pips { display: inline-flex; gap: 4px; vertical-align: middle; }
+.pips i { width: 14px; height: 14px; border: 3px solid var(--ink); background: var(--white); box-sizing: content-box; width: 10px; height: 10px; }
+.pips i.on { background: var(--yellow); }

@@ -21,7 +21,9 @@ function emptySave() {
     activePetId: null,
     pets: [],
     tasks: { done: [] },
-    math: { feed: 1, shop: 1, stars: 0 }, // úrovně a hvězdičky za počítání
+    math: { v: 2, feed: 2, shop: 2 }, // obtížnost počítání (1–3)
+    points: 0,   // dílky do hvězdiček
+    shampoo: 0,  // na kolik koupelí ještě je
     settings: { sound: true },
   };
 }
@@ -57,6 +59,10 @@ function migrate(data) {
   merged.math = { ...base.math, ...(data.math || {}) };
   merged.tasks = { ...base.tasks, ...(data.tasks || {}) };
   merged.settings = { ...base.settings, ...(data.settings || {}) };
+  // Starší uložená hra: za každý splněný úkol a kolo byla celá hvězdička, ta zůstane.
+  if (data.points === undefined) merged.points = (merged.tasks.done.length + (data.math?.stars || 0)) * 5;
+  // Úrovně z lehčí verze počítání se nepřenášejí.
+  if (data.math?.v !== 2) merged.math = base.math;
   merged.version = VERSION;
   return merged;
 }

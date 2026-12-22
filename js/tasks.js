@@ -15,7 +15,7 @@ const ALL_TASKS = [
   {
     id: 'feed',
     icon: 'fish',
-    text: (p) => `Klepni na Krmit. Pak chyť ${p.food} prstem a dones ji ${p.dat} k pusince.`,
+    text: (p) => `Klepni na Krmit, spočítej a nakup. Pak chyť ${p.food} prstem a dones ji ${p.dat} k pusince.`,
     event: 'fed',
     hint: 'feed',
   },
@@ -43,7 +43,7 @@ const ALL_TASKS = [
   {
     id: 'wash',
     icon: 'sponge',
-    text: (p) => `Klepni na Umýt a drhni ${p.acc} houbičkou, dokud nebude ${p.g('čistá', 'čistý')}.`,
+    text: (p) => `Klepni na Umýt, kup šampon a drhni ${p.acc} houbičkou, dokud nebude ${p.g('čistá', 'čistý')}.`,
     event: 'washed',
     hint: 'wash',
   },

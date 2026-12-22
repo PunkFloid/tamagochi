@@ -1,21 +1,18 @@
-// Počítací minihry pro 2. třídu: krmení s počítáním a obchůdek s mincemi.
-// Samostatné okno přes celou hru. Zbytek hry předá jen zvířátko, zvuky a odměnu.
+// Počítání jako součást péče (2. třída): než se zvířátko nakrmí nebo umyje,
+// dítě spočítá, kolik potřebuje, a koupí to v obchůdku.
 
 import { icon, ICONS } from './px.js';
-import { ROUND, makeRound, makeShop, makePrice, choices, hint, nextLevel } from './mathgen.js';
+import { makeExample, makeShop, makePrice, choices, hint, adapt } from './mathgen.js';
 
 Object.assign(ICONS, {
   kibble: [['.aaa.', 'awaaa', 'aaaaa', '.aaa.'], { a: 'brown', w: 'floor' }],
   bow: [['ii.......ii', 'iaai...iaai', 'iaaaiiiaaai', 'iaaaiwiaaai', 'iaaaiiiaaai', 'iaai...iaai', 'ii.......ii'], { a: 'pink', w: 'white', i: 'ink' }],
   cushion: [['i.........i', '.iiiiiiiii.', '.iaaaaaaai.', '.iaaawaaai.', '.iaaaaaaai.', '.iiiiiiiii.', 'i.........i'], { a: 'purple', w: 'yellow', i: 'ink' }],
+  shampoo: [['...iii...', '....i....', '..iiiii..', '.iaaaaai.', '.iawaaai.', '.iawwaai.', '.iaaaaai.', '.iaaaaai.', '..iiiii..'], { a: 'green', w: 'white', i: 'ink' }],
   basket: [['...iiiii...', '..i.....i..', 'iiiiiiiiiii', 'iaaaaaaaaai', '.iaiaiaiai.', '.iaaaaaaai.', '..iiiiiii..'], { a: 'floor', i: 'ink' }],
 });
 
 // [obrázek, co to je, co si kupuje]
-const GOODS = {
-  cat: [['yarn', 'klubíčko', 'klubíčko'], ['fish', 'rybička', 'rybičku'], ['bow', 'mašlička', 'mašličku'], ['cushion', 'polštářek', 'polštářek'], ['ball', 'míček', 'míček']],
-  dog: [['bone', 'kostička', 'kostičku'], ['ball', 'míček', 'míček'], ['bow', 'mašlička', 'mašličku'], ['cushion', 'polštářek', 'polštářek'], ['kibble', 'piškot', 'piškot']],
-};
 const COINS = [50, 20, 10, 5, 2, 1];
 
 const el = (tag, cls, html = '') => {
@@ -24,9 +21,6 @@ const el = (tag, cls, html = '') => {
   e.innerHTML = html;
   return e;
 };
-const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
-const pick = (a) => a[Math.floor(Math.random() * a.length)];
-
 // Desítky jako tyčky, jednotky jako kostičky: je vidět, co číslo znamená.
 function blocks(n) {
   const tens = '<i class="ten"></i>'.repeat(Math.floor(n / 10));
@@ -36,15 +30,15 @@ function blocks(n) {
 
 /**
  * options:
- *   state    uložené úrovně a hvězdičky { feed, shop, stars }
- *   pet      () => { name, species, female }
- *   portrait () => prvek s obrázkem zvířátka; může mít metodu react('eat' | 'happy' | 'sad')
+ *   state    uložené úrovně obtížnosti (data.math)
+ *   pet      () => { name, species }
+ *   portrait () => prvek s obrázkem zvířátka; má metodu react('eat' | 'happy' | 'sad')
  *   sound    modul zvuků
- *   onStar   () => uloží hru a překreslí hvězdičky
- *   onFed    () => zvířátko se v domečku opravdu nají
- *   onClose  () => návrat do hry
+ *   stars    () => { count, filled, size }  hvězdičky a dílky do další
+ *   onSolved () => příklad vyřešený napoprvé, přičte dílek
+ *   onClose  () => návrat do domečku
  */
-export function createMath({ state, pet, portrait, sound, onStar, onFed, onClose }) {
+export function createMath({ state, pet, portrait, sound, stars, onSolved, onClose }) {
   const root = el('div', 'math');
   root.hidden = true;
   document.body.appendChild(root);
@@ -55,88 +49,51 @@ export function createMath({ state, pet, portrait, sound, onStar, onFed, onClose
     setTimeout(() => { if (t === token) fn(); }, ms);
   };
 
-  function screen(title, back) {
-    token++;
-    root.innerHTML = '';
-    const head = el('header', 'math-head');
-    const left = el('button', 'math-btn', back ? '← Zpět' : '✕ Domů');
-    left.addEventListener('click', () => { sound.click(); back ? back() : close(); });
-    head.append(left, el('h2', '', title), el('div', 'math-stars', `${icon('star')}<span>${state.stars}</span>`));
-    const body = el('div', 'math-body');
-    root.append(head, body);
-    return body;
-  }
-
-  function open() {
-    root.hidden = false;
-    menu();
-  }
   function close() {
     token++;
     root.hidden = true;
     root.innerHTML = '';
-    onClose && onClose();
+    onClose();
   }
 
-  function menu() {
-    const body = screen('Počítání');
-    const x = pet();
-    const cards = el('div', 'math-menu');
-    for (const [ic, title, text, fn] of [
-      [x.species === 'dog' ? 'bone' : 'fish', 'Krmení', `Spočítej, kolik toho ${x.name} sní.`, feeding],
-      ['basket', 'Obchůdek', 'Zaplať mincemi a spočítej, kolik ti vrátí.', shop],
-    ]) {
-      const b = el('button', 'math-card', `${icon(ic)}<b>${title}</b><span>${text}</span>`);
-      b.addEventListener('click', () => { sound.click(); fn(); });
-      cards.appendChild(b);
+  const meter = () => {
+    const s = stars();
+    const pips = Array.from({ length: s.size }, (_, k) => `<i class="${k < s.filled ? 'on' : ''}"></i>`).join('');
+    return `${icon('star')}<span>${s.count}</span><span class="pips">${pips}</span>`;
+  };
+
+  // Jeden krok: nadpis, ukazatel kroků a obsah.
+  function screen(title, step, steps) {
+    token++;
+    root.innerHTML = '';
+    root.hidden = false;
+    const head = el('header', 'math-head');
+    const back = el('button', 'math-btn', '✕ Domů');
+    back.addEventListener('click', () => { sound.click(); close(); });
+    head.append(back, el('h2', '', title), el('div', 'math-stars', meter()));
+    const body = el('div', 'math-body');
+    if (steps > 1) {
+      body.appendChild(el('div', 'math-dots', Array.from({ length: steps }, (_, k) => `<i class="${k < step ? 'done' : k === step ? 'now' : ''}"></i>`).join('')));
     }
-    body.appendChild(cards);
+    root.append(head, body);
+    return body;
   }
 
-  // Společný průběh jednoho kola o ROUND příkladech.
-  function play(kind, title, tasks, render) {
-    let i = 0;
-    let mistakes = 0;
-    const next = () => {
-      if (i === tasks.length) return finish(kind, title, mistakes);
-      const body = screen(title, menu);
-      const dots = el('div', 'math-dots', tasks.map((_, k) => `<i class="${k < i ? 'done' : k === i ? 'now' : ''}"></i>`).join(''));
-      body.appendChild(dots);
-      let wrong = false;
-      render(body, tasks[i], {
-        miss() {
-          if (!wrong) { wrong = true; mistakes++; }
-          sound.boing();
-        },
-        done(ms = 1600) {
-          i++;
-          sound.star();
-          later(ms, next);
-        },
-      });
+  // Hlídá, jestli to šlo napoprvé: podle toho se mění obtížnost a přibývá dílek.
+  function control(kind, next) {
+    let wrong = false;
+    return {
+      miss() { wrong = true; sound.boing(); },
+      done() {
+        const a = adapt(state[kind], state[kind + 'Streak'] || 0, !wrong);
+        state[kind] = a.level;
+        state[kind + 'Streak'] = a.streak;
+        if (!wrong) onSolved();
+        root.querySelector('.math-stars').innerHTML = meter();
+        sound.star();
+        later(1600, next);
+      },
     };
-    next();
-  }
-
-  function finish(kind, title, mistakes) {
-    const before = state[kind];
-    state[kind] = nextLevel(before, mistakes);
-    state.stars++;
-    onStar();
-    if (kind === 'feed') onFed && onFed();
-    const body = screen(title, menu);
-    const x = pet();
-    const who = portrait();
-    body.append(
-      el('div', 'math-big', `${icon('star')} Hvězdička!`),
-      who,
-      el('p', 'math-say', mistakes === 0 ? 'Všechno napoprvé. Paráda!' : 'Hotovo. Jde ti to čím dál líp!'),
-    );
-    who.react && who.react('happy');
-    if (state[kind] > before) body.appendChild(el('p', 'math-note', `Příště to bude o trošku těžší, ${x.name} ti věří.`));
-    const again = el('button', 'math-btn primary', 'Ještě jednou');
-    again.addEventListener('click', () => { sound.click(); kind === 'feed' ? feeding() : shop(); });
-    body.appendChild(again);
   }
 
   // Tři tlačítka s výsledky.
@@ -162,53 +119,36 @@ export function createMath({ state, pet, portrait, sound, onStar, onFed, onClose
     body.appendChild(row);
   }
 
-  // ---------- Krmení ----------
-  function feeding() {
-    play('feed', 'Krmení', makeRound(state.feed), (body, ex, ctl) => {
-      const x = pet();
-      const dog = x.species === 'dog';
-      const food = dog ? 'kibble' : 'fish';
-      const unit = dog ? 'granulí' : 'rybiček';
-      const who = portrait();
-      const text = ex.op === '+'
-        ? `${x.name} chce ${ex.a} ${unit} a k tomu ještě ${ex.b}. Kolik je to dohromady?`
-        : `V misce je ${ex.a} ${unit}. ${x.name} jich sní ${ex.b}. Kolik jich zbude?`;
-      const help = el('div', 'math-help');
-      body.append(who, el('p', 'math-say', text), el('div', 'math-big', `${ex.a} ${ex.op} ${ex.b} = <span class="q">?</span>`), help);
-      answers(body, ex, ctl, {
-        onRight() {
-          body.querySelector('.q').textContent = ex.result;
-          help.innerHTML = '<p>Mňam, správně!</p>';
-          who.react && who.react('eat');
-          sound.crunch();
-          for (let k = 0; k < 6; k++) {
-            const f = el('span', 'math-fly', icon(food));
-            f.style.setProperty('--x', (k - 2.5) * 60 + 'px');
-            f.style.animationDelay = k * 90 + 'ms';
-            who.appendChild(f);
-          }
-          ctl.done();
-        },
-        onWrong() {
-          who.react && who.react('sad');
-          help.innerHTML = `<p>${hint(ex)}</p><div class="pair">${blocks(ex.a)}<span class="sign">${ex.op}</span>${blocks(ex.b)}</div>`;
-        },
-      });
+  // ---------- Kolik toho zvířátko chce ----------
+  function count(body, ctl) {
+    const x = pet();
+    const unit = x.species === 'dog' ? 'kostiček' : 'rybiček';
+    const ex = makeExample(state.feed);
+    const who = portrait();
+    const text = ex.op === '+'
+      ? `${x.name} chce ${ex.a} ${unit} a k tomu ještě ${ex.b}. Kolik je to dohromady?`
+      : `${x.name} chce ${ex.a} ${unit}. Doma jich je jen ${ex.b}. Kolik jich musíš koupit?`;
+    const help = el('div', 'math-help');
+    body.append(who, el('p', 'math-say', text), el('div', 'math-big', `${ex.a} ${ex.op} ${ex.b} = <span class="q">?</span>`), help);
+    answers(body, ex, ctl, {
+      onRight() {
+        body.querySelector('.q').textContent = ex.result;
+        help.innerHTML = '<p>Správně! Teď to jdeme koupit.</p>';
+        who.react('happy');
+        ctl.done();
+      },
+      onWrong() {
+        who.react('sad');
+        help.innerHTML = `<p>${hint(ex)}</p><div class="pair">${blocks(ex.a)}<span class="sign">${ex.op}</span>${blocks(ex.b)}</div>`;
+      },
     });
   }
 
-  // ---------- Obchůdek ----------
-  function shop() {
-    const level = state.shop;
-    const goods = shuffle(GOODS[pet().species === 'dog' ? 'dog' : 'cat']);
-    // střídá se placení (sčítání) a vracení drobných (odčítání)
-    const tasks = Array.from({ length: ROUND }, (_, k) => {
-      const [ic, name, acc] = goods[k % goods.length];
-      return k % 2 === 0
-        ? { kind: 'pay', ic, name, acc, price: makePrice(level) }
-        : { kind: 'change', ic, name, acc, ex: makeShop(level) };
-    });
-    play('shop', 'Obchůdek', tasks, (body, t, ctl) => (t.kind === 'pay' ? pay(body, t, ctl) : change(body, t, ctl)));
+  // ---------- Obchůdek: střídá se placení mincemi a vracení drobných ----------
+  function buy(body, ware, ctl) {
+    state.turn = (state.turn || 0) + 1;
+    if (state.turn % 2) pay(body, { ...ware, price: makePrice(state.shop) }, ctl);
+    else change(body, { ...ware, ex: makeShop(state.shop) }, ctl);
   }
 
   const coin = (v) => `<span class="coin c${v}">${v}<small>Kč</small></span>`;
@@ -259,16 +199,15 @@ export function createMath({ state, pet, portrait, sound, onStar, onFed, onClose
         ? `<p>Ještě to nestačí. Máš ${s} Kč a potřebuješ ${t.price} Kč.</p>`
         : `<p>To je moc. Klepni na minci na pultu a vezmi si ji zpátky.</p>`;
     });
-    body.append(el('p', 'math-say', 'Zaplať přesně. Klepej na mince.'), ware(t, t.price), tray, total, purse, ok, help);
+    body.append(el('p', 'math-say', `Kup ${t.acc}. Zaplať přesně, klepej na mince.`), ware(t, t.price), tray, total, purse, ok, help);
     show();
   }
 
   function change(body, t, ctl) {
     const { ex } = t;
-    const x = pet();
     const help = el('div', 'math-help');
     body.append(
-      el('p', 'math-say', `${x.name} kupuje ${t.acc}. Platíš ${ex.a} Kč. Kolik ti prodavač vrátí?`),
+      el('p', 'math-say', `Kupuješ ${t.acc}. Platíš ${ex.a} Kč. Kolik ti prodavač vrátí?`),
       ware(t, ex.b),
       el('div', 'math-big', `${ex.a} − ${ex.b} = <span class="q">?</span>`),
       help,
@@ -286,5 +225,18 @@ export function createMath({ state, pet, portrait, sound, onStar, onFed, onClose
     });
   }
 
-  return { open, close, get isOpen() { return !root.hidden; } };
+  return {
+    // spočítat → koupit → done()
+    food(done) {
+      const dog = pet().species === 'dog';
+      const ware = dog ? { ic: 'bone', name: 'kostičky', acc: 'kostičky' } : { ic: 'fish', name: 'rybičky', acc: 'rybičky' };
+      const finish = () => { close(); done(); };
+      count(screen('Nákup jídla', 0, 2), control('feed', () => buy(screen('Obchůdek', 1, 2), ware, control('shop', finish))));
+    },
+    // jen koupit → done()
+    shampoo(done) {
+      const finish = () => { close(); done(); };
+      buy(screen('Obchůdek', 0, 1), { ic: 'shampoo', name: 'šampon', acc: 'šampon' }, control('shop', finish));
+    },
+  };
 }
