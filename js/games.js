@@ -185,7 +185,7 @@ export function maze() {
 // ---------- Chytání písmen ----------
 // Zvířátko má na hlavě košík a chytá do něj bublinky se souhláskami jednoho druhu.
 export function catching() {
-  const GOAL = 8;
+  const GOAL = 6;
   const SIZE = 88;          // průměr bublinky
   const round = catchRound();
   let running = true;
@@ -218,7 +218,7 @@ export function catching() {
   let tiles = [];
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   // Klidné tempo, s plnějším košíkem o trochu rychlejší.
-  const fallTime = () => 6 - got * 0.15;
+  const fallTime = () => 4.6 - got * 0.12;
 
   function tell(text, ms) {
     note.textContent = text;
@@ -229,7 +229,7 @@ export function catching() {
   }
 
   function spawn() {
-    const good = sinceGood >= 1 || Math.random() < 0.65;
+    const good = sinceGood >= 1 || Math.random() < 0.75;
     sinceGood = good ? 0 : sinceGood + 1;
     let letter;
     do letter = pick(good ? round.good : round.bad); while (letter === previous);
@@ -273,8 +273,8 @@ export function catching() {
     catcher.style.transform = `translateX(${x * W - catcher.offsetWidth / 2}px)`;
     if (freeze > 0) freeze -= dt;
     else {
-      // Nová bublinka až když je ta předchozí skoro v půlce, takže nikdy nepadají vedle sebe.
-      if (!tiles.length || tiles[tiles.length - 1].y > H * 0.45) spawn();
+      // Nová bublinka až když je ta předchozí kus pod horním okrajem, takže nepadají bok po boku.
+      if (!tiles.length || tiles[tiles.length - 1].y > H * 0.3) spawn();
       const rim = H - catcher.offsetHeight + 56; // horní okraj košíku
       for (const tile of tiles) {
         const before = tile.y;
