@@ -11,7 +11,7 @@ export const ITEMS = {
   crown: { slot: 'head', name: 'korunka' },
   flower: { slot: 'head', name: 'kytička' },
   beanie: { slot: 'head', name: 'kulich' },
-  party: { slot: 'head', name: 'oslavný klobouček' },
+  party: { slot: 'head', name: 'párty klobouček' },
   glasses: { slot: 'eyes', name: 'brýle' },
   sunglasses: { slot: 'eyes', name: 'sluneční brýle' },
   collar: { slot: 'neck', name: 'obojek' },

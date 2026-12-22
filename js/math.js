@@ -127,14 +127,14 @@ export function createMath({ state, pet, portrait, sound, stars, onSolved, onPai
     const ex = makeExample(state.feed);
     const who = portrait();
     const text = ex.op === '+'
-      ? `${x.name} chce ${ex.a} ${unit} a k tomu ještě ${ex.b}. Kolik je to dohromady?`
-      : `${x.name} chce ${ex.a} ${unit}. Doma jich je jen ${ex.b}. Kolik jich musíš koupit?`;
+      ? `${x.name} má hlad. Chce ${ex.a} ${unit} a potom ještě ${ex.b}. Kolik ${unit} chce dohromady?`
+      : `${x.name} chce ${ex.a} ${unit}. Doma máš jen ${ex.b}. Kolik ${unit} musíš dokoupit?`;
     const help = el('div', 'math-help');
     body.append(who, el('p', 'math-say', text), el('div', 'math-big', `${ex.a} ${ex.op} ${ex.b} = <span class="q">?</span>`), help);
     answers(body, ex, ctl, {
       onRight() {
         body.querySelector('.q').textContent = ex.result;
-        help.innerHTML = '<p>Správně! Teď to jdeme koupit.</p>';
+        help.innerHTML = '<p>Správně! Teď půjdeme nakupovat.</p>';
         who.react('happy');
         ctl.done();
       },
@@ -171,7 +171,7 @@ export function createMath({ state, pet, portrait, sound, stars, onSolved, onPai
         b.addEventListener('click', () => { if (locked) return; paid.splice(k, 1); sound.click(); show(); });
         tray.appendChild(b);
       });
-      total.textContent = `Máš na pultu: ${sum()} Kč`;
+      total.textContent = `Na pultu je ${sum()} Kč.`;
     };
     for (const v of COINS) {
       const b = el('button', 'coin-btn', coin(v));
@@ -201,7 +201,7 @@ export function createMath({ state, pet, portrait, sound, stars, onSolved, onPai
         ? `<p>Ještě to nestačí. Máš ${s} Kč a potřebuješ ${t.price} Kč.</p>`
         : `<p>To je moc. Klepni na minci na pultu a vezmi si ji zpátky.</p>`;
     });
-    body.append(el('p', 'math-say', `Kup ${t.acc}. Zaplať přesně, klepej na mince.`), ware(t, t.price), tray, total, purse, ok, help);
+    body.append(el('p', 'math-say', `Kup ${t.acc}. Zaplať přesně ${t.price} Kč. Klepej na mince.`), ware(t, t.price), tray, total, purse, ok, help);
     show();
   }
 
@@ -209,7 +209,7 @@ export function createMath({ state, pet, portrait, sound, stars, onSolved, onPai
     const { ex } = t;
     const help = el('div', 'math-help');
     body.append(
-      el('p', 'math-say', `Kupuješ ${t.acc}. Platíš ${ex.a} Kč. Kolik ti prodavač vrátí?`),
+      el('p', 'math-say', `${t.name.charAt(0).toUpperCase() + t.name.slice(1)} stojí ${ex.b} Kč. Dáš prodavači ${ex.a} Kč. Kolik korun ti vrátí?`),
       ware(t, ex.b),
       el('div', 'math-big', `${ex.a} − ${ex.b} = <span class="q">?</span>`),
       help,
@@ -218,7 +218,7 @@ export function createMath({ state, pet, portrait, sound, stars, onSolved, onPai
       onRight() {
         body.querySelector('.q').textContent = ex.result;
         body.querySelector('.math-ware').classList.add('bought');
-        help.innerHTML = '<p>Správně, drobné sedí!</p>';
+        help.innerHTML = '<p>Správně! Tolik ti prodavač vrátí.</p>';
         ctl.done();
       },
       onWrong() {

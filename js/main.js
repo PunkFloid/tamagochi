@@ -211,7 +211,7 @@ function syncWardrobe() {
   scene.setPet(pet);
   const newCloset = fresh.includes('collar');
   scene.showCloset(hasCloset(), newCloset);
-  return newCloset ? 'V pokojíčku je nová skříň! Kup v ní za hvězdičky oblečení.' : '';
+  return newCloset ? 'V pokojíčku je nová skříň! Za hvězdičky si v ní můžeš koupit oblečení.' : '';
 }
 const hasCloset = () => !!data.wardrobe?.owned.includes('collar');
 
@@ -772,7 +772,7 @@ function fallAsleep() {
   clearHint();
   pet.asleep = true;
   sound.lullaby();
-  toast(`Dobrou noc, ${w().name}!`);
+  toast(`Dobrou noc! ${w().name} už spinká.`);
   emit('slept');
   save();
   render();
@@ -1136,7 +1136,7 @@ function start(firstTime = false) {
     toast(GREETINGS[holiday()], 5000);
   } else if (away > 60 * 60 * 1000 && !pet.asleep) {
     const need = Pet.biggestNeed(pet);
-    toast(need ? `${pet.name} ti ${w().g('chyběla', 'chyběl')}! ${needText(need)}` : `${pet.name} ti ${w().g('chyběla', 'chyběl')}!`, 4500);
+    toast(`Stýskalo se mi po tobě!${need ? ' ' + needText(need) : ''}`, 4500);
   }
   setInterval(loop, 1000);
 }

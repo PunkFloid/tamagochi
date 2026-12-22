@@ -54,7 +54,7 @@ export function hint(e) {
   const tens = Math.floor(e.b / 10) * 10;
   const ones = e.b % 10;
   if (e.a % 10 === 0 && !ones) {
-    return `Počítej po desítkách: ${e.a / 10} ${sign} ${tens / 10} a přidej nulu.`;
+    return `Spočítej jen desítky: ${e.a / 10} ${sign} ${tens / 10} = ? K výsledku pak připiš nulu.`;
   }
   const steps = [];
   let at = e.a;
@@ -71,7 +71,8 @@ export function hint(e) {
   } else {
     steps[steps.length - 1] = `${e.a} ${sign} ${tens} = ?`;
   }
-  return 'Zkus to po krocích: ' + steps.join(', potom ');
+  if (steps.length === 1) return `Pomůžou ti kostičky pod příkladem: ${steps[0]}`;
+  return 'Zkus to po krocích: ' + steps.join(', pak ');
 }
 
 // Obtížnost: tři příklady po sobě napoprvé = těžší, dva po sobě s chybou = lehčí.

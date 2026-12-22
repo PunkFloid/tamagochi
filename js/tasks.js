@@ -86,7 +86,7 @@ const ALL_TASKS = [
   {
     id: 'count3',
     icon: 'spark',
-    text: () => `Spočítej 3 příklady napoprvé. Příklady přijdou, když budeš krmit nebo mýt.`,
+    text: () => `Vyřeš 3 příklady správně na první pokus. Dostaneš je, když budeš krmit nebo mýt.`,
     event: 'solved',
     times: 3,
     hint: 'feed',
@@ -102,14 +102,14 @@ const ALL_TASKS = [
   {
     id: 'coins',
     icon: 'star',
-    text: () => `Zaplať v obchůdku mincemi přesně.`,
+    text: () => `Zaplať v obchůdku mincemi přesně tolik, kolik to stojí.`,
     event: 'paid',
     hint: 'feed',
   },
   {
     id: 'play2',
     icon: 'yarn',
-    text: (p) => `${p.name} si chce pořádně zařádit. Zahraj si dvakrát.`,
+    text: (p) => `${p.name} si chce pořádně zařádit. Zahraj si ${p.g('s ní', 's ním')} dvakrát.`,
     event: 'played',
     times: 2,
     hint: 'play',
@@ -117,7 +117,7 @@ const ALL_TASKS = [
   {
     id: 'count5',
     icon: 'spark',
-    text: () => `Spočítej 5 příkladů napoprvé.`,
+    text: () => `Vyřeš 5 příkladů správně na první pokus.`,
     event: 'solved',
     times: 5,
     hint: 'feed',
@@ -132,7 +132,7 @@ const ALL_TASKS = [
   {
     id: 'count10',
     icon: 'spark',
-    text: () => `Velká výzva: spočítej 10 příkladů napoprvé.`,
+    text: () => `Velká výzva: vyřeš 10 příkladů správně na první pokus.`,
     event: 'solved',
     times: 10,
     hint: 'feed',
@@ -171,11 +171,11 @@ export const WAIT_TASKS = [
   { id: 'wait-wash', nextDay: true, event: 'washed', hint: 'wash', text: (p) => `Zítra ${p.acc} umyj.` },
   { id: 'wait-sleep', nextDay: true, event: 'slept', hint: 'sleep', text: (p) => `Zítra ${p.acc} ulož ke spánku.` },
   { id: 'wait-pet2', minutes: 30, event: 'petted', hint: 'swipe-cat', text: (p) => `Za půl hodiny přijď ${p.acc} zase pomazlit.` },
-  { id: 'wait-count', minutes: 120, event: 'solved', times: 3, hint: 'feed', text: () => `Za 2 hodiny se vrať a spočítej 3 příklady napoprvé.` },
+  { id: 'wait-count', minutes: 120, event: 'solved', times: 3, hint: 'feed', text: () => `Za 2 hodiny se vrať a vyřeš 3 příklady na první pokus.` },
   { id: 'wait-feed2', nextDay: true, event: 'fed', times: 2, hint: 'feed', text: (p) => `Zítra ${p.acc} dvakrát nakrm.` },
-  { id: 'wait-coins', nextDay: true, event: 'paid', hint: 'feed', text: () => `Zítra zaplať v obchůdku mincemi přesně.` },
-  { id: 'wait-count5', nextDay: true, event: 'solved', times: 5, hint: 'feed', text: () => `Zítra spočítej 5 příkladů napoprvé.` },
-  { id: 'wait-count10', nextDay: true, event: 'solved', times: 10, hint: 'feed', text: () => `Zítra tě čeká velká výzva: 10 příkladů napoprvé.` },
+  { id: 'wait-coins', nextDay: true, event: 'paid', hint: 'feed', text: () => `Zítra zaplať v obchůdku mincemi přesně tolik, kolik to stojí.` },
+  { id: 'wait-count5', nextDay: true, event: 'solved', times: 5, hint: 'feed', text: () => `Zítra vyřeš 5 příkladů na první pokus.` },
+  { id: 'wait-count10', nextDay: true, event: 'solved', times: 10, hint: 'feed', text: () => `Zítra tě čeká velká výzva: 10 příkladů správně na první pokus.` },
 ];
 
 export function currentWait(done) {
