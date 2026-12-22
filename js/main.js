@@ -50,7 +50,9 @@ function needText(need) {
 }
 
 // ---------- Pomocníci ----------
+let resetting = false; // po smazání už se nesmí nic uložit zpátky
 function save() {
+  if (resetting) return;
   if (pet) pet.lastUpdate = pet.lastUpdate || Date.now();
   storage.save(data);
 }
@@ -281,7 +283,7 @@ function glow(name) {
 }
 
 function showHint() {
-  if (!pet || !$('setup').hidden || !$('tasksPanel').hidden) return;
+  if (!pet || !$('setup').hidden || !$('tasksPanel').hidden || !$('resetPanel').hidden) return;
   const t = currentTask(data.tasks.done);
   if (!t || !t.hint) return;
   const item = (cls) => layer.querySelector('.item.' + cls);
@@ -691,11 +693,33 @@ $('starsBtn').addEventListener('click', () => {
   $('tasksPanel').hidden = false;
 });
 $('tasksClose').addEventListener('click', () => { $('tasksPanel').hidden = true; resetIdle(); });
-$('resetBtn').addEventListener('click', () => {
-  if (confirm('Opravdu začít úplně znovu? Zvířátko i hvězdičky zmizí.')) {
-    storage.reset();
-    location.reload();
-  }
+// ---------- Úplný restart: podržet 3 vteřiny a potvrdit ----------
+const resetBtn = $('resetBtn');
+let resetTimer = 0;
+function cancelReset() {
+  clearTimeout(resetTimer);
+  resetBtn.classList.remove('holding');
+}
+resetBtn.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  cancelReset();
+  resetBtn.classList.add('holding');
+  resetTimer = setTimeout(() => {
+    cancelReset();
+    $('tasksPanel').hidden = true;
+    $('resetPanel').hidden = false;
+  }, 3000);
+});
+for (const type of ['pointerup', 'pointercancel', 'pointerleave']) resetBtn.addEventListener(type, cancelReset);
+// Dotykem se "pointerleave" při sjetí prstu neozve, hlídáme to sami.
+resetBtn.addEventListener('pointermove', (e) => {
+  if (!inRect(e.clientX, e.clientY, resetBtn.getBoundingClientRect())) cancelReset();
+});
+$('resetNo').addEventListener('click', () => { $('resetPanel').hidden = true; resetIdle(); });
+$('resetYes').addEventListener('click', () => {
+  resetting = true;
+  storage.reset();
+  location.reload();
 });
 
 // ---------- První spuštění: pojmenování ----------

@@ -316,6 +316,23 @@ img.px { image-rendering: pixelated; pointer-events: none; }
   font-size: 17px;
   text-decoration: underline;
 }
+.hold-btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-top: 26px;
+  padding: 14px;
+  background: var(--white);
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  font-size: 22px;
+  font-weight: 800;
+  touch-action: none;
+}
+.hold-fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: var(--red); opacity: .55; }
+.hold-btn.holding .hold-fill { width: 100%; transition: width 3s linear; }
+.hold-text { position: relative; }
+.hold-text small { display: block; font-size: 16px; font-weight: 600; }
 #tasksList { text-align: left; font-size: 20px; padding-left: 0; list-style: none; margin: 0; }
 #tasksList li { display: flex; align-items: center; gap: 12px; padding: 7px 4px; border-bottom: 3px dotted var(--panel); }
 #tasksList li .mark { flex: none; width: 30px; display: flex; justify-content: center; }

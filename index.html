@@ -68,7 +68,19 @@
       <h2>Úkoly</h2>
       <ol id="tasksList"></ol>
       <button id="tasksClose" class="primary">Zavřít</button>
-      <button id="resetBtn" class="link">Začít úplně znovu</button>
+      <button id="resetBtn" class="hold-btn"><span class="hold-fill"></span><span class="hold-text">Začít úplně znovu<small>podrž 3 vteřiny</small></span></button>
+    </div>
+  </div>
+
+  <!-- Potvrzení úplného restartu -->
+  <div id="resetPanel" class="overlay" hidden>
+    <div class="card">
+      <h2>Opravdu?</h2>
+      <p>Kočička i hvězdičky zmizí a začne se od začátku.</p>
+      <div class="choice">
+        <button id="resetNo" class="big-choice selected">Ne, nechat</button>
+        <button id="resetYes" class="big-choice">Ano, smazat</button>
+      </div>
     </div>
   </div>
 
