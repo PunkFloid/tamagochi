@@ -302,7 +302,8 @@ export function createScene(holder) {
       species, gender, colorKey, face, dirt,
       sad: flags.sad, asleep: flags.sleeping, neckBow: has(3),
     }, t);
-    if (spot === 'bed') drawBedFront();
+    // Ležící zvířátko je celé nad okrajem pelíšku, aby mu nic nezakrylo tlapky.
+    if (spot === 'bed' && !flags.sleeping) drawBedFront();
 
     if (flags.night) {
       c.fillStyle = 'rgba(43, 47, 92, 0.38)';
