@@ -72,9 +72,13 @@ a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.htm
 | `js/care.js` | Krmení, hlazení, mytí, spánek a lampa |
 | `js/shop.js`, `js/wares.js` | Obchod, placení a zásoby |
 | `js/lessons.js`, `js/mathgen.js` | Brigáda, příklady a ceny jídla |
-| `js/games.js`, `js/maze.js` | Bludiště, chytání písmen a pexeso |
+| `js/games.js` | Nabídka her |
+| `js/game-maze.js`, `js/maze.js` | Bludiště |
+| `js/game-catch.js` | Chytání písmen |
+| `js/game-pairs.js`, `js/words.js` | Pexeso a jeho slova |
+| `js/game-end.js`, `js/question.js` | Konec hry s odměnou a otázka s tlačítky |
 | `js/trip.js` | Výlet |
-| `js/quiz.js` | Otázky z češtiny, slova do pexesa, výběr otázek na výlet |
+| `js/quiz.js` | Otázky z češtiny a výběr otázek na výlet |
 | `js/world.js` | Otázky z prvouky podle období a svátků |
 | `js/overlay.js` | Společná obrazovka pro nákup, hry a výlet |
 | `js/tasks.js`, `js/daily.js` | Texty hlavních, čekacích a dnešních úkolů |
