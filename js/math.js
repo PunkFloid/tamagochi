@@ -36,9 +36,10 @@ function blocks(n) {
  *   sound    modul zvuků
  *   stars    () => { count, filled, size }  hvězdičky a dílky do další
  *   onSolved () => příklad vyřešený napoprvé, přičte dílek
+ *   onPaid   () => zaplaceno mincemi přesně
  *   onClose  () => návrat do domečku
  */
-export function createMath({ state, pet, portrait, sound, stars, onSolved, onClose }) {
+export function createMath({ state, pet, portrait, sound, stars, onSolved, onPaid, onClose }) {
   const root = el('div', 'math');
   root.hidden = true;
   document.body.appendChild(root);
@@ -190,6 +191,7 @@ export function createMath({ state, pet, portrait, sound, stars, onSolved, onClo
       if (s === t.price) {
         locked = true;
         help.innerHTML = '<p>Přesně! Máš zaplaceno.</p>';
+        onPaid();
         body.querySelector('.math-ware').classList.add('bought');
         ctl.done();
         return;

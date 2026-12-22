@@ -206,11 +206,11 @@ function renderTaskCard() {
   if (!t && !wait) { card.hidden = true; return; }
   card.hidden = false;
   if (!t) {
-    card.innerHTML = `<span class="badge">${icon('clock')}</span><span>${wait.task.text(w())}<small>Půjde splnit ${whenText(wait.at)}.</small></span>`;
+    card.innerHTML = `<span class="badge">${icon('clock')}</span><span>${wait.task.text(w())}${progressText(wait.task)}<small>Půjde splnit ${whenText(wait.at)}.</small></span>`;
     return;
   }
   const isWait = wait && t === wait.task;
-  card.innerHTML = `<span class="badge">${icon(isWait ? 'clock' : t.icon)}</span><span>${t.text(w())}${isWait ? '<small>Čekací úkol: už ho můžeš splnit!</small>' : ''}</span>`;
+  card.innerHTML = `<span class="badge">${icon(isWait ? 'clock' : t.icon)}</span><span>${t.text(w())}${progressText(t)}${isWait ? '<small>Čekací úkol: už ho můžeš splnit!</small>' : ''}</span>`;
   if (t.id === 'install' && isStandalone()) setTimeout(() => emit('standalone'), 1200);
 }
 
@@ -229,11 +229,27 @@ function watchTasks() {
   }
 }
 
+// Počet u úkolů, které se musí povést několikrát: " (1 z 3)".
+const progressText = (t) => (t.times && !data.tasks.done.includes(t.id) ? ` (${data.tasks.progress[t.id] || 0} z ${t.times})` : '');
+
+function advance(t) {
+  if (t.times) {
+    const n = (data.tasks.progress[t.id] || 0) + 1;
+    data.tasks.progress[t.id] = n;
+    if (n < t.times) {
+      save();
+      if (!taskCardTimer) renderTaskCard();
+      return;
+    }
+  }
+  complete(t);
+}
+
 function emit(event) {
   const wait = waitState();
-  if (wait?.ready && wait.task.event === event) complete(wait.task);
+  if (wait?.ready && wait.task.event === event) advance(wait.task);
   const t = currentTask(data.tasks.done);
-  if (t && t.event === event) complete(t);
+  if (t && t.event === event) advance(t);
 }
 
 function complete(t) {
@@ -675,6 +691,7 @@ function mathPortrait() {
   return box;
 }
 
+let mathEvents = [];
 const math = createMath({
   state: data.math,
   pet: () => ({ name: pet.name, species: pet.species }),
@@ -684,11 +701,18 @@ const math = createMath({
   onSolved() {
     const before = starCount();
     addPoint();
+    mathEvents.push('solved');
     if (starCount() > before) scene.showDecorations(starCount(), starCount());
     save();
     render();
   },
-  onClose() { mode = 'idle'; render(); resetIdle(); },
+  onPaid() { mathEvents.push('paid'); },
+  onClose() {
+    mode = 'idle';
+    mathEvents.splice(0).forEach(emit);
+    render();
+    resetIdle();
+  },
 });
 
 // ---------- Dotyky na kočičku ----------
@@ -798,7 +822,7 @@ $('starsBtn').addEventListener('click', () => {
     const done = data.tasks.done.includes(t.id);
     const li = document.createElement('li');
     li.className = done ? 'done' : t === cur ? 'current' : 'todo';
-    li.innerHTML = `<span class="mark">${done ? '✓' : t === cur ? icon('hand') : ''}</span><span>${t.text(w())}</span>`;
+    li.innerHTML = `<span class="mark">${done ? '✓' : t === cur ? icon('hand') : ''}</span><span>${t.text(w())}${t === cur ? progressText(t) : ''}</span>`;
     list.appendChild(li);
   }
   const wait = waitState();
@@ -808,7 +832,7 @@ $('starsBtn').addEventListener('click', () => {
     const li = document.createElement('li');
     li.className = done ? 'done' : 'current';
     const note = done ? '' : `<small>${wait.ready ? 'Už ho můžeš splnit!' : `Půjde splnit ${whenText(wait.at)}.`}</small>`;
-    li.innerHTML = `<span class="mark">${done ? '✓' : icon('clock')}</span><span>${t.text(w())}${note}</span>`;
+    li.innerHTML = `<span class="mark">${done ? '✓' : icon('clock')}</span><span>${t.text(w())}${progressText(t)}${note}</span>`;
     list.appendChild(li);
   }
   $('tasksPanel').hidden = false;

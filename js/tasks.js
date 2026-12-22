@@ -3,6 +3,7 @@
 //
 // event  = co ve hře musí nastat, aby byl úkol splněný
 // hint   = jakou nápovědu ukáže ručička, když dítě chvíli neví
+// times  = kolikrát se to musí stát (když chybí, stačí jednou)
 
 const ALL_TASKS = [
   {
@@ -83,6 +84,60 @@ const ALL_TASKS = [
     hint: 'list',
   },
   {
+    id: 'count3',
+    icon: 'spark',
+    text: () => `Spočítej 3 příklady napoprvé. Příklady přijdou, když budeš krmit nebo mýt.`,
+    event: 'solved',
+    times: 3,
+    hint: 'feed',
+  },
+  {
+    id: 'feed2',
+    icon: 'fish',
+    text: (p) => `Nakrm ${p.acc} dvakrát.`,
+    event: 'fed',
+    times: 2,
+    hint: 'feed',
+  },
+  {
+    id: 'coins',
+    icon: 'star',
+    text: () => `Zaplať v obchůdku mincemi přesně.`,
+    event: 'paid',
+    hint: 'feed',
+  },
+  {
+    id: 'play2',
+    icon: 'yarn',
+    text: (p) => `${p.name} si chce pořádně zařádit. Zahraj si dvakrát.`,
+    event: 'played',
+    times: 2,
+    hint: 'play',
+  },
+  {
+    id: 'count5',
+    icon: 'spark',
+    text: () => `Spočítej 5 příkladů napoprvé.`,
+    event: 'solved',
+    times: 5,
+    hint: 'feed',
+  },
+  {
+    id: 'wash2',
+    icon: 'sponge',
+    text: (p) => `${p.name} se zase válel${p.g('a', '')} v prachu. Umyj ${p.acc}.`,
+    event: 'washed',
+    hint: 'wash',
+  },
+  {
+    id: 'count10',
+    icon: 'spark',
+    text: () => `Velká výzva: spočítej 10 příkladů napoprvé.`,
+    event: 'solved',
+    times: 10,
+    hint: 'feed',
+  },
+  {
     id: 'rotate',
     icon: 'spark',
     text: () => `Otoč iPad! Když ho držíš naležato, otoč ho nastojato. Nebo naopak.`,
@@ -115,6 +170,12 @@ export const WAIT_TASKS = [
   { id: 'wait-hello', nextDay: true, event: 'cat-tap', hint: 'tap-cat', text: (p) => `Zítra ${p.acc} pozdrav: klepni na ${p.g('ni', 'něj')}.` },
   { id: 'wait-wash', nextDay: true, event: 'washed', hint: 'wash', text: (p) => `Zítra ${p.acc} umyj.` },
   { id: 'wait-sleep', nextDay: true, event: 'slept', hint: 'sleep', text: (p) => `Zítra ${p.acc} ulož ke spánku.` },
+  { id: 'wait-pet2', minutes: 30, event: 'petted', hint: 'swipe-cat', text: (p) => `Za půl hodiny přijď ${p.acc} zase pomazlit.` },
+  { id: 'wait-count', minutes: 120, event: 'solved', times: 3, hint: 'feed', text: () => `Za 2 hodiny se vrať a spočítej 3 příklady napoprvé.` },
+  { id: 'wait-feed2', nextDay: true, event: 'fed', times: 2, hint: 'feed', text: (p) => `Zítra ${p.acc} dvakrát nakrm.` },
+  { id: 'wait-coins', nextDay: true, event: 'paid', hint: 'feed', text: () => `Zítra zaplať v obchůdku mincemi přesně.` },
+  { id: 'wait-count5', nextDay: true, event: 'solved', times: 5, hint: 'feed', text: () => `Zítra spočítej 5 příkladů napoprvé.` },
+  { id: 'wait-count10', nextDay: true, event: 'solved', times: 10, hint: 'feed', text: () => `Zítra tě čeká velká výzva: 10 příkladů napoprvé.` },
 ];
 
 export function currentWait(done) {

@@ -20,7 +20,7 @@ function emptySave() {
     createdAt: Date.now(),
     activePetId: null,
     pets: [],
-    tasks: { done: [] },
+    tasks: { done: [], progress: {} }, // progress: kolikrát už se povedlo u úkolů "několikrát"
     math: { v: 2, feed: 2, shop: 2 }, // obtížnost počítání (1–3)
     points: 0,   // dílky do hvězdiček
     starSize: 2, // kolik dílků je jedna hvězdička (podle toho jsou počítané points)
