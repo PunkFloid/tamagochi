@@ -62,13 +62,12 @@ export function value(pet, key) {
 
 export const full = (pet, key) => pet.stats[key] >= FULL;
 
-// Celková nálada: 'happy' | 'ok' | 'sad'
+// Celková nálada: 'happy' | 'ok' | 'sad'. Řídí se jen ukazatelem Štěstí,
+// aby tvář zvířátka odpovídala tomu, co dítě vidí nahoře.
 export function mood(pet) {
-  const vals = NEEDS.map((k) => pet.stats[k]);
-  const min = Math.min(...vals);
-  const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-  if (min < 20 || avg < 40) return 'sad';
-  if (avg >= 70 && min >= 40) return 'happy';
+  const joy = value(pet, 'joy');
+  if (joy < 40) return 'sad';
+  if (joy >= 70) return 'happy';
   return 'ok';
 }
 
