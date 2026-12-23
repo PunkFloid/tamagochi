@@ -9,17 +9,19 @@ import { screen } from './overlay.js';
 import { maze } from './game-maze.js';
 import { catching } from './game-catch.js';
 import { choosePairs } from './game-pairs.js';
+import { detective } from './game-detective.js';
 import { boredOf } from './pace.js';
 
 // Název karty, ze které se hraje. Podle něj game-end.js pozná, že se hraje pořád totéž.
 export let playing = null;
 
 export function chooseGame() {
-  const body = screen('Na co si zahrajeme?', { cls: 'pick' });
+  const body = screen('Na co si zahrajeme?', { cls: 'pick games' });
   for (const [name, about, pic, run] of [
     ['Bludiště', `Najdi cestu. Dveře otevře správná odpověď.`, w().toyIcon, maze],
     ['Chytání písmen', 'Chytej do košíku správné souhlásky.', 'basket', catching],
     ['Pexeso', 'Hledej dvojice slov: opaky, nebo stejný význam.', 'letter', choosePairs],
+    ['Detektiv', 'Přečti si stopy a najdi, kdo mlsal.', 'magnifier', () => detective()],
   ]) {
     const bored = boredOf(data, name);
     const b = el('button', 'game-card', `${icon(pic)}<b>${name}</b><span>${bored ? 'Tahle hra už mě nebaví. Vyber něco jiného!' : about}</span>`);

@@ -274,7 +274,11 @@ async function play(name, width, height, part) {
   await run(200);
   await fits('výběr hry s omrzelou hrou', '.math-body *');
   await shot('omrzela-hra-vyber');
-  assert.deepEqual(await page.$$eval('.game-card', (l) => l.map((b) => b.disabled)), [false, false, true]);
+  assert.deepEqual(await page.$$eval('.game-card:disabled b', (l) => l.map((b) => b.textContent)), ['Pexeso']);
+  await home();
+  await act('play');
+  await page.click('.game-card:has-text("Detektiv")');
+  await playDetective();
   await home();
 
   // výlet
@@ -801,6 +805,19 @@ async function play(name, width, height, part) {
       await run(1600);
     }
     assert.equal(await page.$('.memory'), null, 'pexeso jde dohrát');
+  }
+  // Zkouší podezřelé jednoho po druhém, dokud nenajde viníka. Špatný se vyřadí.
+  async function playDetective() {
+    for (let k = 0; k < 3; k++) {
+      await run(400);
+      await shot(`detektiv-${k + 1}`);
+      await fits('detektiv', '.math-body *');
+      for (let i = 0; !await page.$('.suspect.caught'); i++) await page.locator('.suspect').nth(i).click();
+      await run(200);
+      if (k === 0) await shot('detektiv-vinik');
+      await page.click('.case .math-help .primary');
+    }
+    assert.equal(await page.$('.detective'), null, 'detektiv jde dohrát');
   }
   async function playTrip() {
     for (let k = 0; k < 40 && await page.$('.trip'); k++) {
