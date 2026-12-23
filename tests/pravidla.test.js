@@ -16,6 +16,7 @@ import { words } from '../js/kinds.js';
 import { FINDS, daysTogether, pickFind } from '../js/diary.js';
 import { ROOM } from '../js/room.js';
 import { BIG } from '../js/icons.js';
+import { BORED_AFTER, boredOf, gamePlayed } from '../js/pace.js';
 import { GIFTS, arrive, content, waiting } from '../js/gifts.js';
 
 const many = (n, fn) => { for (let i = 0; i < n; i++) fn(i); };
@@ -660,4 +661,18 @@ test('v dárku nikdy není nic, co už dítě má', () => {
     }
     assert.deepEqual(got, ['money', 100]);
   }
+});
+
+// ---------- Omrzelá hra ----------
+test('po třech kolech stejné hry za sebou je potřeba jiná hra nebo nový den', () => {
+  const data = {}, today = new Date(2026, 11, 23, 15), tomorrow = new Date(2026, 11, 24, 9);
+  for (let i = 0; i < BORED_AFTER; i++) {
+    assert.equal(boredOf(data, 'Bludiště', today), false);
+    gamePlayed(data, 'Bludiště', today);
+  }
+  assert.equal(boredOf(data, 'Bludiště', today), true);
+  assert.equal(boredOf(data, 'Pexeso', today), false);
+  assert.equal(boredOf(data, 'Bludiště', tomorrow), false);
+  gamePlayed(data, 'Pexeso', today);
+  assert.equal(boredOf(data, 'Bludiště', today), false);
 });

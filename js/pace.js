@@ -19,6 +19,9 @@ export const REPEAT_HOURS = 2;     // bez limitů: za kolik hodin se stejný úk
 // Tyhle úkoly se nevrací: nákup nejde opakovat donekonečna a našetřeno už je.
 const ONCE = ['newwear', 'newroom', 'save5'];
 
+// Jedna hra pořád dokola: po tolika dohraných kolech za sebou zvířátko omrzí a chce jinou.
+export const BORED_AFTER = 3;
+
 const HOUR = 3600000;
 const dayNumber = (now) => Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
 
@@ -53,6 +56,14 @@ export function taskDone(data, id, repeated, now = new Date()) {
   data.tasks.when = { ...data.tasks.when, [id]: now.getTime() };
   today(data, now)[repeated ? 'repeats' : 'fresh']++;
   if (repeated) data.repeat = null;
+}
+
+// ---------- Omrzelá hra ----------
+// Počítají se jen dohraná kola. Jiná dohraná hra nebo nový den počítání smaže.
+const inRow = (data, name, now) => (data.streak?.name === name && data.streak.day === dayKey(now) ? data.streak.n : 0);
+export const boredOf = (data, name, now = new Date()) => inRow(data, name, now) >= BORED_AFTER;
+export function gamePlayed(data, name, now = new Date()) {
+  data.streak = { name, n: inRow(data, name, now) + 1, day: dayKey(now) };
 }
 
 // ---------- Odehraný čas ----------
