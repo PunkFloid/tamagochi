@@ -29,11 +29,12 @@ globalThis.localStorage = {
 const storage = await import('../js/storage.js');
 const limit = await import('../js/limit.js');
 const pace = await import('../js/pace.js');
+const { PERSON } = await import('../js/people.js');
 const { forSale, price } = await import('../js/clothes.js');
 
 test('příklady jsou správně a do 100', () => {
   many(5000, (i) => {
-    const e = gen.makeOrder(1 + (i % 3));
+    const e = gen.makeExample(1 + (i % 3));
     assert.equal(e.result, e.op === '+' ? e.a + e.b : e.a - e.b);
     assert.ok(e.a > 0 && e.b > 0 && e.result > 0 && Math.max(e.a, e.b, e.result) <= 100, JSON.stringify(e));
   });
@@ -41,7 +42,7 @@ test('příklady jsou správně a do 100', () => {
 
 test('nápověda vede ke správnému výsledku', () => {
   many(5000, (i) => {
-    const e = gen.makeOrder(1 + (i % 3));
+    const e = gen.makeExample(1 + (i % 3));
     const steps = [...gen.hint(e).matchAll(/(\d+) ([+−]) (\d+) = (\d+|\?)/g)];
     let last;
     for (const [, a, op, b, r] of steps) {
@@ -50,6 +51,31 @@ test('nápověda vede ke správnému výsledku', () => {
     }
     const tens = e.a % 10 === 0 && e.b % 10 === 0;
     assert.equal(tens ? last * 10 : last, e.result, gen.hint(e));
+  });
+});
+
+test('zmrzlinárna: ceny, bankovky i vracení vycházejí', () => {
+  many(2000, (i) => {
+    const { prices, customers } = gen.makeStand(1 + (i % 3));
+    assert.deepEqual(customers.map((c) => c.flavors.length).sort(), [1, 2, 2]);
+    assert.equal(new Set(customers.map((c) => c.who)).size, 3);
+    for (const c of customers) {
+      assert.equal(c.total, c.flavors.reduce((sum, f) => sum + prices[f], 0));
+      assert.ok(c.total < 100);
+      assert.ok([20, 50, 100].includes(c.paid) && c.paid > c.total, JSON.stringify(c));
+    }
+  });
+});
+
+test('zákazníků je aspoň 20 různých a nevrací se hned', () => {
+  assert.deepEqual([...gen.PEOPLE].sort(), Object.keys(PERSON).sort());
+  assert.ok(new Set(Object.values(PERSON).map(({ name, ...look }) => JSON.stringify(look))).size >= 20);
+  const seen = gen.PEOPLE.slice(0, gen.PEOPLE.length - 6);
+  many(200, () => {
+    for (const c of gen.makeStand(2, seen).customers) {
+      assert.ok(PERSON[c.who] && !seen.includes(c.who));
+      assert.ok(gen.HOLDERS.includes(c.holder));
+    }
   });
 });
 

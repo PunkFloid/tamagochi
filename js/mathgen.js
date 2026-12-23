@@ -93,12 +93,33 @@ export const makePrice = (kind, level) => odd(...PRICES[kind][level - 1]);
 export const plus = (a, b) => ({ a, b, op: '+', result: a + b });
 export const minus = (a, b) => ({ a, b, op: '−', result: a - b });
 
-// ---------- Brigáda v dílně na korálky ----------
-// Tři objednávky a výplata. Výsledek je vždycky počet korálků, který se opravdu nasype do krabičky.
-export const ORDERS = 3;
-export function makeOrder(level, kind = ['add', 'fill', 'take'][rnd(0, 2)]) {
-  const e = makeExample(level, kind === 'add');
-  return { ...e, kind };
+// ---------- Brigáda u zmrzlinového stánku ----------
+// Tři zákazníci a výplata. Ceny kopečků platí pro celou brigádu.
+export const FLAVORS = ['vanilla', 'choco', 'strawberry', 'lemon', 'pistachio', 'blueberry'];
+export const HOLDERS = ['cone', 'cup'];
+// Vzhled zákazníků je v people.js.
+export const PEOPLE = ['boy', 'girl', 'mum', 'dad', 'grandma', 'grandpa', 'capboy', 'curly', 'princess', 'spiky', 'schoolgirl', 'chef',
+  'police', 'fireman', 'doctor', 'builder', 'tourist', 'gardener', 'punk', 'painter', 'sailor', 'runner', 'scarf', 'boss'];
+const SCOOP = [[6, 14], [12, 24], [18, 34]]; // cena kopečku podle úrovně
+const NOTES = [20, 50, 100];
+
+const shuffle = (list) => {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+
+// Jeden zákazník chce jeden kopeček, dva chtějí dva. Každý platí mincí nebo bankovkou větší než cena.
+// seen = kdo u stánku byl naposledy, ten teď nepřijde.
+export function makeStand(level, seen = []) {
+  const prices = Object.fromEntries(FLAVORS.map((f) => [f, odd(...SCOOP[level - 1])]));
+  const who = shuffle(PEOPLE.filter((p) => !seen.includes(p)));
+  const customers = shuffle([1, 2, 2]).map((scoops, i) => {
+    const flavors = Array.from({ length: scoops }, () => FLAVORS[rnd(0, FLAVORS.length - 1)]);
+    const total = flavors.reduce((sum, f) => sum + prices[f], 0);
+    return { who: who[i], holder: HOLDERS[rnd(0, 1)], flavors, total, paid: NOTES.find((n) => n > total) };
+  });
+  return { prices, customers };
 }
 
 // Výplata má dvě části, které se sečtou: za práci a spropitné.

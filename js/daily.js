@@ -12,8 +12,8 @@ const POOL = [
     { id: 'd-solve4', icon: 'coin', event: 'solved', times: 4, text: () => 'Vyřeš 4 příklady na první pokus.' },
     { id: 'd-solve7', icon: 'coin', event: 'solved', times: 7, text: () => 'Vyřeš 7 příkladů na první pokus.' },
     { id: 'd-row', icon: 'coin', event: 'solved', times: 4, resetOn: 'miss', text: () => 'Vyřeš 4 příklady v řadě bez chyby.' },
-    { id: 'd-job', icon: 'beads', event: 'job', text: () => 'Dokonči jednu brigádu. Najdeš ji v obchodě.' },
-    { id: 'd-job2', icon: 'beads', event: 'job', times: 2, text: () => 'Dokonči dvě brigády.' },
+    { id: 'd-job', icon: 'icecream', event: 'job', text: () => 'Dokonči jednu brigádu. Najdeš ji v obchodě.' },
+    { id: 'd-job2', icon: 'icecream', event: 'job', times: 2, text: () => 'Dokonči dvě brigády.' },
   ],
   [ // čeština a prvouka
     { id: 'd-maze', icon: 'letter', event: 'cz', times: 3, text: () => 'Otevři v bludišti 3 dveře na první pokus.' },

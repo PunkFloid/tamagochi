@@ -11,7 +11,8 @@ import { el } from './ui.js';
 import { screen, petPicture, finish } from './overlay.js';
 import { spend, balance } from './rewards.js';
 import { emit, shopTask } from './progress.js';
-import { control, glue, solve, work } from './lessons.js';
+import { control, coinTray, COINS, glue, solve } from './lessons.js';
+import { work } from './job.js';
 import { shopTabs } from './catalog.js';
 import { WARES, wareIcon, wareName } from './wares.js';
 
@@ -81,7 +82,7 @@ function shelf(message = '') {
     b.addEventListener('click', () => { sound.click(); run(); });
     more.append(b);
   };
-  if (!evening || balance() < shampooPrice()) door('beads', 'Brigáda', evening ? 'Vydělej si na šampon.' : 'Vydělej si peníze.', work);
+  if (!evening || balance() < shampooPrice()) door('icecream', 'Brigáda', evening ? 'Vydělej si na šampon.' : 'Prodávej zmrzlinu a vydělej si.', work);
   body.append(goods, row, el('div', 'math-help', message ? `<p>${message}</p>` : ''), more);
 }
 
@@ -170,40 +171,16 @@ function atHome() {
 }
 
 // ---------- Placení mincemi ----------
-const COINS = [50, 20, 10, 5, 2, 1];
-
 function payCoins(step, price) {
   const cart = data.basket;
   const body = screen('Obchod', { step, cls: 'two' });
   const ctl = control('shop', cart);
-  const paid = [];
   let locked = false;
-  const sum = () => paid.reduce((a, b) => a + b, 0);
   const left = el('div', 'half'), right = el('div', 'half');
-  const tray = el('div', 'math-tray'), total = el('div', 'math-total');
-  const help = el('div', 'math-help'), purse = el('div', 'math-purse');
-  const coin = (v) => `<span class="coin c${v}">${v}<small>Kč</small></span>`;
-  const show = () => {
-    tray.innerHTML = paid.length ? '' : '<em>Sem přijdou mince.</em>';
-    paid.forEach((v, k) => {
-      const b = el('button', 'coin-btn', coin(v));
-      b.setAttribute('aria-label', `Vrátit ${v} korun`);
-      b.addEventListener('click', () => { if (locked) return; paid.splice(k, 1); sound.click(); show(); });
-      tray.appendChild(b);
-    });
-    total.textContent = `Na pultu je ${sum()} Kč.`;
-  };
-  for (const v of COINS) {
-    const b = el('button', 'coin-btn', coin(v));
-    b.addEventListener('click', () => {
-      if (locked || paid.length >= 14) return;
-      paid.push(v);
-      sound.click();
-      help.innerHTML = '';
-      show();
-    });
-    purse.appendChild(b);
-  }
+  const help = el('div', 'math-help');
+  const { tray, total, purse, paid, sum } = coinTray({
+    empty: 'Sem přijdou mince.', total: 'Na pultu je', locked: () => locked, onAdd: () => { help.innerHTML = ''; },
+  });
   const ok = el('button', 'math-btn primary', 'Zaplatit');
   ok.addEventListener('click', () => {
     if (locked) return;
@@ -226,5 +203,4 @@ function payCoins(step, price) {
   left.append(petPicture(), receipt(cart.items), el('p', 'math-say', glue(`Zaplať přesně ${price} Kč.`)), help);
   right.append(tray, total, purse, ok);
   body.append(left, right);
-  show();
 }

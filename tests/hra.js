@@ -79,6 +79,55 @@ async function play(name, width, height, part) {
     await page.click('.math-btn.primary');
     await run(2000);
   };
+  // Obslouží všechny zákazníky u zmrzlinového stánku, až zbývá jen výplata.
+  const serve = async () => {
+    for (let k = 0; k < 20; k++) {
+      const { job } = await saved();
+      if (!job || job.k >= job.customers.length) return;
+      const c = job.customers[job.k];
+      if (job.stage === 'order') {
+        await run(900);
+        await shot('zmrzlina-prichod');
+        await run(2300);
+        await fits('objednávka', '.math-body *');
+        await shot('zmrzlina-objednavka');
+        await page.click('.counter .primary');
+        await run(200);
+      } else if (job.stage === 'holder') {
+        await shot('zmrzlina-otazka');
+        await run(1800);
+        await page.click(`[data-holder=${c.holder === 'cup' ? 'cone' : 'cup'}]`);
+        assert.equal((await saved()).job.stage, 'holder', 'musí dostat, co si vybral');
+        await fits('kornoutek nebo kelímek', '.math-body *');
+        await shot('zmrzlina-kornoutek-kelimek');
+        await page.click(`[data-holder=${c.holder}]`);
+        await run(200);
+      } else if (job.stage === 'pick') {
+        await fits('výběr zmrzliny', '.math-body *');
+        const wrong = ['vanilla', 'choco', 'strawberry'].find((f) => !c.flavors.includes(f));
+        await page.click(`[data-flavor=${wrong}]`);
+        assert.equal((await saved()).job.scoops.length, 0, 'špatná příchuť se nenabere');
+        await shot('zmrzlina-vyber');
+        for (const f of c.flavors) { await page.click(`[data-flavor=${f}]`); await run(200); }
+        await shot('zmrzlina-nabrano');
+        await run(1600);
+      } else if (job.stage === 'sum') {
+        await fits('cena zmrzliny', '.math-body *');
+        await shot('zmrzlina-cena');
+        await solve();
+      } else {
+        await shot('zmrzlina-rekne-cenu');
+        await run(1900);
+        let back = c.paid - c.total;
+        for (const v of [50, 20, 10, 5, 2, 1]) while (back >= v) { await page.click(`.math-purse .c${v}`); back -= v; }
+        await fits('vracení', '.math-body *');
+        await shot('zmrzlina-vraceni');
+        await page.click('.math-btn.primary');
+        await run(2000);
+      }
+    }
+    assert.fail('zákazníci nekončí');
+  };
   // Projde placením až k "Nákup je doma", ať se platí mincemi, nebo počítá zbytek.
   const checkout = async () => {
     for (let k = 0; k < 4 && !await page.$('.end'); k++) {
@@ -159,8 +208,7 @@ async function play(name, width, height, part) {
   await run(200);
   await shot('brigada');
   await moneyStays('brigáda', '.math-stars');
-  await fits('brigáda', '.math-body *');
-  for (let k = 0; k < 3; k++) await solve();
+  await serve();
   const money = (await saved()).money;
   await shot('vyplata');
   const pay = await result();
@@ -539,7 +587,7 @@ async function play(name, width, height, part) {
     await page.click('.math-btn.primary');
     await run(200);
     await page.click('.math-btn.primary');
-    for (let k = 0; k < 3; k++) await solve();
+    await serve();
     for (let k = 0; k < 20; k++) await page.clock.fastForward(9000);
     assert.ok(await page.$('.math-head'), 'nákup šamponu se po dvou minutách nezavře');
     await shot('sampon-za-brigadu');

@@ -526,11 +526,26 @@ ol.tasks li.current { font-weight: 700; }
 .key.primary { background: var(--green); font-family: inherit; margin: 0; padding: 0; }
 .key.primary:disabled { background: var(--panel); opacity: .6; }
 .key:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--ink); }
-/* Krabička 10 × 10 korálků */
-.beads { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; padding: 6px; background: var(--panel); border: 4px solid var(--ink); width: clamp(170px, 29vh, 250px); }
-.beads i { aspect-ratio: 1; border-radius: 50%; background: rgba(43, 33, 55, .1); }
-.beads i.a { background: var(--red); box-shadow: inset -2px -2px 0 rgba(43, 33, 55, .3); }
-.beads i.b { background: var(--blue); box-shadow: inset -2px -2px 0 rgba(43, 33, 55, .3); }
+/* Zmrzlinový stánek: nahoře živý obrázek, dole pult */
+.math-body.stall { padding: 0; gap: 0; align-items: stretch; justify-content: flex-start; overflow: hidden; }
+.live { position: relative; flex: 1 1 0; min-height: 0; min-width: 0; overflow: hidden; }
+.live canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.bubble { position: absolute; margin: 0; max-width: 46%; padding: 10px 16px; background: #fff; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); font-size: clamp(20px, 2.4vw, 27px); font-weight: 700; line-height: 1.25; }
+.bubble.mine { background: var(--yellow); }
+.counter { flex: none; display: flex; justify-content: center; padding: 14px 16px calc(var(--safe-bottom) + 18px); background: #d89a5c; border-top: 4px solid var(--ink); }
+.counter.paying { gap: 20px; }
+.counter .math-say, .counter .math-help { font-size: clamp(20px, 2.4vw, 26px); }
+.counter .math-tray { background: var(--white); }
+.paid { position: absolute; left: 60%; bottom: 3%; }
+.paid.note { padding: 8px 26px; background: #a9d6b0; border: 3px solid var(--ink); font-size: 30px; font-weight: 800; }
+.paid.note small { font-size: 16px; margin-left: 4px; }
+.tubs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; width: 100%; max-width: 1060px; }
+.tub { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; background: var(--white); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); font-size: 18px; font-weight: 800; }
+.tubs.holders { grid-template-columns: repeat(2, 1fr); max-width: 460px; }
+.holders .tub { font-size: 22px; }
+.stand-pic { image-rendering: pixelated; display: block; width: auto; height: clamp(52px, 11vh, 96px); }
+.tub .tag { background: var(--yellow); border: 2px solid var(--ink); padding: 1px 8px; white-space: nowrap; }
+.till .live { align-self: stretch; border: 4px solid var(--ink); }
 /* Obchod: regál, košík a dveře jinam */
 .math-body.shop { gap: 14px; }
 .goods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; width: min(960px, 100%); }
@@ -646,8 +661,10 @@ ol.tasks li.current { font-weight: 700; }
 .end-pic img { width: 96px; height: 96px; }
 @media (orientation: portrait) {
   .with-pet .math-pet .portrait { height: 23vh; }
-  .beads { width: 23vh; }
   .math-body.two { flex-direction: column; align-items: center; }
+  .till .live { flex: none; height: 34vh; }
+  .tubs:not(.holders) { grid-template-columns: repeat(3, 1fr); }
+  .counter.paying { flex-direction: column; }
   .half { flex: 0 1 auto; width: 100%; }
   .half.pad { flex: 1 1 0; max-height: 440px; }
   .maze .board, .trip .land { flex: 1 1 0; }

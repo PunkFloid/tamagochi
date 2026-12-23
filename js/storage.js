@@ -33,6 +33,7 @@ function emptySave() {
     prices: {},  // ceny, které jsou teď v obchodě
     basket: null, // rozdělaný nákup
     job: null,   // rozdělaná brigáda
+    guests: [],  // zákazníci, kteří byli u stánku naposledy
     room: { owned: [], use: {}, hidden: [] }, // věci do pokojíčku
     quiz: { seen: [], pairs: [] }, // nedávné otázky a dvojice z pexesa, ať se neopakují
     counts: {},  // počítadla do deníku
