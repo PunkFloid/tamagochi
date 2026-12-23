@@ -4,6 +4,7 @@
 import * as Pet from './pet.js';
 import * as sound from './sound.js';
 import * as limit from './limit.js';
+import { addPlay } from './pace.js';
 import * as emca from './emca.js';
 import { icon } from './px.js';
 import { data, game, save, w } from './state.js';
@@ -113,6 +114,7 @@ function passTime(now) {
   const { pet } = game;
   const before = pet.asleep;
   const live = now - pet.lastUpdate < 10000;
+  if (live && !document.hidden && !before && !limit.stage(pet, now)) addPlay(pet, Math.max(0, now - pet.lastUpdate), now);
   if (limit.isOn()) {
     limit.advance(pet, now, live && !document.hidden);
     if (!before && pet.asleep) { closeOverlay(); dozeOff(); }

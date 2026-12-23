@@ -467,9 +467,23 @@ async function play(name, width, height, part) {
       s.tasks.done = 'feed pet play wash sleep count3 cz5 pr5 fewcoins allgood dayplan job trip newwear newroom count5 save5 streak5 cz10 pr10 count10 wait-food wait-pet wait-play wait-hello wait-wash wait-sleep wait-pet2 wait-count wait-feed2 wait-coins wait-count5 wait-count10'.split(' ');
       s.wardrobe = { base: 0, owned: ['bow', 'cap', 'collar', 'santa', 'neckbow', 'scarf', 'glasses', 'flower', 'bandana', 'tshirt', 'sunglasses', 'beanie', 'sweater', 'party', 'dress'] };
       s.pets[0].wear = { neck: 'scarf' };
-      s.pets[0].bornAt -= 9 * 86400000;
+      s.pets[0].played = 14 * 3600000;
     };
     if (width > height) await page.evaluate(() => { localStorage['tamagochi.limit'] = '{"on":true}'; }); // naležato s limity, nastojato bez nich
+    if (width > height) {
+      // další oblečení přibude až po nějakém čase hraní, i když peníze jsou
+      await setSave(page, (s) => { s.points = 20; s.money = 500; s.pets[0].played = 1.5 * 3600000; s.wardrobe = { base: 0, owned: ['bow', 'cap', 'collar', 'scarf'] }; });
+      await run(6000);
+      await page.click('#closetHit');
+      await page.click('[data-id=flower]');
+      await page.click('.buy');
+      await page.click('[data-id=party]');
+      assert.equal(await page.$('.buy'), null);
+      assert.match(await page.textContent('.deal'), /přivezou do obchodu za \d+ minut hraní/);
+      await shot('obleceni-pozdeji');
+      await fits('oblečení později', '.deal *');
+      await page.click('.math-head button');
+    }
     await setSave(page, almost);
     await run(15000);
     assert.equal(await page.isVisible('#donePanel'), false, 'chybí korunka');
@@ -622,10 +636,10 @@ async function play(name, width, height, part) {
     assert.equal((await pet()).asleep, false, 'neumyté spát nejde');
     await shot('vecer');
 
-    // došel šampon a nejsou peníze: obchod, brigáda (denní strop už je vyčerpaný) a zpátky ke koupeli
+    // došel šampon a nejsou peníze: obchod, brigáda, nákup a zpátky ke koupeli
     await setSave(page, (s) => {
       s.stock = { food: 3, milk: 0, treat: 0, shampoo: 0 }; s.money = 0;
-      s.today = { ...s.today, earned: 90 };
+      s.prices = { ...s.prices, shampoo: 45 }; // jedna brigáda nemusí stačit
       s.basket = { items: ['food', 'milk'], step: 'pay', wrong: false };
     });
     await run(1500);
@@ -642,12 +656,22 @@ async function play(name, width, height, part) {
     await page.click('.math-btn.primary');
     await run(200);
     await page.click('.math-btn.primary');
-    await serve();
+    for (let k = 0; k < 2 && (await saved()).money < 45; k++) {
+      if (k) await page.click('.math-btn >> text=Další brigáda');
+      await run(200);
+      await serve();
+      await solve();
+    }
+    assert.ok((await saved()).money >= 45, 'na šampon si jde vždycky vydělat');
     for (let k = 0; k < 20; k++) await page.clock.fastForward(9000);
     assert.ok(await page.$('.math-head'), 'nákup šamponu se po dvou minutách nezavře');
     await shot('sampon-za-brigadu');
+    await page.click('.math-btn >> text=Koupit šampon');
+    await run(200);
+    await page.click('.math-btn.primary');
+    await run(200);
+    if (await page.$('.math-purse')) await payExact(); else await solve();
     assert.equal((await saved()).stock.shampoo, 5);
-    assert.equal((await saved()).basket, null, 'v košíku nezůstal druhý šampon');
     await home();
     await act('shop');
     assert.equal(await page.$('.good'), null, 'se šamponem už se nakupovat nejde');

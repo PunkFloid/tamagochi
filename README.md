@@ -23,8 +23,7 @@ Učení je součástí péče a každý výsledek ve hře něco změní.
 - Košík se vejde do 100 Kč a z větší částky se platí stokorunou, takže se počítá pořád do sta.
   Když peníze nestačí, spočítá se, kolik chybí, a jde se na brigádu.
 - Rozdělaný nákup i brigáda se pamatují. Odchodem se nic neztratí ani se nedá získat dvakrát.
-- S limity jde na brigádách, za hry a výlety vydělat nejvýš 90 Kč denně, za úkoly je to navíc.
-  Další brigády ten den vynesou balíček jídla, takže zvířátko nikdy nezůstane hladové.
+- Vydělat jde vždycky, i s limity. Na jídlo a šampon si tak dítě vydělá kdykoliv.
 - Po výletě je zvířátko hodně špinavé a potřebuje umýt. Jde to hned, i když je s limity už unavené.
 - Na výletě jsou otázky k právě probíhajícímu ročnímu období (přes 50 ke každému) a k blízkým svátkům.
   Asi každá desátá je odjinud. Otázka se vrátí, až když dojdou ostatní.
@@ -141,7 +140,7 @@ Hra má dva režimy: **Bez limitů** (výchozí) a **S limity**. Přepíná je r
   Když z 15 minut zbývá 10, je to za 45 minut 12,5 a za 90 minut 15. Úplně unavené zvířátko se tak nedoplní, to musí spát.
 - **Pozdní denní spánek:** od 17:30 se doplní čím dál míň, těsně před 19:30 nejvýš na 50. V 19:30 zvířátko vstane.
 - **Večer (od 19:30):** jde jen koupel a po ní spánek. Když došel šampon, jde ho koupit v obchodě a případně si na něj vydělat na brigádě.
-  Kdo už má dnes vydělaný strop, dostane večer za brigádu rovnou šampon. Únava klesá tak, aby byla ve 21:00 na nule.
+  Únava klesá tak, aby byla ve 21:00 na nule.
 - **Noc:** spí se do 9:00, 12 hodin spánku doplní 0 na 100. Po předčasném vzbuzení má zvířátko jen to, co naspalo.
   Do 6:00 pak jde zase jen spát, od 6:00 si může hrát, dokud mu síly stačí.
 - Když se večer hra jen zavře, zvířátko po 21:00 usne samo.
@@ -167,14 +166,16 @@ Skript `js/emca-read.js` čte nástěnku emca-app, takže při změně jejího v
 
 ## Kompletní zvířátko
 
-**S limity** jde všechno splnit, posbírat a koupit nejdřív po týdnu pravidelného hraní:
+**S limity** jde všechno splnit, posbírat a koupit nejdřív po 14 hodinách hraní (nejvýš asi 2 hodiny denně krát 7 dní):
 
 - Za den jdou splnit nejvýš 3 nové hlavní úkoly. Čekací úkoly jdou jeden po druhém a trvají přes týden.
 - Splněné úkoly se po dvou dnech vrací na zopakování, nejvýš dva denně, a odměna je za ně znovu.
-- Koruny na všechno oblečení se dají vydělat nejdřív sedmý den. Věci do pokojíčku potřeba nejsou.
+- Počítá se čas, kdy je hra otevřená a zvířátko je vzhůru a může si hrát. Kolik už to je, ukazuje **Deník**.
+- Oblečení do obchodu přibývá podle odehraného času: první kus jde koupit hned, další vždy asi po 75 minutách, poslední po 14 hodinách.
+  Peníze se neomezují. Věci do pokojíčku potřeba nejsou.
 
 **Bez limitů** žádné denní stropy nejsou, splněné úkoly se vrací už po dvou hodinách
-a ke kompletnímu zvířátku nejsou potřeba čekací úkoly ani počet dní.
+a ke kompletnímu zvířátku nejsou potřeba čekací úkoly ani odehrané hodiny.
 
 Když jsou hotové všechny úkoly a koupené všechno oblečení, hra oznámí, že je zvířátko kompletní.
 Dítě pak pokračuje s ním, nebo si založí nové. Kompletní zvířátko zůstane v deníku a jeho hra se uloží do alba.

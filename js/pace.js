@@ -1,4 +1,4 @@
-// Tempo hry. S limity jde všechno splnit, posbírat a koupit nejdřív za týden pravidelného hraní.
+// Tempo hry. S limity jde všechno splnit, posbírat a koupit nejdřív za 14 hodin hraní, tedy asi za týden.
 // Bez limitů žádné denní stropy nejsou a splněné úkoly se vrací už po dvou hodinách. Bez stránky.
 
 import * as limit from './limit.js';
@@ -11,20 +11,21 @@ import { dayKey } from './daily.js';
 export const NEW_PER_DAY = 3;      // kolik nových hlavních úkolů jde splnit za den
 export const REPEATS_PER_DAY = 2;  // kolik starších úkolů se za den může vrátit
 export const REPEAT_AFTER = 2;     // za kolik dní se stejný úkol smí vrátit
-export const EARN_PER_DAY = 90;    // kolik korun za den jde vydělat na brigádě, za hry a výlety (za úkoly jsou navíc)
-export const DAYS = 8;             // nejdřív kolikátý den může být zvířátko kompletní (8. den = po týdnu)
+export const HOURS_PER_DAY = 2;    // kolik hodin se dá za den nejvýš odehrát (přibližně, zbytek dne zvířátko spí)
+export const HOURS = 7 * HOURS_PER_DAY; // po kolika hodinách hraní může být zvířátko nejdřív kompletní
 
 export const REPEAT_HOURS = 2;     // bez limitů: za kolik hodin se stejný úkol smí vrátit
 
 // Tyhle úkoly se nevrací: nákup nejde opakovat donekonečna a našetřeno už je.
 const ONCE = ['newwear', 'newroom', 'save5'];
 
+const HOUR = 3600000;
 const dayNumber = (now) => Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
 
 // Co se dnes už stihlo. Každý den začíná od nuly.
 export function today(data, now = new Date()) {
   const day = dayKey(now);
-  if (data.today?.day !== day) data.today = { day, fresh: 0, repeats: 0, earned: 0 };
+  if (data.today?.day !== day) data.today = { day, fresh: 0, repeats: 0 };
   return data.today;
 }
 
@@ -54,16 +55,24 @@ export function taskDone(data, id, repeated, now = new Date()) {
   if (repeated) data.repeat = null;
 }
 
-// Dá se dnes ještě vydělat tolik korun? S limity je strop, aby nešlo všechno koupit moc brzy.
-export const canEarn = (data, money, now = new Date()) => !limit.isOn() || today(data, now).earned + money <= EARN_PER_DAY;
-export function earn(data, money, now = new Date()) {
-  if (!canEarn(data, money, now)) return false;
-  today(data, now).earned += money;
-  return true;
+// ---------- Odehraný čas ----------
+// pet.played = jak dlouho si dítě se zvířátkem opravdu hrálo (v milisekundách). Spánek a čekání se nepočítají.
+// Zvířátkům z dřívějška se za každý předchozí den započítá tolik, kolik se dá nejvýš odehrát.
+const played = (pet, now) => pet.played ?? (daysTogether(pet, now) - 1) * HOURS_PER_DAY * HOUR;
+export function addPlay(pet, ms, now = Date.now()) { pet.played = played(pet, now) + ms; }
+
+// Kolik minut hraní chybí, než půjde koupit další oblečení (0 = jde hned). Peníze se nijak neomezují,
+// aby vždycky bylo na jídlo a šampon. Tempo proto drží nabídka oblečení, která se odehraným časem rozšiřuje.
+export function clothesWait(data, pet, now = Date.now()) {
+  if (!limit.isOn()) return 0;
+  const all = forSale(pet.gender);
+  const owned = all.filter((id) => data.wardrobe?.owned.includes(id)).length;
+  const need = (Math.min(owned, all.length - 1) / (all.length - 1)) * HOURS * HOUR; // první kus hned, poslední nakonec
+  return Math.max(0, Math.ceil((need - played(pet, now)) / 60000));
 }
 
 // ---------- Kompletní zvířátko ----------
-// Bez limitů nejsou potřeba čekací úkoly (samy trvají přes týden) ani počet dní.
+// Bez limitů nejsou potřeba čekací úkoly (samy trvají přes týden) ani odehrané hodiny.
 export function completion(data, pet, now = Date.now()) {
   const tasks = limit.isOn() ? [...TASKS, ...WAIT_TASKS] : TASKS;
   const clothes = forSale(pet.gender);
@@ -71,6 +80,6 @@ export function completion(data, pet, now = Date.now()) {
     ['Úkoly', tasks.filter((t) => data.tasks.done.includes(t.id)).length, tasks.length],
     ['Oblečení', clothes.filter((id) => data.wardrobe?.owned.includes(id)).length, clothes.length],
   ];
-  if (limit.isOn()) rows.push(['Dny spolu', Math.min(DAYS, daysTogether(pet, now)), DAYS]);
+  if (limit.isOn()) rows.push(['Hodiny hraní', Math.min(HOURS, Math.floor(played(pet, now) / HOUR)), HOURS]);
   return { rows, ready: rows.every(([, have, need]) => have >= need) };
 }
