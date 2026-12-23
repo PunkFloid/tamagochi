@@ -136,6 +136,8 @@ Hra má dva režimy: **Bez limitů** (výchozí) a **S limity**. Přepíná je r
 
 - **Přes den (9:00–19:30):** 10 minut otevřené hry (vkuse i po částech) unaví zvířátko ze 100 na 0. Pak jde jen spát.
   Hodina spánku doplní 0 na 100, kratší spánek jen část. Koupat se před ním nemusí.
+- **Zavřená hra přes den:** co z limitu chybí, se během 90 minut od zavření rovnoměrně doplní do plného limitu.
+  Když z 15 minut zbývá 10, je to za 45 minut 12,5 a za 90 minut 15. Úplně unavené zvířátko se tak nedoplní, to musí spát.
 - **Pozdní denní spánek:** od 17:30 se doplní čím dál míň, těsně před 19:30 nejvýš na 50. V 19:30 zvířátko vstane.
 - **Večer (od 19:30):** jde jen koupel a po ní spánek. Když došel šampon, jde ho koupit v obchodě a případně si na něj vydělat na brigádě.
   Kdo už má dnes vydělaný strop, dostane večer za brigádu rovnou šampon. Únava klesá tak, aby byla ve 21:00 na nule.

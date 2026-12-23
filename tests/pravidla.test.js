@@ -293,20 +293,48 @@ test('limity jsou vypnuté, dokud je rodič nezapne', () => {
   assert.equal(limit.notice(pet, words(null), T(22)), null);
 });
 
-test('s limity: 10 minut hraní unaví, zavřená hra ne', () => {
+test('s limity: 10 minut hraní unaví, vkuse i po částech', () => {
   limit.setOn(true);
   const pet = petAt(T(10));
   playUntil(pet, T(10, 5));
   near(pet.stats.energy, 50);
-  limit.advance(pet, T(12), false); // dvě hodiny zavřená hra
-  near(pet.stats.energy, 50);
-  playUntil(pet, T(12, 4));
-  assert.equal(limit.stage(pet, T(12, 4)), null);
-  playUntil(pet, T(12, 5) + 2000);
+  limit.advance(pet, T(10, 14), false); // devět minut zavřená hra doplní desetinu z toho, co chybí
+  near(pet.stats.energy, 55, 0.5);
+  playUntil(pet, T(10, 19));
+  assert.equal(limit.stage(pet, T(10, 19)), null);
+  playUntil(pet, T(10, 20));
   assert.equal(pet.stats.energy, 0);
   assert.equal(limit.stage(pet, T(12, 6)), 'nap');
   for (const a of ['feed', 'play', 'trip', 'job', 'wash']) assert.equal(limit.allows(pet, a, T(12, 6)), false);
   assert.ok(limit.allows(pet, 'sleep', T(12, 6)));
+});
+
+test('s limity: zavřená hra doplní zbytek limitu rovnoměrně za 90 minut', () => {
+  // z limitu zbývají dvě třetiny (10 minut z 15) nebo jen kousek, plno je vždycky za 90 minut
+  for (const left of [200 / 3, 10]) {
+    const pet = petAt(T(10), left);
+    limit.advance(pet, T(10, 45), false);
+    near(pet.stats.energy, (left + 100) / 2, 0.01);
+    // skrytá hra může čas počítat i po kouskách, výsledek je stejný
+    for (let m = 46; m < 90; m++) limit.advance(pet, T(10, m), false);
+    assert.ok(pet.stats.energy < 100);
+    limit.advance(pet, T(11, 30), false);
+    near(pet.stats.energy, 100, 0.01);
+    limit.advance(pet, T(13), false);
+    assert.equal(pet.stats.energy, 100);
+  }
+  // po dalším hraní se počítá znovu od zavření
+  const again = petAt(T(10), 50);
+  limit.advance(again, T(10, 45), false);
+  playUntil(again, T(10, 50));
+  near(again.stats.energy, 25, 0.5);
+  limit.advance(again, T(12, 20), false);
+  near(again.stats.energy, 100, 0.01);
+  // úplně unavené zvířátko se musí vyspat
+  const tired = petAt(T(10), 0, { tired: true });
+  limit.advance(tired, T(13), false);
+  assert.equal(tired.stats.energy, 0);
+  assert.equal(limit.stage(tired, T(13)), 'nap');
 });
 
 test('s Emčiným dnem: 15 minut hraní, každý nesplněný úkol ubere 5', () => {
@@ -408,7 +436,7 @@ test('s limity: pozdní denní spánek doplní jen část a v 19:30 skončí', (
 
 test('s limity: večer jen koupel a spánek, ve 21:00 je spánek na nule', () => {
   for (const energy of [100, 40]) {
-    const pet = petAt(T(19), energy);
+    const pet = petAt(T(19, 30), energy);
     assert.equal(limit.stage(pet, T(19, 29)), null);
     limit.advance(pet, T(20, 15), false);
     near(pet.stats.energy, energy / 2);
