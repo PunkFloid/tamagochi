@@ -161,7 +161,8 @@ Hra si z Emčina dne jen čte, co dnes chybí splnit (povinnosti i přepínateln
 - Při nemoci se žádný úkol nepočítá, takže platí 15 minut.
 - Když se dnešní úkoly ještě nepodařilo načíst (třeba bez internetu), platí běžných 10 minut.
 
-Úkoly se načtou po otevření hry, po návratu do ní a pak každé 2 minuty. Čísla jsou nahoře v `js/emca.js`.
+Úkoly se načtou po otevření hry a po návratu do ní. Při hraní se pak čtou po 5 minutách, když něco chybí, a po 10, když je
+vše splněné (dokud se dnešní stav nenačetl, po 2 minutách). Čísla jsou nahoře v `js/emca.js`.
 Skript `js/emca-read.js` čte nástěnku emca-app, takže při změně jejího vzhledu ho je potřeba zkontrolovat.
 
 ## Kompletní zvířátko

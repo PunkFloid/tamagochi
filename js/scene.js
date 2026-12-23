@@ -2,7 +2,7 @@
 // Jeden "pixel hry" je několik pixelů displeje. Střed podlahy je bod (0, 0):
 // záporné y jde nahoru po zdi, kladné y dolů po podlaze.
 
-import { P, rect, box, shape, ellipse, sprite, inEllipse } from './px.js';
+import { P, rect, box, shape, ellipse, sprite, inEllipse, either, both, below, without } from './px.js';
 import { drawAnimal } from './animals.js';
 import { drawWreathAndSnowman, drawStockings, drawTree, drawCookies, giftSpots, drawGifts } from './xmas.js';
 import { drawOutside, drawHoliday, raining, season } from './seasons.js';
@@ -133,7 +133,7 @@ export function createScene(holder) {
       }
       if (!raining()) { // srpek měsíce jedním tvarem, bez tmavého kolečka vedle
         const full = inEllipse(x + 26, y + 17, 8, 8), bite = inEllipse(x + 30.5, y + 14.5, 7, 7);
-        shape(c, [x + 18, y + 9, x + 34, y + 25], (px, py) => full(px, py) && !bite(px, py), P.yellow);
+        shape(c, [x + 18, y + 9, x + 34, y + 25], without(full, bite), P.yellow);
       }
     } else {
       if (!raining()) {
@@ -190,13 +190,13 @@ export function createScene(holder) {
   // přední okraj pelíšku se kreslí přes kočičku
   function drawBedFront() {
     shape(c, [ox - 122, oy + 10, ox - 42, oy + 29],
-      (x, y) => y > oy + 11 && inEllipse(ox - 82, oy + 11, 39, 17)(x, y) && !inEllipse(ox - 82, oy + 9, 33, 12)(x, y), ROOM[used(room, 'bed')].colors(gender)[0]);
+      both(below(oy + 11), without(inEllipse(ox - 82, oy + 11, 39, 17), inEllipse(ox - 82, oy + 9, 33, 12))), ROOM[used(room, 'bed')].colors(gender)[0]);
   }
 
   function drawBowl() {
     const x = ox + BOWL.x, y = oy + BOWL.y;
     shape(c, [x - 21, y - 6, x + 21, y + 17],
-      (px, py) => inEllipse(x, y, 21, 6)(px, py) || (py > y && inEllipse(x, y, 21, 17)(px, py)), BOWL_COLOR[gender]);
+      either(inEllipse(x, y, 21, 6), both(below(y), inEllipse(x, y, 21, 17))), BOWL_COLOR[gender]);
     ellipse(c, x, y, 18, 4, P.floor2);
     if (species === 'dog') { // granule
       for (const [dx, dy] of [[-12, 0], [-8, -2], [-4, 1], [0, -2], [4, 0], [8, -1], [12, 0], [-2, -4], [5, -3]]) {
@@ -394,9 +394,12 @@ export function createScene(holder) {
   let paused = false;         // pokojíček je zakrytý hrou, nákupem nebo výletem
   let prevFrame = 0;
   function frame(t) {
-    // cca 15 snímků za vteřinu stačí, jen posun pozadí je plynulý
+    // Když se nic nehýbe, stačí 8 snímků za vteřinu (šetří baterii). Při skoku, chůzi do pelíšku
+    // a podobně jich je 15 a posun pozadí je úplně plynulý.
     const sliding = bathing ? slide < 1 : slide > 0;
-    if (!paused && (sliding || t - prevFrame > 60)) { prevFrame = t; draw(t); }
+    const lively = anim || closed !== (flags.curtains ? 1 : 0) || t < rinseUntil || t - newThing.at < 1500 ||
+      t - newXmas.at < 1500 || t - newCloset < 2400 || Math.abs(SPOTS[spot].x - pos.x) > 1;
+    if (!paused && (sliding || t - prevFrame > (lively ? 60 : 120))) { prevFrame = t; draw(t); }
     requestAnimationFrame(frame);
   }
 

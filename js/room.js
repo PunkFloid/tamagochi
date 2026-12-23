@@ -2,7 +2,7 @@
 // Souřadnice: (ox, oy) je střed podlahy u zdi, záporné y jde nahoru po zdi.
 // e = { species, t, W, tall } (tall = obrazovka nastojato, volné místo je nahoře na zdi)
 
-import { P, rect, box, shape, ellipse, sprite, inEllipse, inPoly, ICONS } from './px.js';
+import { P, rect, box, shape, ellipse, sprite, inEllipse, inPoly, ICONS, both, above, without } from './px.js';
 import { BIG } from './icons.js';
 import { wallColors } from './seasons.js';
 
@@ -20,7 +20,7 @@ function big(c, name, x, y) {
 
 const rug = (color, line) => (c, ox, oy) => {
   ellipse(c, ox, oy + 26, 52, 10, color);
-  shape(c, [ox - 42, oy + 18, ox + 42, oy + 34], (x, y) => inEllipse(ox, oy + 26, 42, 8)(x, y) && !inEllipse(ox, oy + 26, 40, 6.6)(x, y), line, null);
+  shape(c, [ox - 42, oy + 18, ox + 42, oy + 34], without(inEllipse(ox, oy + 26, 42, 8), inEllipse(ox, oy + 26, 40, 6.6)), line, null);
 };
 const RUG = [-54, 14, 108, 25];
 
@@ -151,7 +151,7 @@ export const ROOM = {
     const x = ox + dx, y = oy + dy;
     box(c, x, y, 28, 30, '#4a5590');
     for (const [sx, sy] of [[4, 5], [22, 8], [5, 19], [23, 22]]) rect(c, x + sx, y + sy, 1, 1, P.yellow);
-    shape(c, [x + 9, y + 4, x + 19, y + 22], (px, py) => inEllipse(x + 14, y + 15, 4.5, 11)(px, py) && py < y + 22, P.white);
+    shape(c, [x + 9, y + 4, x + 19, y + 22], both(inEllipse(x + 14, y + 15, 4.5, 11), above(y + 22)), P.white);
     shape(c, [x + 7, y + 17, x + 21, y + 24], inPoly([[x + 10, y + 17], [x + 7, y + 24], [x + 21, y + 24], [x + 18, y + 17]]), P.red);
     ellipse(c, x + 14, y + 12, 2, 2, P.blue);
     rect(c, x + 13, y + 25, 3, 3, P.cat);

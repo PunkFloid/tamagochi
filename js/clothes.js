@@ -1,6 +1,6 @@
 // Oblečení pro zvířátko a šatník (skříň), který je sám odměnou.
 
-import { P, rect, box, shape, ellipse, sprite, inEllipse, inPoly } from './px.js';
+import { P, rect, box, shape, ellipse, sprite, inEllipse, inPoly, both, above, without, tagged } from './px.js';
 
 export const SLOTS = [['head', 'Na hlavu'], ['eyes', 'Na oči'], ['neck', 'Na krk'], ['body', 'Na tělo']];
 
@@ -45,7 +45,7 @@ export const HEAD = {
     ellipse(c, x - 18, hy - 80, 3.5, 3.5, P.yellow);
   },
   beanie(c, x, hy) {
-    shape(c, [x - 20, hy - 100, x + 20, hy - 81], (px, py) => py < hy - 80 && inEllipse(x, hy - 80, 19, 18)(px, py), P.green);
+    shape(c, [x - 20, hy - 100, x + 20, hy - 81], both(above(hy - 80), inEllipse(x, hy - 80, 19, 18)), P.green);
     box(c, x - 20, hy - 84, 41, 7, P.white);
     for (let i = -16; i <= 16; i += 5) rect(c, x + i, hy - 82, 1, 4, P.grey);
     ellipse(c, x + 0.5, hy - 98, 4.5, 4, P.white);
@@ -63,7 +63,7 @@ export function drawEyewear(c, x, hy, item) {
   for (const ex of [x - 13, x + 13]) {
     const lens = inEllipse(ex, hy - 64, 8, 7);
     const hole = inEllipse(ex, hy - 64, 6.2, 5.2);
-    shape(c, [ex - 8, hy - 71, ex + 8, hy - 57], dark ? lens : (px, py) => lens(px, py) && !hole(px, py), P.ink, null);
+    shape(c, [ex - 8, hy - 71, ex + 8, hy - 57], dark ? lens : without(lens, hole), P.ink, null);
     if (dark) rect(c, ex - 4, hy - 67, 3, 2, P.white);
   }
   rect(c, x - 5, hy - 66, 11, 2, P.ink);
@@ -95,10 +95,12 @@ export function drawBody(c, item, inside, [x0, y0, x1, y1]) {
   const skirt = item === 'dress';
   const cx = (x0 + x1) / 2;
   const flare = inPoly([[cx - 13, y0], [cx + 13, y0], [x1 + 6, y1 + 2], [x0 - 6, y1 + 2]]);
-  const area = (px, py) => py >= y0 && py <= y1 + (skirt ? 2 : 0) && (skirt ? flare(px, py) : inside(px, py));
+  const bottom = y1 + (skirt ? 2 : 0);
+  const band = tagged((px, py) => py >= y0 && py <= bottom, (ax, ay) => `band${y0 - ay},${bottom - ay}`);
+  const area = both(band, skirt ? flare : inside);
   const base = { tshirt: P.sky, sweater: P.red, dress: P.purple, vest: P.green }[item];
   shape(c, [x0 - 8, y0, x1 + 8, y1 + 2], area, base);
-  if (item === 'sweater') shape(c, [x0, y0, x1, y1], (px, py) => area(px, py) && Math.floor((py - y0) / 4) % 2 === 1, P.yellow, null);
+  if (item === 'sweater') shape(c, [x0, y0, x1, y1], both(area, tagged((px, py) => Math.floor((py - y0) / 4) % 2 === 1, (ax, ay) => `knit${y0 - ay}`)), P.yellow, null);
   if (item === 'tshirt') sprite(c, Math.round(cx) - 4, y0 + 7, ['....a....', '...aaa...', 'aaaaaaaaa', '..aaaaa..', '..aa.aa..'], { a: 'yellow' });
   if (item === 'dress') for (let i = x0; i <= x1; i += 7) rect(c, i, y1 - 3, 2, 2, P.white);
   if (item === 'vest') for (let y = y0 + 6; y < y1; y += 5) rect(c, Math.round(cx), y, 2, 2, P.yellow);

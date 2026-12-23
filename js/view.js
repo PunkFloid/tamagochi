@@ -29,6 +29,9 @@ export function showFace(face, ms) {
   render();
 }
 
+// Text se přepisuje, jen když se změnil. Jinak by prohlížeč každou vteřinu překresloval lišty.
+const write = (node, text) => { if (node.textContent !== String(text)) node.textContent = text; };
+
 export function render() {
   const { pet, mode } = game;
   if (!pet) return;
@@ -50,20 +53,20 @@ export function render() {
   scene.setBubble(!pet.asleep && mode === 'idle' && (need || pet.wet) ? picture : null);
   scene.setDirt((50 - pet.stats.clean) / 35);
 
-  $('petName').textContent = pet.name;
+  write($('petName'), pet.name);
   $('petName').style.setProperty('--len', pet.name.length);
-  $('starsCount').textContent = `${balance()} Kč`;
+  write($('starsCount'), `${balance()} Kč`);
   // Kolik je doma zásob: porce jídla a koupele se šamponem.
   for (const [action, n] of [['feed', foodCount(data.stock)], ['wash', data.stock.shampoo]]) {
     const e = btn(action).querySelector('.stock');
-    e.textContent = n;
+    write(e, n);
     e.classList.toggle('none', !n);
   }
   setIcon($('soundBtn'), data.settings.sound ? 'soundOn' : 'soundOff');
 
   const sleepBtn = btn('sleep');
   setIcon(sleepBtn.querySelector('.ico'), pet.asleep ? 'sun' : 'moon');
-  sleepBtn.querySelector('.lbl').textContent = pet.asleep ? 'Vzbudit' : 'Spát';
+  write(sleepBtn.querySelector('.lbl'), pet.asleep ? 'Vzbudit' : 'Spát');
   for (const b of actionButtons) b.classList.toggle('disabled', pet.asleep ? b.dataset.action !== 'sleep' : !limit.allows(pet, b.dataset.action, Date.now(), data.stock.shampoo));
 }
 

@@ -8,7 +8,11 @@
 const NORMAL = 10;   // kolik minut hraní bez propojení, nebo když se dnešní úkoly ještě nepodařilo načíst
 const ALL_DONE = 15; // kolik minut, když je splněné všechno
 const PER_TASK = 5;  // kolik minut ubere každý nesplněný úkol
-const EVERY = 2 * 60000; // jak často se úkoly při hraní znovu načtou
+// Jak často se úkoly při hraní znovu načtou. Každé čtení otevře celý Emčin den, což stojí baterii.
+// Po návratu do hry (Emča mohla něco splnit) se navíc čte hned.
+const RETRY = 2 * 60000;  // dnešní stav se ještě nenačetl
+const OPEN = 5 * 60000;   // něco chybí splnit
+const DONE = 10 * 60000;  // všechno je splněné
 
 const KEY = 'tamagochi.emca';
 let link = { on: false, day: '', missing: [], sick: false, at: 0 };
@@ -72,7 +76,10 @@ export function check() {
   native().postMessage('check');
 }
 // Volá se každou vteřinu.
-export function checkSometimes(now = Date.now()) { if (now - asked >= EVERY) check(); }
+export function checkSometimes(now = Date.now()) {
+  const every = !known(now) ? RETRY : missing(now).length ? OPEN : DONE;
+  if (now - asked >= every) check();
+}
 
 export function login() {
   if (available()) native().postMessage('login');

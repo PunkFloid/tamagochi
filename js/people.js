@@ -1,6 +1,6 @@
 // Zákazníci zmrzlinárny: 24 různých vzhledů. Nového přidáš řádkem v PERSON.
 
-import { P, rect, box, shape, ellipse, inEllipse, inPoly, inLine } from './px.js';
+import { P, rect, box, shape, ellipse, inEllipse, inPoly, inLine, either, both, above, below, within, without } from './px.js';
 
 export const SKIN = '#ffdcc0';
 const TAN = '#e8b48c', BROWN = '#a9704a', DARK = '#7d4f35';
@@ -37,15 +37,15 @@ export const skinOf = (who) => PERSON[who].skin || SKIN;
 
 // Vlasy za hlavou.
 function hairBehind(c, x, top, chin, p) {
-  if (p.style === 'long') shape(c, [x - 25, top, x + 25, chin + 12], (px, py) => inEllipse(x, top + 22, 24, 23)(px, py) || (py > top + 22 && py < chin + 10 && Math.abs(px - x) < 23), p.hair);
-  if (p.style === 'bob') shape(c, [x - 26, top, x + 26, chin], (px, py) => inEllipse(x, top + 22, 25, 23)(px, py) || (py > top + 22 && py < chin - 3 && Math.abs(px - x) < 25), p.hair);
+  if (p.style === 'long') shape(c, [x - 25, top, x + 25, chin + 12], either(inEllipse(x, top + 22, 24, 23), both(below(top + 22), above(chin + 10), within(x, 23))), p.hair);
+  if (p.style === 'bob') shape(c, [x - 26, top, x + 26, chin], either(inEllipse(x, top + 22, 25, 23), both(below(top + 22), above(chin - 3), within(x, 25))), p.hair);
   if (p.style === 'bun') ellipse(c, x, top + 5, 10, 8, p.hair);
   if (p.style === 'tails') for (const s of [-1, 1]) ellipse(c, x + s * 21, top + 28, 7, 11, p.hair);
   if (p.style === 'pony') shape(c, [x + 10, top + 8, x + 34, chin + 14], inLine([[x + 16, top + 14], [x + 26, top + 22], [x + 25, chin + 8]], 6), p.hair);
-  if (p.style === 'scarf') shape(c, [x - 25, top, x + 25, chin + 14], (px, py) => inEllipse(x, top + 23, 24, 24)(px, py) || inEllipse(x, chin + 2, 17, 11)(px, py), p.hair);
+  if (p.style === 'scarf') shape(c, [x - 25, top, x + 25, chin + 14], either(inEllipse(x, top + 23, 24, 24), inEllipse(x, chin + 2, 17, 11)), p.hair);
   if (p.style === 'afro') {
     const puffs = [[-19, 24], [-20, 10], [-9, 0], [6, -1], [18, 8], [20, 23]].map(([dx, dy]) => inEllipse(x + dx, top + dy, 10, 10));
-    shape(c, [x - 32, top - 12, x + 32, top + 36], (px, py) => puffs.some((f) => f(px, py)), p.hair);
+    shape(c, [x - 32, top - 12, x + 32, top + 36], either(...puffs), p.hair);
   }
 }
 
@@ -54,7 +54,7 @@ function hairFront(c, x, top, p) {
   if (p.style === 'bald') { for (const s of [-1, 1]) ellipse(c, x + s * 18, top + 22, 5, 8, p.hair); return; }
   if (p.style === 'scarf') {
     const face = inEllipse(x, top + 28, 16, 15);
-    shape(c, [x - 22, top, x + 22, top + 44], (px, py) => inEllipse(x, top + 24, 21, 20)(px, py) && !face(px, py), p.hair, null);
+    shape(c, [x - 22, top, x + 22, top + 44], without(inEllipse(x, top + 24, 21, 20), face), p.hair, null);
     return;
   }
   if (p.style === 'mohawk') {
@@ -67,10 +67,10 @@ function hairFront(c, x, top, p) {
     shape(c, [x - 23, top - 7, x + 24, top + 19], inPoly([...pts.slice(0, -1), [x + 21, top + 18], [x + 12, top + 14], [x - 12, top + 14]]), p.hair);
     return;
   }
-  shape(c, [x - 22, top, x + 22, top + 20], (px, py) => inEllipse(x, top + 22, 22, 21)(px, py) && py < top + 16, p.hair);
+  shape(c, [x - 22, top, x + 22, top + 20], both(inEllipse(x, top + 22, 22, 21), above(top + 16)), p.hair);
 }
 
-const cap = (x, top, low) => (px, py) => inEllipse(x, top + 16, 23, 19)(px, py) && py < top + low;
+const cap = (x, top, low) => both(inEllipse(x, top + 16, 23, 19), above(top + low));
 const HATS = {
   cap(c, x, top, color) {
     shape(c, [x - 24, top - 4, x + 24, top + 13], cap(x, top, 12), color);
@@ -88,11 +88,11 @@ const HATS = {
   },
   chef(c, x, top) {
     const puffs = [[-13, -3], [0, -7], [13, -3]].map(([dx, dy]) => inEllipse(x + dx, top + dy, 11, 9));
-    shape(c, [x - 26, top - 18, x + 26, top + 8], (px, py) => puffs.some((f) => f(px, py)), '#ffffff');
+    shape(c, [x - 26, top - 18, x + 26, top + 8], either(...puffs), '#ffffff');
     box(c, x - 19, top + 2, 39, 11, '#ffffff');
   },
   straw(c, x, top, color) {
-    shape(c, [x - 20, top - 8, x + 20, top + 10], (px, py) => inEllipse(x, top + 8, 18, 15)(px, py) && py < top + 9, '#f0cf82');
+    shape(c, [x - 20, top - 8, x + 20, top + 10], both(inEllipse(x, top + 8, 18, 15), above(top + 9)), '#f0cf82');
     rect(c, x - 17, top + 4, 35, 4, color);
     ellipse(c, x, top + 10, 32, 4.5, '#f0cf82');
   },
@@ -114,7 +114,7 @@ const HATS = {
 
 // Vzor na triku; trup je mezi y0 a y1.
 function drawPrint(c, x, y0, y1, p, body) {
-  const inside = (color, f) => shape(c, [x - 18, y0, x + 18, y1], (px, py) => body(px, py) && f(px, py), color, null);
+  const inside = (color, f) => shape(c, [x - 18, y0, x + 18, y1], both(body, f), color, null);
   const light = p.top === P.white ? P.blue : P.white;
   if (p.print === 'stripes') inside(light, (px, py) => Math.floor(py - y0) % 8 > 4);
   if (p.print === 'check') inside('#4c8a46', (px, py) => Math.floor(px - x + 40) % 9 < 3 || Math.floor(py - y0) % 9 < 3);
@@ -163,7 +163,7 @@ export function drawPerson(c, x, y, who, { mood = 'ok', step = 0 } = {}) {
   if (p.glasses || p.shades) rect(c, x - 3, top + 23, 7, 1, p.glasses || P.ink);
   for (const px of [x - 16, x + 12]) rect(c, px, top + 31, 5, 2, p.skin === BROWN || p.skin === DARK ? '#c9604f' : '#f7a1a8');
   if (p.freckles) for (const [dx, dy] of [[-13, 29], [-10, 30], [10, 30], [13, 29]]) rect(c, x + dx, top + dy, 1, 1, '#c96a2a');
-  if (p.beard) shape(c, [x - 16, top + 31, x + 16, top + 45], (px, py) => inEllipse(x, top + 31, 14, 12)(px, py) && py > top + 32, p.hair);
+  if (p.beard) shape(c, [x - 16, top + 31, x + 16, top + 45], both(inEllipse(x, top + 31, 14, 12), below(top + 32)), p.hair);
   if (p.moustache) for (const s of [-1, 1]) ellipse(c, x + s * 4.5, top + 32.5, 5, 2, p.hair);
   if (p.hat) HATS[p.hat](c, x, top, p.hatColor);
   // pusa: úsměv, nebo se zákazník diví
