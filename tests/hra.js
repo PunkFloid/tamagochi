@@ -263,6 +263,18 @@ async function play(name, width, height, part) {
   await run(200);
   await page.click(`.game-card >> nth=${name === 'nalezato' ? 0 : 1}`);
   await playPairs();
+  // pořád dokola: po třetím kole stejné hry zvířátko chce jinou
+  for (let k = 0; k < 2; k++) {
+    await page.click('.choice .primary >> text=Hrát znovu');
+    await run(200);
+    await playPairs();
+  }
+  await shot('omrzela-hra-konec');
+  await page.click('.choice .primary >> text=Jiná hra');
+  await run(200);
+  await fits('výběr hry s omrzelou hrou', '.math-body *');
+  await shot('omrzela-hra-vyber');
+  assert.deepEqual(await page.$$eval('.game-card:disabled b', (l) => l.map((b) => b.textContent)), ['Pexeso']);
   await home();
   await act('play');
   await page.click('.game-card >> text=Sudoku');

@@ -3,7 +3,7 @@
 
 import * as sound from './sound.js';
 import { icon } from './px.js';
-import { w } from './state.js';
+import { data, w } from './state.js';
 import { el } from './ui.js';
 import { screen } from './overlay.js';
 import { maze } from './game-maze.js';
@@ -12,6 +12,10 @@ import { clouds } from './game-clouds.js';
 import { choosePairs } from './game-pairs.js';
 import { sudoku } from './game-sudoku.js';
 import { detective } from './game-detective.js';
+import { boredOf } from './pace.js';
+
+// Název karty, ze které se hraje. Podle něj game-end.js pozná, že se hraje pořád totéž.
+export let playing = null;
 
 export function chooseGame() {
   const body = screen('Na co si zahrajeme?', { cls: 'pick games' });
@@ -23,8 +27,10 @@ export function chooseGame() {
     ['Sudoku', 'V řádku ani ve sloupci se obrázek neopakuje.', 'bowl', sudoku],
     ['Detektiv', 'Přečti si stopy a najdi, kdo mlsal.', 'magnifier', () => detective()],
   ]) {
-    const b = el('button', 'game-card', `${icon(pic)}<b>${name}</b><span>${about}</span>`);
-    b.addEventListener('click', () => { sound.click(); run(); });
+    const bored = boredOf(data, name);
+    const b = el('button', 'game-card', `${icon(pic)}<b>${name}</b><span>${bored ? 'Tahle hra už mě nebaví. Vyber něco jiného!' : about}</span>`);
+    b.disabled = bored;
+    b.addEventListener('click', () => { sound.click(); playing = name; run(); });
     body.append(b);
   }
 }
