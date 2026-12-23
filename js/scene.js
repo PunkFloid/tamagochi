@@ -11,6 +11,7 @@ import { ROOM, BRUSH, drawWall, drawFloor, inRoom, used } from './room.js';
 import { BIG } from './icons.js';
 import { skyAt, sun, roomShade } from './sun.js';
 import { drawBathroom, drawTubFront, drawShower } from './bath.js';
+import { ticker } from './ticker.js';
 
 // Miska má jinou barvu pro holku a pro kluka.
 const BOWL_COLOR = { f: P.purple, m: P.green };
@@ -168,17 +169,20 @@ export function createScene(holder) {
   // Nastojato je volné místo nahoře na zdi, naležato po stranách.
   const env = (t) => ({ species, t, W, tall: W < 330, lying: flags.sleeping || spot === 'bed' });
 
+  // Je novinka při blikání zrovna schovaná? Než blikání začne (at je v budoucnu), je vidět.
+  const blinking = (t, at, ms) => t >= at && t - at < ms;
+  const blink = (t, at, ms) => blinking(t, at, ms) && Math.floor((t - at) / 180) % 2 === 1;
+
   function thing(id, t) {
     if (!inRoom(room, id) && !(id === 'cake' && birthday)) return;
     if (id === 'brush' && brushHeld) return;
     // nová věc chvíli bliká
-    if (id === newThing.id && t - newThing.at < 1500 && Math.floor((t - newThing.at) / 180) % 2) return;
+    if (id === newThing.id && blink(t, newThing.at, 1500)) return;
     ROOM[id].draw(c, ox, oy, env(t));
   }
 
   // nová vánoční ozdoba taky chvíli blikne
-  const hasXmas = (t) => (n) => xmas >= n &&
-    !(n === newXmas.index && t - newXmas.at < 1500 && Math.floor((t - newXmas.at) / 180) % 2);
+  const hasXmas = (t) => (n) => xmas >= n && !(n === newXmas.index && blink(t, newXmas.at, 1500));
 
   function drawBed(t) {
     const [edge, inside] = ROOM[used(room, 'bed')].colors(gender);
@@ -265,20 +269,43 @@ export function createScene(holder) {
     return [Math.round(Math.sin(p * Math.PI * 8) * 4), 0]; // oklepání
   }
 
-  // Pokoj bez zvířátka.
+  // Pokoj bez zvířátka má tři vrstvy: zeď s podlahou, okno a věci před nimi. Pořád se hýbe jen okno a rybička
+  // v akváriu. Ostatní se nakreslí do paměti a znovu, až když se v nich něco změní (asi polovina kreslení).
   function drawHome(t) {
-    drawRoom();
-    thing('lights', t);
+    const place = [W, H, species, gender, JSON.stringify(room), Math.floor(Date.now() / 60000)];
+    layer('back', [...place, Math.floor(t / 700), blink(t, newThing.at, 1500)], () => { drawRoom(); thing('lights', t); });
     drawWindow(t);
+    layer('front', [...place, xmas, gifts.includes('sock'), closet, birthday, brushHeld, env(t).lying, Math.floor(t / 600),
+      blink(t, newThing.at, 1500), blink(t, newXmas.at, 1500), blink(t, newCloset, 2400)], () => drawThings(t));
+    thing('aqua', t);
+  }
+
+  const layers = {};
+  function layer(name, now, paint) {
+    const one = layers[name] ||= { cv: document.createElement('canvas'), key: '' };
+    const key = now.join('|');
+    if (one.key !== key) {
+      one.key = key;
+      if (one.cv.width !== W || one.cv.height !== H) { one.cv.width = W; one.cv.height = H; }
+      const main = c;
+      c = one.cv.getContext('2d');
+      c.clearRect(0, 0, W, H);
+      paint();
+      c = main;
+    }
+    c.drawImage(one.cv, 0, 0);
+  }
+
+  function drawThings(t) {
     drawShelf();
-    for (const id of ['map', 'aqua', 'books', 'rocket', 'picture', 'plant', 'stars', 'clock', 'post']) thing(id, t);
+    for (const id of ['map', 'books', 'rocket', 'picture', 'plant', 'stars', 'clock', 'post']) thing(id, t);
     ROOM[used(room, 'rug')].draw(c, ox, oy, env(t));
     if (gifts.includes('sock')) drawStockings(c, ox, oy, () => true, W < 330); // s dárkem punčochy visí vždycky
     if (xmas !== null) {
       if (!gifts.includes('sock')) drawStockings(c, ox, oy, hasXmas(t), W < 330);
       drawTree(c, W, ox, oy, hasXmas(t), t);
     }
-    if (closet && !(t - newCloset < 2400 && Math.floor((t - newCloset) / 180) % 2)) drawCloset(c, ox, oy);
+    if (closet && !blink(t, newCloset, 2400)) drawCloset(c, ox, oy);
     drawBed(t);
     drawBowl();
     drawYarn();
@@ -391,19 +418,21 @@ export function createScene(holder) {
     Object.assign(node.style, { left: x * size + 'px', top: y * size + 'px', width: w * size + 'px', height: h * size + 'px' });
   }
 
-  let paused = false;         // pokojíček je zakrytý hrou, nákupem nebo výletem
-  let prevFrame = 0;
   function frame(t) {
     // Když se nic nehýbe, stačí 8 snímků za vteřinu (šetří baterii). Při skoku, chůzi do pelíšku
     // a podobně jich je 15 a posun pozadí je úplně plynulý.
     const sliding = bathing ? slide < 1 : slide > 0;
-    const lively = anim || closed !== (flags.curtains ? 1 : 0) || t < rinseUntil || t - newThing.at < 1500 ||
-      t - newXmas.at < 1500 || t - newCloset < 2400 || Math.abs(SPOTS[spot].x - pos.x) > 1;
-    if (!paused && (sliding || t - prevFrame > (lively ? 60 : 120))) { prevFrame = t; draw(t); }
-    requestAnimationFrame(frame);
+    const lively = anim || closed !== (flags.curtains ? 1 : 0) || t < rinseUntil || blinking(t, newThing.at, 1500) ||
+      blinking(t, newXmas.at, 1500) || blinking(t, newCloset, 2400) || Math.abs(SPOTS[spot].x - pos.x) > 1;
+    draw(t);
+    return sliding ? 0 : lively ? 60 : 120;
   }
 
-  function animate(type, ms) { anim = { type, ms, start: performance.now() }; }
+  let clock = null;           // až bude plátno připravené
+  let paused = false;         // pokojíček je zakrytý hrou, nákupem nebo výletem, nekreslí se
+  const soon = () => { if (!paused) clock?.now(); };
+
+  function animate(type, ms) { anim = { type, ms, start: performance.now() }; soon(); }
 
   // bod ve hře -> bod na obrazovce
   function screen(x, y) {
@@ -441,10 +470,10 @@ export function createScene(holder) {
     setBubble(name) { bubble = name; },
     speaking(on) { speaking = on; },
     setDirt(level) { dirt = Math.max(0, Math.min(1, level)); },
-    moveCat(where) { spot = where; },
+    moveCat(where) { spot = where; soon(); },
     jump() { animate('jump', 600); },
     shake() { animate('shake', 600); },
-    hop() { animate('hop', 1000); },
+    hop() { if (!flags.sleeping) animate('hop', 1000); },
     // co je v pokojíčku; "fresh" je věc, která má zablikat
     setRoom(next, fresh = null) {
       room = next;
@@ -469,8 +498,12 @@ export function createScene(holder) {
       if (count !== null && xmas !== null && count > xmas) newXmas = { index: count, at: seenAt() };
       xmas = count;
     },
-    pause(on) { paused = on; },
-    bath(on) { bathing = on; if (!on) rinseUntil = 0; },
+    pause(on) {
+      if (paused === on) return;
+      paused = on;
+      if (on) clock.stop(); else clock.now();
+    },
+    bath(on) { bathing = on; if (!on) rinseUntil = 0; soon(); },
     rinse(ms) { rinseUntil = performance.now() + ms; },
     mouthPoint: () => catPoint(-48),
     catCenter: () => catPoint(-30),
@@ -482,6 +515,6 @@ export function createScene(holder) {
   if (window.ResizeObserver) new ResizeObserver(fit).observe(holder);
   window.addEventListener('resize', fit);
   fit();
-  requestAnimationFrame(frame);
+  clock = ticker(frame);
   return api;
 }

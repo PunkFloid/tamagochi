@@ -97,6 +97,7 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 .stat.mid .fill { background: var(--yellow); }
 .stat.low .fill { background: var(--red); }
 .stat.low { animation: wiggle 1.6s steps(8) infinite; }
+.covered #app * { animation-play-state: paused; } /* pod hrou není pokojíček vidět */
 /* Spokojenost je souhrn ostatních, proto má vlastní rámeček, větší smajlík a růžový proužek. */
 .stat.joy { margin-left: 10px; padding: 5px 10px 7px; background: var(--ink); color: var(--white); box-shadow: 4px 4px 0 var(--purple); }
 .stat.joy img { height: 30px; margin: -4px 0; }
@@ -769,5 +770,5 @@ ol.tasks li.current { font-weight: 700; }
 .gift-pic { display: flex; justify-content: center; }
 .gift-pic canvas { width: 180px; height: 180px; object-fit: contain; image-rendering: pixelated; animation: gift-out .5s steps(6); }
 .gift-pic img { width: 120px; height: 120px; image-rendering: pixelated; animation: gift-out .5s steps(6); }
-.gift-panel ~ .fx { z-index: 61; }
+.gift-panel .fx { pointer-events: none; }
 @keyframes gift-out { from { transform: scale(.2); } to { transform: scale(1); } }

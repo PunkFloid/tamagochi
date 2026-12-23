@@ -12,7 +12,7 @@ import { ROUNDS, fits, makeCase } from '../js/clues.js';
 import { makeMaze, makeTangledMaze, mazeFor, wholeWay, follow } from '../js/maze.js';
 import { SIZES, puzzle, certain } from '../js/sudoku.js';
 import { dailyTasks } from '../js/daily.js';
-import { TASKS, WAIT_TASKS, currentWait, readyAt } from '../js/tasks.js';
+import { TASKS, WAIT_TASKS, currentWait, readyAt, waitText } from '../js/tasks.js';
 import * as Pet from '../js/pet.js';
 import { words } from '../js/kinds.js';
 import { daysTogether } from '../js/diary.js';
@@ -247,6 +247,8 @@ test('texty úkolů fungují pro všechna zvířátka a ikony existují', () => 
   for (const species of ['cat', 'dog']) for (const gender of ['f', 'm']) {
     const x = words({ name: 'Mici', species, gender });
     for (const t of [...TASKS, ...WAIT_TASKS]) assert.doesNotMatch(t.text(x), /undefined/);
+    // když už úkol splnit jde, nesmí říkat, ať se přijde zítra nebo za hodinu
+    for (const t of WAIT_TASKS) assert.doesNotMatch(waitText(t, x, true), /undefined|Zítra|Za |Vrať/);
     many(10, (i) => dailyTasks(new Date(2026, 0, i)).forEach((t) => { assert.doesNotMatch(t.text(x), /undefined/); assert.ok(BIG[t.icon]); }));
   }
   for (const t of TASKS) assert.ok(BIG[t.icon], t.icon);
@@ -538,8 +540,10 @@ test('s limity: zavřená hra v noci zvířátko uspí, po 9:00 je vzhůru', () 
   limit.advance(pet, T(23), false);
   assert.equal(pet.asleep, true);
   const next = petAt(T(18), 60);
+  next.wet = true;
   limit.advance(next, T(9, 5, 23), false);
   assert.equal(next.asleep, false);
+  assert.equal(next.wet, false, 'přes noc uschne');
   near(next.stats.energy, 100);
   // krátké odskočení v noci ho neuspí
   const awake = petAt(T(22), 5);

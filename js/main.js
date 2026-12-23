@@ -106,6 +106,7 @@ $('soundBtn').addEventListener('click', () => {
 });
 
 // ---------- Hlavní smyčka ----------
+const SAVE_EVERY = 30000; // každá změna se ukládá hned, tohle je jen pro ubývání potřeb
 let lastSave = 0;
 let lastNag = Date.now();
 let lastStage = null; // co se podle denního režimu smělo naposledy
@@ -139,17 +140,21 @@ function followStage(now) {
   petSays(limit.refusal(game.pet, w()), 5000);
 }
 
+// Úkoly z Emčina dne rozhodují o hraní jen s limity a jen přes den. Jindy by se četly zbytečně.
+const usesTasks = () => limit.isOn() && !limit.bedtime();
+
 function loop() {
   const { pet } = game;
   if (!pet) return;
   const now = Date.now();
-  emca.checkSometimes(now);
+  if (usesTasks() && !pet.asleep) emca.checkSometimes(now);
   passTime(now);
   followStage(now);
 
-  const saveSometimes = () => { if (now - lastSave > 5000) { lastSave = now; save(); } };
+  const saveSometimes = () => { if (now - lastSave > SAVE_EVERY) { lastSave = now; save(); } };
   watchTasks();
   scene.showXmas(xmasCount());
+  scene.setBirthday(isBirthday(pet)); // hra bývá otevřená i několik dní
   syncWardrobe();
   checkGifts();
   checkBadges();
@@ -184,6 +189,18 @@ function applyKind() {
   }
 }
 
+const LONG_AWAY = 60 * 60 * 1000;
+// Přivítání po návratu: narozeniny, svátek, nebo že se zvířátku stýskalo. Vrátí, jestli něco řeklo.
+function welcome(away) {
+  const { pet } = game;
+  if (isBirthday(pet)) petSays('Mám dnes narozeniny!', 6000);
+  else if (holiday()) petSays(GREETINGS[holiday()], 5000);
+  else if (away > LONG_AWAY && !pet.asleep) {
+    const need = limit.need(pet);
+    petSays(`${greeting()} Stýskalo se mi po tobě.${need ? ' ' + needText(need) : ''}`, 4500);
+  }
+}
+
 function start(firstTime = false) {
   const { pet } = game;
   applyKind();
@@ -203,24 +220,21 @@ function start(firstTime = false) {
 
   if (firstTime) {
     petSays(`Ahoj, já jsem ${pet.name}!`, 4000);
-  } else if (isBirthday(pet)) {
-    petSays('Mám dnes narozeniny!', 6000);
-  } else if (newXmas) {
+  } else if (newXmas && !isBirthday(pet)) {
     toast('Blíží se Vánoce! Plň úkoly a ozdob stromeček.', 6000);
-  } else if (holiday()) {
-    petSays(GREETINGS[holiday()], 5000);
-  } else if (away > 60 * 60 * 1000 && !pet.asleep) {
-    const need = limit.need(pet);
-    petSays(`${greeting()} Stýskalo se mi po tobě.${need ? ' ' + needText(need) : ''}`, 4500);
-  }
+  } else welcome(away);
   setInterval(loop, 1000);
 }
 
 // Uložit, když se aplikace zavře nebo schová.
 document.addEventListener('visibilitychange', () => {
   if (!game.pet) return;
-  if (document.hidden) save();
-  else { emca.check(); loop(); } // Emča se mohla vrátit z Emčina dne, kde něco splnila
+  if (document.hidden) { save(); sound.rest(); return; }
+  if (usesTasks()) emca.check(); // Emča se mohla vrátit z Emčina dne, kde něco splnila
+  const away = Date.now() - game.pet.lastUpdate, slept = game.pet.asleep;
+  loop();
+  // iPad hru mezi hraním jen uspí, takže se většinou nezačíná od start().
+  if (away > LONG_AWAY && !slept && game.mode === 'idle') welcome(away);
 });
 window.addEventListener('pagehide', save);
 

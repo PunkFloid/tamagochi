@@ -6,7 +6,7 @@ import * as emca from './emca.js';
 import { icon } from './px.js';
 import { data, game, w } from './state.js';
 import { $, el } from './ui.js';
-import { TASKS, WAIT_TASKS, whenText } from './tasks.js';
+import { TASKS, WAIT_TASKS, waitText, whenText } from './tasks.js';
 import { portrait } from './animals.js';
 import { BADGES, badgeValue, daysTogether } from './diary.js';
 import { XMAS_TEXTS } from './xmas.js';
@@ -62,7 +62,7 @@ function tasksTab() {
   const day = dailyState();
   const xmas = xmasCount();
   if (main) list.append(row('current', icon('paw'), main.text(x) + progressText(main)));
-  if (wait) list.append(row('current', icon('clock'), `${wait.task.text(x)}${progressText(wait.task)}<small>${wait.ready ? 'Už ho můžeš splnit!' : `Půjde splnit ${whenText(wait.at)}.`}</small>`));
+  if (wait) list.append(row('current', icon('clock'), `${waitText(wait.task, x, wait.ready)}${progressText(wait.task)}<small>${wait.ready ? 'Už ho můžeš splnit!' : `Půjde splnit ${whenText(wait.at)}.`}</small>`));
   if (old) list.append(row('current', icon(old.icon), `${old.text(x)}${progressText(old, data.repeat)}<small>Úkol na zopakování</small>`));
   const out = [list];
   if (limit.isOn() && emca.isOn()) out.push(el('p', 'small', emca.summary()));
@@ -80,7 +80,7 @@ function tasksTab() {
   const done = [...TASKS, ...WAIT_TASKS].filter((t) => data.tasks.done.includes(t.id)).reverse();
   if (done.length) {
     const old = el('ol', 'tasks');
-    old.append(...done.map((t) => row('done', '✓', t.text(x))));
+    old.append(...done.map((t) => row('done', '✓', (t.now || t.text)(x))));
     out.push(el('h3', '', `Splněno: ${done.length}`), old);
   }
   return out;

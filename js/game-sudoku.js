@@ -4,7 +4,7 @@ import * as sound from './sound.js';
 import { icon } from './px.js';
 import { data, save, w } from './state.js';
 import { el } from './ui.js';
-import { screen, later, petPicture } from './overlay.js';
+import { screen, laterEnd, petPicture } from './overlay.js';
 import { SIZES, puzzle, rowOf, colOf, sameRow, sameCol } from './sudoku.js';
 import { ALLOWED, won } from './game-end.js';
 import { gameLevel } from './goals.js';
@@ -82,7 +82,7 @@ export function sudoku() {
       sound.ok();
       say('Správně!');
       if (!grid.includes(null)) {
-        later(1500, () => won({
+        laterEnd(1500, () => won({
           clean: mistakes === 0, win: mistakes <= ALLOWED[level - 1], event: 'sudoku', title: 'Sudoku', again: sudoku,
           text: `${w().name} má radost, všechno je na svém místě!`,
         }));

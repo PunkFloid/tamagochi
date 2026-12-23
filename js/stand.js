@@ -1,6 +1,7 @@
 // Kresby ke zmrzlinovému stánku: pohled zvenku, pohled Emčinýma očima, kornoutek, kelímek a zmrzlina.
 
-import { P, rect, box, shape, ellipse, inEllipse, inPoly, inLine, without } from './px.js';
+import { P, rect, hills, box, shape, ellipse, inEllipse, inPoly, inLine, without } from './px.js';
+import { ticker } from './ticker.js';
 import { drawAnimal } from './animals.js';
 import { drawGirl } from './girl.js';
 import { PERSON, SKIN, drawPerson, skinOf } from './people.js';
@@ -87,7 +88,7 @@ function liveView(cls, label, minW, minH, draw) {
   bubble.hidden = true;
   box.append(cv, bubble);
   const c = cv.getContext('2d');
-  let W = 0, H = 0, last = 0, start = 0, spot = null, calm = false;
+  let W = 0, H = 0, start = 0, spot = null;
   const place = () => {
     if (!spot || !W) return;
     const { x, y, side } = spot(W, H);
@@ -104,13 +105,10 @@ function liveView(cls, label, minW, minH, draw) {
     place();
   };
   function frame(t) {
-    if (!cv.isConnected) return; // obrazovka se zavřela
-    requestAnimationFrame(frame);
-    if (t - last < (calm ? 120 : 50)) return;
-    last = t;
+    if (!cv.isConnected) return null; // obrazovka se zavřela
     start ||= t;
     const w = box.clientWidth, h = box.clientHeight;
-    if (!w || !h) return;
+    if (!w || !h) return 50;
     const k = Math.min(w / minW, h / minH);
     const nw = Math.ceil(w / k), nh = Math.ceil(h / k);
     if (nw !== W || nh !== H) {
@@ -120,9 +118,9 @@ function liveView(cls, label, minW, minH, draw) {
       c.scale(FINE, FINE);
       place();
     }
-    calm = draw(c, W, H, t, t - start); // true = nic rychlého se neděje, stačí pomaleji
+    return draw(c, W, H, t, t - start) ? 120 : 50; // true = nic rychlého se neděje, stačí pomaleji
   }
-  requestAnimationFrame(frame);
+  ticker(frame);
   return box;
 }
 
@@ -134,10 +132,7 @@ function park(c, W, ground, H, t) {
     const x = ((i * 130 + t / 160) % (W + 80)) - 40, y = 20 + i * 13;
     for (const [dx, r] of [[-11, 7], [0, 10], [12, 7]]) ellipse(c, x + dx, y, r, r * 0.6, P.white, null);
   }
-  for (let x = 0; x < W; x++) {
-    const h = 26 + Math.round(Math.sin(x / 34) * 10);
-    rect(c, x, ground - h, 1, h, '#96c46c');
-  }
+  hills(c, W, ground, (x) => 26 + Math.round(Math.sin(x / 34) * 10), '#96c46c');
   for (let x = 14; x < W; x += 74) {
     rect(c, x - 3, ground - 30, 6, 30, P.brown);
     ellipse(c, x, ground - 44, 18, 20, '#5a9a4c');
