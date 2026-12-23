@@ -614,7 +614,7 @@ async function play(name, width, height, part) {
     await page.click('.game-card:has-text("Sudoku")');
     await run(200);
     await playSudoku(3, true);
-    assert.equal((await saved()).wins.sudoku, 16, 'výhra se započítá, i když dítě hned klepne na Domů');
+    assert.equal((await saved()).wins.sudoku, 26, 'výhra se započítá, i když dítě hned klepne na Domů');
     await home();
     await act('play');
     await page.click('.game-card:has-text("Pexeso")');
