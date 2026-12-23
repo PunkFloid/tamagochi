@@ -24,6 +24,7 @@ const DEPARTMENTS = {
     ids: (kind) => Object.keys(ROOM).filter((id) => ROOM[id].group === kind),
     name: (id) => itemName(id, game.pet.species),
     price: (id) => ROOM[id].price,
+    about: (id) => ROOM[id].about,
     mine: (id) => !ROOM[id].price || data.room.owned.includes(id),
     using: (id) => (ROOM[id].group === 'thing' ? data.room.owned.includes(id) && !data.room.hidden.includes(id) : used(data.room, ROOM[id].group) === id),
     own: (id) => data.room.owned.push(id),
@@ -150,7 +151,8 @@ export function catalog(name, kind = DEPARTMENTS[name].kinds[0][0]) {
     };
     const missing = d.price(id) - balance();
     if (d.mine(id)) {
-      box.append(el('p', '', bought ? `Koupeno: ${d.name(id)}!` : `<b>${d.name(id)}</b>`));
+      const about = d.about?.(id);
+      box.append(el('p', '', (bought ? `Koupeno: ${d.name(id)}!` : `<b>${d.name(id)}</b>`) + (about ? ` ${about}` : '')));
       const away = d.putAway(id);
       if (away) button(away.label, 'away', () => { sound.click(); picked = null; apply(away.run); show(); });
     } else if (missing > 0) {

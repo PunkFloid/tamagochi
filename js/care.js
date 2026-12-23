@@ -1,4 +1,4 @@
-// Péče o zvířátko: krmení, hlazení, mytí, spánek a lampa.
+// Péče o zvířátko: krmení, hlazení, česání, mytí, spánek a lampa.
 
 import * as Pet from './pet.js';
 import * as sound from './sound.js';
@@ -19,6 +19,7 @@ let sleepTimer = 0;
 
 export function endMode() {
   clearItems();
+  brushDown();
   clearTimeout(bathTimer);
   clearTimeout(sleepTimer);
   scene.bath(false);
@@ -331,6 +332,46 @@ function petStroke(x, y, dist) {
     save();
   }
 }
+
+// ---------- Česání kartáčem ----------
+// Kartáč se koupí v obchodě a leží na podlaze. Po klepnutí je z něj předmět k přetahování
+// a česání funguje stejně jako hlazení prstem.
+let brush = null;
+
+function brushDown() {
+  brush?.remove();
+  brush = null;
+  scene.holdBrush(false);
+}
+
+function takeBrush() {
+  endMode();
+  const from = scene.brushPoint();
+  const c = scene.catCenter();
+  const r = stage.getBoundingClientRect();
+  brush = makeItem('brush', 'brush', { x: Math.max(c.x - 170, r.left + 60), y: Math.min(from.y, c.y + 40) });
+  scene.holdBrush(true);
+  toast(`Učeš ${w().acc} kartáčem.`);
+  stroke = 0;
+  strokeTotal = 0;
+  let last = null;
+  draggable(brush, {
+    onMove(x, y) {
+      if (last && !game.pet.asleep) petStroke(x, y, Math.hypot(x - last.x, y - last.y));
+      last = { x, y };
+    },
+    onDrop() { last = null; stroke = 0; strokeTotal = 0; },
+  });
+}
+
+scene.brushHit.addEventListener('click', () => {
+  if (!game.pet || game.mode === 'falling-asleep' || tasksFirst()) return;
+  if (game.pet.asleep) { toast(`Pst! ${w().name} spí.`); return; }
+  sound.click();
+  unglow();
+  if (brush) brushDown();
+  else takeBrush();
+});
 
 let catPointer = null;
 let lastTap = 0;

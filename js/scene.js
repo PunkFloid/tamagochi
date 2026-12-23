@@ -7,7 +7,7 @@ import { drawAnimal } from './animals.js';
 import { drawWreathAndSnowman, drawStockings, drawTree, drawCookies } from './xmas.js';
 import { drawOutside, drawHoliday, raining, season } from './seasons.js';
 import { CLOSET, drawCloset } from './clothes.js';
-import { ROOM, drawWall, drawFloor, inRoom, used } from './room.js';
+import { ROOM, BRUSH, drawWall, drawFloor, inRoom, used } from './room.js';
 import { BIG } from './icons.js';
 import { skyAt, sun, roomShade } from './sun.js';
 import { drawBathroom, drawTubFront, drawShower } from './bath.js';
@@ -40,7 +40,10 @@ export function createScene(holder) {
   lampHit.id = 'lampHit';
   const curtainHit = document.createElement('button');
   curtainHit.id = 'curtainHit';
-  holder.append(canvas, closetHit, curtainHit, lampHit, catHit);
+  const brushHit = document.createElement('button');
+  brushHit.id = 'brushHit';
+  brushHit.hidden = true;
+  holder.append(canvas, closetHit, curtainHit, lampHit, catHit, brushHit);
   let c = canvas.getContext('2d');
 
   let size = 4;               // kolik CSS pixelů má jeden pixel hry
@@ -60,6 +63,7 @@ export function createScene(holder) {
   let birthday = false;
   let wear = {};
   let closet = false;
+  let brushHeld = false;      // kartáč má dítě v ruce, na podlaze není
   let newCloset = -1e9;
   let xmas = null;            // počet vánočních ozdob, null = nejsou Vánoce
   let newXmas = { index: -1, at: 0 };
@@ -157,6 +161,7 @@ export function createScene(holder) {
 
   function thing(id, t) {
     if (!inRoom(room, id) && !(id === 'cake' && birthday)) return;
+    if (id === 'brush' && brushHeld) return;
     // nová věc chvíli bliká
     if (id === newThing.id && t - newThing.at < 1500 && Math.floor((t - newThing.at) / 180) % 2) return;
     ROOM[id].draw(c, ox, oy, env(t));
@@ -268,6 +273,7 @@ export function createScene(holder) {
     drawBowl();
     drawYarn();
     thing('mouse', t);
+    thing('brush', t);
     if (xmas !== null) drawWreathAndSnowman(c, ox, oy, hasXmas(t), ROOM[used(room, 'wall')].colors()[0]);
     for (const id of ['balloons', 'cake']) thing(id, t);
     if (xmas !== null) drawCookies(c, ox, oy, hasXmas(t));
@@ -341,6 +347,9 @@ export function createScene(holder) {
 
     closetHit.hidden = !closet || off > 0;
     lampHit.hidden = off > 0;
+    brushHit.hidden = off > 0 || !inRoom(room, 'brush');
+    const brushText = brushHeld ? 'Odložit kartáč' : 'Vzít kartáč';
+    if (brushHit.getAttribute('aria-label') !== brushText) brushHit.setAttribute('aria-label', brushText);
     const lampText = flags.dark ? 'Rozsvítit' : 'Zhasnout';
     if (lampHit.getAttribute('aria-label') !== lampText) lampHit.setAttribute('aria-label', lampText);
     curtainHit.hidden = off > 0;
@@ -349,6 +358,7 @@ export function createScene(holder) {
     place(curtainHit, ox - 58, oy - 106, 117, 82);
     place(lampHit, ox + LAMP.x - 12, oy + LAMP.y - 6, 24, 36);
     place(closetHit, ox + CLOSET.x, oy + CLOSET.y - 4, CLOSET.w, CLOSET.h + 4);
+    place(brushHit, ox + BRUSH.x - 14, oy + BRUSH.y - 10, 28, 21);
     // Neviditelná plocha pro dotyk se hýbe s kočičkou. Ležící je nízká, aby nezakrývala lampu.
     const [hx, hy, hw, hh] = flags.sleeping ? [-52, -46, 110, 56] : [-32, -94, 64, 96];
     place(catHit, x + hx, y + hy, hw, hh);
@@ -389,6 +399,9 @@ export function createScene(holder) {
     closetHit,
     lampHit,
     curtainHit,
+    brushHit,
+    holdBrush(on) { brushHeld = on; },
+    brushPoint: () => screen(ox + BRUSH.x, oy + BRUSH.y),
     showCloset(on, isNew = false) {
       closet = on;
       closetHit.hidden = !on;
