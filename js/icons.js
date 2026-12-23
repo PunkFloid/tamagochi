@@ -55,6 +55,12 @@ export const BIG = {
     solid(c, heartShape(12, 8.5, 1), P.red, '#a82f42', 2, 2);
     glint(c, 5, 5);
   },
+  smile(c) { // smajlík pro ukazatel Spokojenost
+    solid(c, el(12, 12, 10.5, 10.5), P.yellow, '#e8a530', 2, 2);
+    for (const x of [7, 14]) rect(c, x, 8, 3, 4, P.ink);
+    line(c, [[7, 15.5], [9.5, 18], [14.5, 18], [17, 15.5]], 1.1, P.ink);
+    for (const x of [3, 18]) rect(c, x, 13, 3, 2, P.pink);
+  },
   moon(c) {
     const f = both(el(12, 12, 10.5, 10.5), not(el(17.5, 8.5, 8.5, 8.5)));
     solid(c, f, P.yellow, '#e8a530', 2, 2);

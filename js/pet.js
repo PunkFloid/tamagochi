@@ -5,13 +5,13 @@ export const NEEDS = ['food', 'energy', 'clean', 'fun'];
 // Od téhle hodnoty už zvířátko nechce jíst, spát ani se koupat (hrát si chce vždycky).
 export const FULL = 85;
 
-// Ukazatele nahoře. Štěstí se nepočítá samo pro sebe, je to průměr ostatních.
+// Ukazatele nahoře. Spokojenost se nepočítá sama pro sebe, je to průměr ostatních.
 export const STATS = [
   { key: 'food',   icon: 'fish',  label: 'Jídlo' },
   { key: 'energy', icon: 'zzz',   label: 'Spánek' },
   { key: 'clean',  icon: 'drop',  label: 'Čistota' },
   { key: 'fun',    icon: 'yarn',  label: 'Hraní' },
-  { key: 'joy',    icon: 'heart', label: 'Štěstí' },
+  { key: 'joy',    icon: 'smile', label: 'Spokojenost' },
 ];
 
 // Kolik bodů za hodinu ubude (body jsou 0–100).
@@ -57,7 +57,7 @@ export function add(pet, key, amount) {
   pet.stats[key] = clamp(pet.stats[key] + amount);
 }
 
-// Hodnota ukazatele. Štěstí se skládá z ostatních potřeb: je to jejich průměr.
+// Hodnota ukazatele. Spokojenost se skládá z ostatních potřeb: je to jejich průměr.
 export function value(pet, key) {
   if (key !== 'joy') return pet.stats[key];
   return Math.round(NEEDS.reduce((a, k) => a + pet.stats[k], 0) / NEEDS.length);
@@ -72,7 +72,7 @@ export function getMuddy(pet) {
 
 export const full = (pet, key) => pet.stats[key] >= FULL;
 
-// Celková nálada: 'happy' | 'ok' | 'sad'. Řídí se jen ukazatelem Štěstí,
+// Celková nálada: 'happy' | 'ok' | 'sad'. Řídí se jen ukazatelem Spokojenost,
 // aby tvář zvířátka odpovídala tomu, co dítě vidí nahoře.
 export function mood(pet) {
   const joy = value(pet, 'joy');
