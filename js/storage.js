@@ -5,7 +5,7 @@
 //  - zvířátek může být víc (pole "pets"), každé má vlastní "id",
 //  - "version" umožní v budoucnu bezpečně převést starý formát na nový.
 
-import { countOld } from './goals.js';
+import { countOld, keepCups } from './goals.js';
 
 const KEY = 'tamagochi.save';
 const BACKUP = 'tamagochi.backup'; // poslední hra, která se dala v pořádku načíst
@@ -42,6 +42,7 @@ function emptySave() {
     counts: {},  // počítadla do deníku
     badges: [],  // získané odznaky
     wins: {},    // výhry v jednotlivých hrách, dávají poháry
+    cupSteps: 2, // 2 = poháry za 10, 25 a 50 výher, dřív 5, 15 a 60
     stickers: [], // samolepky z výletů
     visits: {},  // kolikrát byl který zákazník obsloužený
     album: [],   // kompletní zvířátka: [{ pet, game }], game je celá jejich uložená hra
@@ -156,6 +157,8 @@ export function migrate(data) {
   }
   merged.colors = 2;
   if (!data.stickers) countOld(merged);
+  else if (!data.cupSteps) keepCups(merged);
+  merged.cupSteps = 2;
   merged.version = VERSION;
   return merged;
 }

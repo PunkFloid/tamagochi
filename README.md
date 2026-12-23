@@ -174,14 +174,14 @@ Skript `js/emca-read.js` čte nástěnku emca-app, takže při změně jejího v
 
 Zvířátko je kompletní, až jsou splněné tři velké cíle. Postup je v okně **Úkoly**, záložka **Cíle**:
 
-- **Poháry:** v každé ze šesti her je za 5 výher bronzový, za 15 stříbrný a za 60 zlatý pohár. S každým pohárem jsou kola těžší
+- **Poháry:** v každé ze šesti her je za 10 výher bronzový, za 25 stříbrný a za 50 zlatý pohár. S každým pohárem jsou kola těžší
   (víc písmen, dvojic, skoků, případů a dveří, dvě a tři malá sudoku za sebou). Výhra je kolo nejvýš s jednou až dvěma chybami.
 - **Album:** z každého výletu je jedna nová samolepka z 50 (zvířata, příroda, svátky), nejdřív z právě probíhajícího období.
   Na další výlet se jde až po umytí.
 - **Stálí hosté:** každého z 24 zákazníků zmrzlinárny je potřeba obsloužit 10krát. Od třetí návštěvy chtějí tři kopečky.
 
 Žádné hodiny se nepočítají a nic se nezamyká, peníze ani úkoly nemají denní strop a oblečení jde koupit, kdykoli na něj dítě vydělá.
-Cíle jsou tak velké, že je ani rychlé dítě bez jediné chyby nesplní dřív než asi za 13 hodin čistého hraní. Hlídá to zkouška v `npm test`.
+Cíle jsou tak velké, že je ani rychlé dítě bez jediné chyby nesplní dřív než asi za 11 hodin čistého hraní. Hlídá to zkouška v `npm test`.
 Čísla jsou nahoře v `js/goals.js`. Splněné úkoly se vrací na zopakování po dvou hodinách (`js/pace.js`).
 
 Když jsou cíle splněné, hra oznámí, že je zvířátko kompletní. Dítě pak pokračuje s ním, nebo si založí nové.
