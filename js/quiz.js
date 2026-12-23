@@ -17,6 +17,8 @@ const WORDS = [
   'ch[y]ba', 'k[y]tka', 'r[y]ba', 'r[y]bník', 'hor[y]', 'ruk[y]', 'noh[y]', 'mouch[y]', 'rohlík[y]', 'knoflík[y]',
   'h[ý]bat', 'ch[y]trý', 'k[ý]bl', 'r[ý]ma', 'k[y]selý', 't[y]gr', 'mot[ý]l', 'd[ý]ně', 'd[ý]m', 't[ý]den', 'schod[y]',
   'ž[i]rafa', 'š[i]ška', 'č[i]stý', 'ř[í]zek', 'c[i]bule', 'c[i]trón', 'š[í]pek', 'ž[í]žala', 'č[í]slo', 'ř[í]jen',
+  'hr[y]', 'jahod[y]', 'hrušk[y]', 'ořech[y]', 'kor[y]to',
+  'koš[í]k', 'nož[í]k', 'kuř[í]tko', 'č[i]nka', 'š[i]roký',
   'j[i]skra', 'c[i]hla', 'ř[i]dič', 'ž[i]dle', 'c[i]rkus', 'hod[i]ny', 'd[i]vadlo', 't[i]cho', 'n[i]tka', 't[i]síc',
 ];
 
@@ -38,8 +40,8 @@ function fresh(list, key, seen) {
   return pick([...list].sort((a, b) => seen.lastIndexOf(key(a)) - seen.lastIndexOf(key(b))).slice(0, Math.ceil(list.length / 4)));
 }
 
-function wordQuestion(seen) {
-  const raw = fresh(WORDS, (w) => w, seen);
+// Rozdělí slovo se závorkami na správný tvar, tvar s chybou a vysvětlení.
+function spelling(raw) {
   const [, before, letter, after] = raw.match(/^(.*)\[(.)\](.*)$/);
   const long = letter === 'í' || letter === 'ý';
   const soft = letter === 'i' || letter === 'í';
@@ -48,15 +50,42 @@ function wordQuestion(seen) {
   const hint = 'DTN'.includes(cons)
     ? `Řekni si to slovo nahlas. ${soft ? `Slyšíš měkké ${{ D: 'Ď', T: 'Ť', N: 'Ň' }[cons]}, proto píšeme ${i}.` : `Slyšíš tvrdé ${cons}, proto píšeme ${y}.`}`
     : `${cons} je ${soft ? 'měkká' : 'tvrdá'} souhláska. Po ní píšeme ${soft ? i : y}.`;
+  const other = soft ? y : i;
+  return { id: raw, before, letter, after, soft, i, y, hint, right: before + letter + after, wrong: before + other + after };
+}
+
+function wordQuestion(seen) {
+  const s = spelling(fresh(WORDS, (w) => w, seen));
   return {
-    id: raw,
+    id: s.id,
     subject: 'cz',
     say: 'Které písmeno ve slově chybí?',
-    big: `${before}_${after}`,
-    full: before + letter + after,
-    right: letter,
-    options: [i, y],
-    hint,
+    big: `${s.before}_${s.after}`,
+    full: s.right,
+    right: s.letter,
+    options: [s.i, s.y],
+    hint: s.hint,
+  };
+}
+
+// Skákání po obláčcích: dcera ještě neumí vyjmenovaná slova, takže tu nesmí být
+// žádné i/y po obojetné souhlásce, ani jinde ve slově (třeba "rohlíky" nebo "tisíc").
+const AFTER_BOTH = /[bflmpsvz][\[\]]*[iíyý]/i;
+export const CLOUD_WORDS = WORDS.filter((w) => !AFTER_BOTH.test(w) && w !== 'd[ý]m'); // "dím" je také slovo
+
+// Zásoba dvojic obláčků: jedno slovo správně a jiné s chybou. Správné i chybné tvary
+// se střídají mezi i a y, takže nejde hádat podle písmene. Dlouho neviděná jdou první.
+export function cloudDeck(seen = []) {
+  const order = (soft) => shuffle(CLOUD_WORDS.map(spelling).filter((s) => s.soft === soft))
+    .sort((a, b) => seen.lastIndexOf(a.id) - seen.lastIndexOf(b.id));
+  const piles = [order(false), order(true)];
+  const take = (k) => { const s = piles[k].shift(); piles[k].push(s); return s; };
+  let kinds = [];
+  return () => {
+    // čtyři kombinace (správné y/i, chybné y/i) v zamíchaném pořadí
+    if (!kinds.length) kinds = shuffle([[0, 0], [0, 1], [1, 0], [1, 1]]);
+    const [good, bad] = kinds.pop();
+    return { good: take(good), bad: take(bad) };
   };
 }
 
