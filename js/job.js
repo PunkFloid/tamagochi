@@ -1,5 +1,5 @@
 // Brigáda: Emča prodává zmrzlinu. Zvenku je vidět, jak zákazník přijde a objedná si.
-// Potom se hra dívá Emčinýma očima: nabere příchutě, řekne cenu, dostane peníze a vrátí.
+// Potom se hra dívá Emčinýma očima: zeptá se na kornoutek nebo kelímek, nabere příchutě, řekne cenu, dostane peníze a vrátí.
 // Po třech zákaznících je výplata.
 
 import { icon } from './px.js';
@@ -14,7 +14,7 @@ import { canEarn } from './pace.js';
 import { shampooPrice, shop } from './shop.js';
 import { WARES, wareIcon, wareName } from './wares.js';
 import { control, coinTray, glue, solve } from './lessons.js';
-import { ARRIVED, FLAVOR, beside, outside, overGuest, overSeller, pov, tub } from './stand.js';
+import { ARRIVED, FLAVOR, HOLDER, beside, holderPicture, outside, overGuest, overSeller, pov, tub } from './stand.js';
 import * as gen from './mathgen.js';
 
 const TITLE = 'Zmrzlinárna';
@@ -23,8 +23,11 @@ function newJob() {
   const old = data.job;
   // Dřív byla brigáda dílna na korálky. Kdo tam měl hotovo, tomu zůstane výplata.
   const done = old?.orders && old.k >= old.orders.length;
+  const stand = done ? { prices: {}, customers: [] } : gen.makeStand(data.math.feed, data.guests);
+  // než se někdo vrátí, vystřídá se většina ostatních
+  data.guests = [...data.guests, ...stand.customers.map((c) => c.who)].slice(-(gen.PEOPLE.length - 6));
   return {
-    ...(done ? { prices: {}, customers: [] } : gen.makeStand(data.math.feed)),
+    ...stand,
     k: 0, scoops: [], stage: 'order', wrong: false, pay: done ? old.pay : null,
   };
 }
@@ -37,6 +40,7 @@ export function work() {
   const cust = job.customers[job.k];
   const step = `Zákazník ${job.k + 1} ze ${job.customers.length}`;
   if (job.stage === 'order') return arrival(job, cust, step);
+  if (job.stage === 'holder') return holder(job, cust, step);
   if (job.stage === 'pick') return pick(job, cust, step);
   if (job.stage === 'sum') return price(job, cust, step);
   return change(job, cust, step);
@@ -57,10 +61,10 @@ function served(job) {
 function arrival(job, cust, step) {
   const body = screen(TITLE, { step, cls: 'stall' });
   const prev = job.customers[job.k - 1];
-  const view = outside({ who: cust.who, before: prev && { who: prev.who, scoops: prev.flavors }, pet: game.pet });
+  const view = outside({ who: cust.who, before: prev && { who: prev.who, scoops: prev.flavors, holder: prev.holder }, pet: game.pet });
   const go = el('button', 'math-btn primary', 'Nabrat zmrzlinu');
   go.style.visibility = 'hidden';
-  go.addEventListener('click', () => { sound.click(); job.stage = 'pick'; work(); });
+  go.addEventListener('click', () => { sound.click(); job.stage = 'holder'; work(); });
   const counter = el('div', 'counter');
   counter.append(go);
   body.append(view, counter);
@@ -71,10 +75,45 @@ function arrival(job, cust, step) {
   });
 }
 
+// ---------- Emčinýma očima: kornoutek, nebo kelímek ----------
+function holder(job, cust, step) {
+  const body = screen(TITLE, { step, cls: 'stall' });
+  const view = pov(cust.who, { holder: null, scoops: [], mood: 'ok' });
+  const counter = el('div', 'counter'), row = el('div', 'tubs holders');
+  const { into } = HOLDER[cust.holder];
+  let locked = false;
+  for (const id of gen.HOLDERS) {
+    const b = el('button', 'tub', `<b>${HOLDER[id].name}</b>`);
+    b.prepend(holderPicture(id));
+    b.dataset.holder = id;
+    b.addEventListener('click', () => {
+      if (locked) return;
+      if (id !== cust.holder) {
+        sound.wrong();
+        view.react('sad');
+        return view.speak(`Já chci radši ${into}.`, beside);
+      }
+      locked = true;
+      sound.click();
+      job.stage = 'pick';
+      work();
+    });
+    row.append(b);
+  }
+  row.style.visibility = 'hidden';
+  counter.append(row);
+  body.append(view, counter);
+  view.speak('Do kornoutku, nebo do kelímku?', beside, true);
+  later(1600, () => {
+    view.speak(`${into[0].toUpperCase()}${into.slice(1)}, prosím.`, beside);
+    row.style.visibility = '';
+  });
+}
+
 // ---------- Emčinýma očima: výběr příchutě ----------
 function pick(job, cust, step) {
   const body = screen(TITLE, { step, cls: 'stall' });
-  const view = pov(cust.who, { scoops: job.scoops, mood: 'ok' });
+  const view = pov(cust.who, { holder: cust.holder, scoops: job.scoops, mood: 'ok' });
   const counter = el('div', 'counter'), tubs = el('div', 'tubs');
   let locked = false;
   for (const id of gen.FLAVORS) {
@@ -115,7 +154,7 @@ function pick(job, cust, step) {
 function price(job, cust, step) {
   const [a, b] = cust.flavors;
   const pa = job.prices[a], pb = job.prices[b];
-  const view = pov(cust.who, { scoops: job.scoops, mood: 'ok' });
+  const view = pov(cust.who, { holder: cust.holder, scoops: job.scoops, mood: 'ok' });
   view.speak('Kolik to bude stát?', beside);
   solve(screen(TITLE, { step, cls: 'two till' }), {
     say: a === b
@@ -135,7 +174,7 @@ function change(job, cust, step) {
   const body = screen(TITLE, { step, cls: 'stall' });
   const ctl = control('feed', job);
   const back = cust.paid - cust.total;
-  const view = pov(cust.who, { scoops: job.scoops, given: true, mood: 'ok' });
+  const view = pov(cust.who, { holder: cust.holder, scoops: job.scoops, given: true, mood: 'ok' });
   const counter = el('div', 'counter paying');
   const left = el('div', 'half'), right = el('div', 'half');
   const help = el('div', 'math-help');

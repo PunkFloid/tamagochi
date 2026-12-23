@@ -18,7 +18,7 @@ const FILES = [
   'js/girl.js',
   'js/games.js', 'js/game-maze.js', 'js/game-catch.js', 'js/game-pairs.js', 'js/game-end.js', 'js/question.js',
   'js/icons.js',
-  'js/job.js', 'js/stand.js',
+  'js/job.js', 'js/stand.js', 'js/people.js',
   'js/kinds.js',
   'js/lessons.js',
   'js/limit.js',

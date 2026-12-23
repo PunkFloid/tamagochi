@@ -541,6 +541,8 @@ ol.tasks li.current { font-weight: 700; }
 .paid.note small { font-size: 16px; margin-left: 4px; }
 .tubs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; width: 100%; max-width: 1060px; }
 .tub { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; background: var(--white); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); font-size: 18px; font-weight: 800; }
+.tubs.holders { grid-template-columns: repeat(2, 1fr); max-width: 460px; }
+.holders .tub { font-size: 22px; }
 .stand-pic { image-rendering: pixelated; display: block; width: auto; height: clamp(52px, 11vh, 96px); }
 .tub .tag { background: var(--yellow); border: 2px solid var(--ink); padding: 1px 8px; white-space: nowrap; }
 .till .live { align-self: stretch; border: 4px solid var(--ink); }
@@ -661,7 +663,7 @@ ol.tasks li.current { font-weight: 700; }
   .with-pet .math-pet .portrait { height: 23vh; }
   .math-body.two { flex-direction: column; align-items: center; }
   .till .live { flex: none; height: 34vh; }
-  .tubs { grid-template-columns: repeat(3, 1fr); }
+  .tubs:not(.holders) { grid-template-columns: repeat(3, 1fr); }
   .counter.paying { flex-direction: column; }
   .half { flex: 0 1 auto; width: 100%; }
   .half.pad { flex: 1 1 0; max-height: 440px; }

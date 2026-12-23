@@ -29,6 +29,7 @@ globalThis.localStorage = {
 const storage = await import('../js/storage.js');
 const limit = await import('../js/limit.js');
 const pace = await import('../js/pace.js');
+const { PERSON } = await import('../js/people.js');
 const { forSale, price } = await import('../js/clothes.js');
 
 test('příklady jsou správně a do 100', () => {
@@ -62,6 +63,18 @@ test('zmrzlinárna: ceny, bankovky i vracení vycházejí', () => {
       assert.equal(c.total, c.flavors.reduce((sum, f) => sum + prices[f], 0));
       assert.ok(c.total < 100);
       assert.ok([20, 50, 100].includes(c.paid) && c.paid > c.total, JSON.stringify(c));
+    }
+  });
+});
+
+test('zákazníků je aspoň 20 různých a nevrací se hned', () => {
+  assert.deepEqual([...gen.PEOPLE].sort(), Object.keys(PERSON).sort());
+  assert.ok(new Set(Object.values(PERSON).map(({ name, ...look }) => JSON.stringify(look))).size >= 20);
+  const seen = gen.PEOPLE.slice(0, gen.PEOPLE.length - 6);
+  many(200, () => {
+    for (const c of gen.makeStand(2, seen).customers) {
+      assert.ok(PERSON[c.who] && !seen.includes(c.who));
+      assert.ok(gen.HOLDERS.includes(c.holder));
     }
   });
 });

@@ -93,6 +93,15 @@ async function play(name, width, height, part) {
         await shot('zmrzlina-objednavka');
         await page.click('.counter .primary');
         await run(200);
+      } else if (job.stage === 'holder') {
+        await shot('zmrzlina-otazka');
+        await run(1800);
+        await page.click(`[data-holder=${c.holder === 'cup' ? 'cone' : 'cup'}]`);
+        assert.equal((await saved()).job.stage, 'holder', 'musí dostat, co si vybral');
+        await fits('kornoutek nebo kelímek', '.math-body *');
+        await shot('zmrzlina-kornoutek-kelimek');
+        await page.click(`[data-holder=${c.holder}]`);
+        await run(200);
       } else if (job.stage === 'pick') {
         await fits('výběr zmrzliny', '.math-body *');
         const wrong = ['vanilla', 'choco', 'strawberry'].find((f) => !c.flavors.includes(f));

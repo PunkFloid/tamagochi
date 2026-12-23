@@ -1,8 +1,9 @@
-// Kresby ke zmrzlinovému stánku: pohled zvenku, pohled Emčinýma očima, zákazníci a zmrzlina.
+// Kresby ke zmrzlinovému stánku: pohled zvenku, pohled Emčinýma očima, kornoutek, kelímek a zmrzlina.
 
 import { P, rect, box, shape, ellipse, inEllipse, inPoly, inLine } from './px.js';
 import { drawAnimal } from './animals.js';
 import { drawGirl } from './girl.js';
+import { PERSON, SKIN, drawPerson, skinOf } from './people.js';
 
 // Jméno příchutě, tvar po slovech "kopeček …" a barvy (kopeček, stín, kousky).
 export const FLAVOR = {
@@ -13,16 +14,6 @@ export const FLAVOR = {
   pistachio: { name: 'pistáciová', of: 'pistáciové', color: '#b9d97a', shade: '#86ab4c', bits: '#5c7a2e' },
   blueberry: { name: 'borůvková', of: 'borůvkové', color: '#a99be0', shade: '#7a68b8', bits: '#3f3478' },
 };
-
-export const PERSON = {
-  boy: { name: 'Kluk', hair: '#7a4630', style: 'short', top: P.blue, legs: '#3f4a78', child: true },
-  girl: { name: 'Holka', hair: '#c96a2a', style: 'tails', top: P.green, legs: P.purple, child: true },
-  mum: { name: 'Maminka', hair: '#4a2516', style: 'long', top: P.red, legs: '#3f4a78' },
-  dad: { name: 'Tatínek', hair: '#3a2c2a', style: 'short', top: P.green, legs: '#5a5466', beard: true },
-  grandma: { name: 'Babička', hair: P.grey, style: 'bun', top: P.purple, legs: '#5a5466', glasses: true },
-  grandpa: { name: 'Dědeček', hair: '#d8d5e4', style: 'bald', top: '#a8683c', legs: '#5a5466', glasses: true },
-};
-const SKIN = '#ffdcc0';
 
 // Plátno se zvětší přes CSS, takže pixely zůstanou ostré.
 function picture(w, h, label, cls, draw) {
@@ -36,50 +27,25 @@ function picture(w, h, label, cls, draw) {
   return cv;
 }
 
-// Bod (x, y) je střed mezi botami. Při chůzi se nohy střídají.
-function drawPerson(c, x, y, who, { mood = 'ok', step = 0 } = {}) {
-  const p = PERSON[who];
-  y -= Math.abs(Math.round(step * 2));
-  const top = y - (p.child ? 92 : 106);
-  const chin = top + 40, waist = y - (p.child ? 22 : 32);
-  if (p.style === 'long') shape(c, [x - 25, top, x + 25, chin + 12], (px, py) => inEllipse(x, top + 22, 24, 23)(px, py) || (py > top + 22 && py < chin + 10 && Math.abs(px - x) < 23), p.hair);
-  if (p.style === 'bun') ellipse(c, x, top + 5, 10, 8, p.hair);
-  if (p.style === 'tails') for (const s of [-1, 1]) ellipse(c, x + s * 21, top + 28, 7, 11, p.hair);
-  for (const s of [-1, 1]) {
-    const up = Math.max(0, Math.round(step * s * 5));
-    box(c, x + s * 7 - 4, waist - 2, 9, y - waist - 2 - up, p.legs);
-    ellipse(c, x + s * 7 + 1, y - 2 - up, 6, 3.5, P.ink);
-    shape(c, [x - 26, chin, x + 26, waist + 10], inLine([[x + s * 11, chin + 9], [x + s * 20, chin + 23]], 4), p.top);
-    ellipse(c, x + s * 21, chin + 27, 3.5, 3.5, SKIN);
-  }
-  shape(c, [x - 18, chin, x + 18, waist + 4], inPoly([[x - 12, chin + 2], [x + 12, chin + 2], [x + 16, waist + 3], [x - 16, waist + 3]]), p.top);
-  ellipse(c, x, top + 25, 19, 17, SKIN);
-  if (p.style === 'bald') for (const s of [-1, 1]) ellipse(c, x + s * 18, top + 22, 5, 8, p.hair);
-  else shape(c, [x - 22, top, x + 22, top + 20], (px, py) => inEllipse(x, top + 22, 22, 21)(px, py) && py < top + 16, p.hair);
-  for (const ex of [x - 10, x + 7]) {
-    rect(c, ex, top + 22, 4, 6, P.ink);
-    rect(c, ex + 1, top + 23, 1, 2, P.white);
-    if (p.glasses) for (const [gx, gy, gw, gh] of [[-3, 19, 10, 1], [-3, 30, 10, 1], [-3, 19, 1, 12], [6, 19, 1, 12]]) rect(c, ex + gx, top + gy, gw, gh, P.brown);
-  }
-  for (const px of [x - 16, x + 12]) rect(c, px, top + 31, 5, 2, '#f7a1a8');
-  if (p.beard) shape(c, [x - 16, top + 31, x + 16, top + 45], (px, py) => inEllipse(x, top + 31, 14, 12)(px, py) && py > top + 32, p.hair);
-  // pusa: úsměv, nebo se zákazník diví
-  const lip = p.beard ? P.white : P.ink;
-  if (mood === 'sad') box(c, x - 2, top + 34, 5, 5, lip);
-  else { rect(c, x - 2, top + 36, 5, 1, lip); rect(c, x - 3, top + 35, 1, 1, lip); rect(c, x + 3, top + 35, 1, 1, lip); }
-}
-
-// Kornout s kopečky; (x, y) je špička.
-// size zmenší celý kornout (čtvrtiny, ať má ostré hrany), lift posune horní kopeček (padá z naběračky).
-function drawCone(c, x, y, scoops, size = 1, lift = 0) {
+// Kornoutek nebo kelímek s kopečky; (x, y) je spodek.
+// size zmenší celý obrázek (čtvrtiny, ať má ostré hrany), lift posune horní kopeček (padá z naběračky).
+function drawIce(c, holder, x, y, scoops, size = 1, lift = 0) {
   c.save();
   c.translate(x, y);
   c.scale(size, size);
   x = 0;
   y = 0;
-  shape(c, [x - 16, y - 34, x + 16, y], inPoly([[x - 14, y - 32], [x + 14, y - 32], [x, y]]), '#d89a5c');
-  for (const s of [-1, 1]) shape(c, [x - 16, y - 34, x + 16, y], inLine([[x - 9 * s, y - 31], [x + 5 * s, y - 11]], 0.7), '#a8683c', null);
-  scoops.forEach((id, i) => drawScoop(c, x, y - 38 - i * 21 + (i === scoops.length - 1 ? lift : 0), FLAVOR[id]));
+  const balls = () => scoops.forEach((id, i) => drawScoop(c, x, y - 38 - i * 21 + (i === scoops.length - 1 ? lift : 0), FLAVOR[id]));
+  if (holder === 'cup') { // kelímek je vpředu, kopečky z něj koukají
+    balls();
+    shape(c, [x - 20, y - 36, x + 20, y], inPoly([[x - 17, y - 34], [x + 17, y - 34], [x + 12, y - 1], [x - 12, y - 1]]), '#cfeaf8');
+    shape(c, [x - 20, y - 36, x + 20, y], inPoly([[x - 15, y - 24], [x + 15, y - 24], [x + 14, y - 14], [x - 14, y - 14]]), P.pink, null);
+    box(c, x - 18, y - 36, 37, 5, P.white);
+  } else {
+    shape(c, [x - 16, y - 34, x + 16, y], inPoly([[x - 14, y - 32], [x + 14, y - 32], [x, y]]), '#d89a5c');
+    for (const s of [-1, 1]) shape(c, [x - 16, y - 34, x + 16, y], inLine([[x - 9 * s, y - 31], [x + 5 * s, y - 11]], 0.7), '#a8683c', null);
+    balls();
+  }
   c.restore();
 }
 function drawScoop(c, x, y, f) {
@@ -100,6 +66,13 @@ export function tub(id) {
     rect(c, 6, 20, 32, 2, P.blue);
   });
 }
+
+// Do čeho se zmrzlina dává.
+export const HOLDER = {
+  cone: { name: 'kornoutek', into: 'do kornoutku' },
+  cup: { name: 'kelímek', into: 'do kelímku' },
+};
+export const holderPicture = (id) => picture(44, 42, HOLDER[id].name, '', (c) => drawIce(c, id, 22, 40, []));
 
 // ---------- Živý obrázek ----------
 // Plátno vyplní celé místo. Do W × H se vždycky vejde aspoň minW × minH, zbytek je pozadí navíc.
@@ -209,7 +182,7 @@ export function outside({ who, before = null, pet }) {
     });
     awning(c, x0 - 8, x1 + 8, ground - 136, 16);
     // kornout na střeše
-    drawCone(c, cx - 31, ground - 128, ['strawberry'], 0.75);
+    drawIce(c, 'cone', cx - 31, ground - 128, ['strawberry'], 0.75);
     c.save();
     c.translate(x0 - 22, ground + 12);
     c.scale(0.5, 0.5);
@@ -220,25 +193,25 @@ export function outside({ who, before = null, pet }) {
     drawPerson(c, Math.round(W + 30 + (cx + 58 - W - 30) * p), ground + 14, who, { step: p < 1 ? step : 0 });
     if (before) {
       const x = Math.round(cx + 58 - age * 0.09);
-      if (x > -50) { drawPerson(c, x, ground + 20, before.who, { step }); drawCone(c, x - 21, ground + (PERSON[before.who].child ? 4 : -10), before.scoops, 0.75); }
+      if (x > -50) { drawPerson(c, x, ground + 20, before.who, { step }); drawIce(c, before.holder, x - 21, ground + (PERSON[before.who].child ? 4 : -10), before.scoops, 0.75); }
     }
   });
 }
 export const ARRIVED = WALK + 100;
-export const overGuest = (W, H) => ({ x: W - 6, y: groundOf(H) - 100, side: 'left' });
+export const overGuest = (W, H) => ({ x: W - 6, y: groundOf(H) - 112, side: 'left' });
 export const overSeller = (W, H) => ({ x: W / 2 - 80, y: groundOf(H) - 116 });
 
 // ---------- Pohled Emčinýma očima ----------
-// Zákazník stojí za pultem, vpředu jsou Emčiny ruce. state = { scoops, given, mood }
+// Zákazník stojí za pultem, vpředu jsou Emčiny ruce. state = { holder, scoops, given, mood }, bez holder je ruka prázdná
 export function pov(who, state) {
   let dropped = state.scoops.length, since = -1e9;
-  const view = liveView('pov', `${PERSON[who].name} u pultu`, 170, 116, (c, W, H, t) => {
+  const view = liveView('pov', `${PERSON[who].name} u pultu`, 170, 122, (c, W, H, t) => {
     const cx = Math.round(W / 2), top = H - 26;
     park(c, W, top - 18, H, t);
     drawPerson(c, cx + 22, top + 40, who, { mood: state.mood });
     if (state.given) {
-      drawCone(c, cx + 62, top + 4, state.scoops, 0.75);
-      ellipse(c, cx + 62, top - 7, 5, 4, SKIN);
+      drawIce(c, state.holder, cx + 62, top + 4, state.scoops, 0.75);
+      ellipse(c, cx + 62, top - 7, 5, 4, skinOf(who));
     }
     // rám okénka a pult
     for (const x of [-2, W - 8]) box(c, x, 0, 10, H, P.brown);
@@ -247,12 +220,12 @@ export function pov(who, state) {
     rect(c, 0, top, W, 1, P.ink);
     rect(c, 0, top + 1, W, 3, '#f0bd80');
     for (let y = top + 11; y < H; y += 9) rect(c, 0, y, W, 1, '#a8683c');
-    if (state.given) return;
+    if (state.given || !state.holder) return;
     if (state.scoops.length !== dropped) { dropped = state.scoops.length; since = t; }
     // nový kopeček spadne z naběračky
     const x = cx - 40, tip = H + 6;
     const fall = Math.min(1, (t - since) / 300);
-    drawCone(c, x, tip, state.scoops, 1, fall < 1 ? -Math.round((1 - fall) * 18) : 0);
+    drawIce(c, state.holder, x, tip, state.scoops, 1, fall < 1 ? -Math.round((1 - fall) * 18) : 0);
     if (t - since < 600) {
       const y = tip - 38 - (dropped - 1) * 21 - 22;
       shape(c, [x, y - 8, x + 72, H + 4], inLine([[x + 38, y + 20], [x + 64, H + 2]], 6), SKIN);
@@ -260,7 +233,7 @@ export function pov(who, state) {
       ellipse(c, x + 6, y - 2, 10, 7, P.grey);
       ellipse(c, x + 36, y + 18, 7, 7, SKIN);
     }
-    // levá ruka drží kornout
+    // levá ruka drží kornoutek nebo kelímek
     shape(c, [x - 34, H - 22, x + 14, H + 4], inLine([[x - 28, H + 4], [x - 8, H - 8]], 7), SKIN);
     for (let i = 0; i < 3; i++) ellipse(c, x + 3, H - 14 + i * 6, 8, 3, SKIN);
   });
