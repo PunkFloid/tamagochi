@@ -76,7 +76,7 @@ export function petPicture() {
 }
 
 // Závěrečná obrazovka hry nebo výletu.
-export function finish(title, text, { again, home: other, picture = null, glad = true } = {}) {
+export function finish(title, text, { again, home: other, picture = null, note = '', glad = true } = {}) {
   const body = screen(title, { cls: 'end' });
   const who = petPicture();
   const row = el('div', 'choice');
@@ -90,7 +90,9 @@ export function finish(title, text, { again, home: other, picture = null, glad =
   }
   body.append(who);
   if (picture) body.append(el('div', 'end-pic', picture));
-  body.append(el('p', 'math-say', text), row);
+  body.append(el('p', 'math-say', text));
+  if (note) body.append(el('p', 'end-note', note));
+  body.append(row);
   if (!glad) return;
   who.react('happy');
   sound.star();

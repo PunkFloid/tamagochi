@@ -8,6 +8,7 @@ import { screen, later } from './overlay.js';
 import { shuffle } from './quiz.js';
 import { pairs } from './words.js';
 import { won } from './game-end.js';
+import { gameLevel } from './goals.js';
 
 const PAIR_KINDS = {
   opposites: { name: 'Opaky', sub: 'antonyma', example: 'den a noc', ask: 'Najdi dvojice slov, která znamenají opak.', tell: 'jsou opačná slova' },
@@ -24,14 +25,14 @@ export function choosePairs() {
 }
 
 export function memory(kind) {
-  const N = 6;
+  const N = [6, 8, 10][gameLevel(data, 'pairs') - 1];
   const { ask, tell } = PAIR_KINDS[kind];
   const round = pairs(kind, N, data.quiz.pairs);
   data.quiz.pairs = [...(data.quiz.pairs || []), ...round.map((p) => p.id)].slice(-160);
   save();
   const body = screen('Pexeso', { cls: 'memory' });
   const say = el('p', 'math-say', ask);
-  const grid = el('div', 'cards');
+  const grid = el('div', `cards of${2 * N}`);
   body.append(say, grid);
   const cards = shuffle(round.flatMap((p, k) => p.words.map((word) => ({ word, k }))));
   let first = null, busy = false, found = 0, turns = 0;

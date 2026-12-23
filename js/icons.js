@@ -3,26 +3,35 @@
 
 import { P, rect, shape, ellipse, inEllipse, inPoly, inLine } from './px.js';
 
-const all = (c, inside, color, outline) => shape(c, [1, 1, 23, 23], inside, color, outline);
-const el = (...a) => inEllipse(...a);
-const both = (a, b) => (x, y) => a(x, y) && b(x, y);
-const any = (...f) => (x, y) => f.some((g) => g(x, y));
-const not = (f) => (x, y) => !f(x, y);
+export const all = (c, inside, color, outline) => shape(c, [1, 1, 23, 23], inside, color, outline);
+export const el = (...a) => inEllipse(...a);
+export const both = (a, b) => (x, y) => a(x, y) && b(x, y);
+export const any = (...f) => (x, y) => f.some((g) => g(x, y));
+export const not = (f) => (x, y) => !f(x, y);
 // Tvar se stínem: spodní část (mimo posunutou kopii tvaru) je tmavší.
-function solid(c, inside, color, shade, dx = 2, dy = 2) {
+export function solid(c, inside, color, shade, dx = 2, dy = 2) {
   all(c, inside, color);
   all(c, (x, y) => inside(x, y) && !inside(x + dx, y + dy), shade, null);
 }
-const glint = (c, x, y) => { rect(c, x, y, 3, 2, P.white); rect(c, x, y + 2, 2, 1, P.white); };
-const line = (c, pts, r, color) => all(c, inLine(pts, r), color, null);
+export const glint = (c, x, y) => { rect(c, x, y, 3, 2, P.white); rect(c, x, y + 2, 2, 1, P.white); };
+export const line = (c, pts, r, color) => all(c, inLine(pts, r), color, null);
 
-const heartShape = (cx, cy, s) => any(el(cx - 4.6 * s, cy, 5.6 * s, 5.6 * s), el(cx + 4.6 * s, cy, 5.6 * s, 5.6 * s),
+export const heartShape = (cx, cy, s) => any(el(cx - 4.6 * s, cy, 5.6 * s, 5.6 * s), el(cx + 4.6 * s, cy, 5.6 * s, 5.6 * s),
   inPoly([[cx - 9.9 * s, cy + 1.8 * s], [cx, cy - 2 * s], [cx + 9.9 * s, cy + 1.8 * s], [cx, cy + 12 * s]]));
 const dropShape = () => any(el(12, 15, 7.5, 7.5), inPoly([[12, 1.5], [19, 13], [5, 13]]));
 const starShape = () => inPoly([[12, 1], [15, 8.5], [23, 9], [17, 14.5], [19, 22.5], [12, 18.2], [5, 22.5], [7, 14.5], [1, 9], [9, 8.5]]);
 
 function speaker(c) {
   solid(c, any(both(el(5, 12, 8, 4.5), (x) => x >= 2 && x <= 8), inPoly([[6, 8], [13, 2], [13, 22], [6, 16]])), P.purple, '#6a4c96', 1, 2);
+}
+
+// Pohár s uchy na podstavci.
+function cup(c, color, shade, edge = P.ink) {
+  all(c, (x, y) => [5, 19].some((cx) => Math.abs(Math.hypot((x - cx) * 1.1, y - 7) - 3.6) < 1), shade, edge);
+  all(c, any(both(el(12, 4, 7.5, 11), (x, y) => y > 2.5), (x, y) => x > 10.5 && x < 13.5 && y > 13 && y < 19), color, edge);
+  all(c, both(both(el(12, 4, 7.5, 11), (x, y) => y > 2.5), not(el(10, 3, 7.5, 10.5))), shade, null);
+  all(c, (x, y) => x > 6 && x < 18 && y > 18 && y < 22, shade, edge);
+  if (edge === P.ink) rect(c, 8, 5, 2, 5, P.white);
 }
 
 export const BIG = {
@@ -226,7 +235,11 @@ export const BIG = {
     rect(c, 6, 3, 8, 3, P.light);
     for (const y of [8, 11, 14]) rect(c, 10, y, 4, 1, P.light);
   },
-  // ---------- Nálezy z výletů ----------
+  cupEmpty: (c) => cup(c, '#e6e0d6', '#cfc8bb', '#a9a2b5'),
+  cupBronze: (c) => cup(c, '#d98a4e', '#a85f2e'),
+  cupSilver: (c) => cup(c, '#d9dbe8', '#9fa3bb'),
+  cupGold: (c) => cup(c, P.yellow, '#e8a530'),
+  // ---------- Samolepky z výletů (další jsou v icons-album.js) ----------
   cone(c) {
     const f = any(el(12, 13, 7, 9), inPoly([[6, 14], [18, 14], [12, 23]]));
     solid(c, f, '#a8683c', P.brown);

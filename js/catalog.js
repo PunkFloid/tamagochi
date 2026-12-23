@@ -12,8 +12,6 @@ import { emit } from './progress.js';
 import { work } from './job.js';
 import { shop } from './shop.js';
 import { ITEMS, SLOTS, price, forSale } from './clothes.js';
-import { clothesWait } from './pace.js';
-import { plural } from './mathgen.js';
 import { portrait } from './animals.js';
 import { GROUPS, ROOM, DEFAULTS, itemName, thumbnail, used } from './room.js';
 
@@ -60,7 +58,6 @@ const DEPARTMENTS = {
     name: (id) => ITEMS[id].name,
     price,
     mine: (id) => data.wardrobe.owned.includes(id),
-    wait: () => clothesWait(data, game.pet),
     using: (id) => worn(ITEMS[id].slot) === id,
     own: (id) => data.wardrobe.owned.push(id),
     use: (id) => { game.pet.wear = { ...game.pet.wear, [ITEMS[id].slot]: id }; },
@@ -70,8 +67,6 @@ const DEPARTMENTS = {
     preview: (id) => look(id ? { ...game.pet.wear, [ITEMS[id].slot]: id } : game.pet.wear),
   },
 };
-
-const playTime = (min) => (min <= 90 ? plural(min, 'minutu', 'minuty', 'minut') : plural(Math.ceil(min / 60), 'hodinu', 'hodiny', 'hodin'));
 
 // Dárek: věc je doma a hned se použije, bez placení.
 export function receive(where, id) {
@@ -165,14 +160,11 @@ export function catalog(name, kind = DEPARTMENTS[name].kinds[0][0]) {
       box.append(b);
     };
     const missing = d.price(id) - balance();
-    const wait = d.wait?.() || 0;
     if (d.mine(id)) {
       const about = d.about?.(id);
       box.append(el('p', '', (bought ? `Koupeno: ${d.name(id)}!` : `<b>${d.name(id)}</b>`) + (about ? ` ${about}` : '')));
       const away = d.putAway(id);
       if (away) button(away.label, 'away', () => { sound.click(); picked = null; apply(away.run); show(); });
-    } else if (wait) {
-      box.append(el('p', '', `<b>${d.name(id)}</b> Další oblečení přivezou do obchodu za ${playTime(wait)} hraní.`));
     } else if (missing > 0) {
       box.append(el('p', '', `<b>${d.name(id)}</b> ${d.price(id)} Kč. Ještě ti chybí ${missing} Kč.`));
       button('Jít na brigádu', '', () => { sound.click(); work(); });

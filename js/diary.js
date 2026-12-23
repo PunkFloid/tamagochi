@@ -1,6 +1,4 @@
-// Deník: odznaky, nálezy z výletů a dny, které spolu dítě a zvířátko strávili. Bez stránky.
-
-import { season } from './seasons.js';
+// Deník: odznaky a dny, které spolu dítě a zvířátko strávili. Bez stránky.
 
 const dayStart = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
 // Kolikátý den jsou spolu (první den je 1).
@@ -26,37 +24,14 @@ export const BADGES = [
   { id: 'days7', icon: 'heart', name: 'Týden spolu', about: '7 dní od začátku', count: 'days', goal: 7 },
   { id: 'days30', icon: 'heart', name: 'Měsíc spolu', about: '30 dní od začátku', count: 'days', goal: 30 },
   { id: 'days100', icon: 'heart', name: 'Sto dní spolu', about: '100 dní od začátku', count: 'days', goal: 100 },
-  { id: 'finds12', icon: 'paw', name: 'Sběratel', about: 'všech 12 nálezů z výletů', count: 'finds', goal: 12 },
+  { id: 'stickers10', icon: 'butterfly', name: 'Sběratel', about: '10 samolepek v albu', count: 'stickers', goal: 10 },
+  { id: 'stickers30', icon: 'owl', name: 'Znalec přírody', about: '30 samolepek v albu', count: 'stickers', goal: 30 },
 ];
 
 export function badgeValue(b, data, pet) {
   if (b.count === 'days') return daysTogether(pet);
-  if (b.count === 'finds') return Object.keys(data.finds).length;
+  if (b.count === 'stickers') return data.stickers.length;
   return data.counts[b.count] || 0;
 }
 
 export const newBadges = (data, pet) => BADGES.filter((b) => !data.badges.includes(b.id) && badgeValue(b, data, pet) >= b.goal);
-
-// Nálezy z výletů: [co, koho/co, období]
-export const FINDS = {
-  cone: { name: 'šiška', acc: 'šišku', season: 'winter' },
-  feather: { name: 'pírko', acc: 'pírko', season: 'winter' },
-  stone: { name: 'kamínek', acc: 'hladký kamínek', season: 'winter' },
-  snowdrop: { name: 'sněženka', acc: 'sněženku', season: 'spring' },
-  dandelion: { name: 'pampeliška', acc: 'pampelišku', season: 'spring' },
-  clover: { name: 'čtyřlístek', acc: 'čtyřlístek', season: 'spring' },
-  shell: { name: 'mušle', acc: 'mušli', season: 'summer' },
-  strawberry: { name: 'jahoda', acc: 'jahodu', season: 'summer' },
-  wheat: { name: 'klas', acc: 'klas', season: 'summer' },
-  chestnut: { name: 'kaštan', acc: 'kaštan', season: 'autumn' },
-  acorn: { name: 'žalud', acc: 'žalud', season: 'autumn' },
-  leaf: { name: 'barevný list', acc: 'barevný list', season: 'autumn' },
-};
-
-// Co se na výletě najde: nejdřív to, co z tohoto období ještě chybí.
-export function pickFind(finds, now = new Date()) {
-  const here = Object.keys(FINDS).filter((id) => FINDS[id].season === season(now));
-  const fresh = here.filter((id) => !finds[id]);
-  const list = fresh.length ? fresh : here;
-  return list[Math.floor(Math.random() * list.length)];
-}

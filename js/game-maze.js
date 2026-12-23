@@ -9,7 +9,8 @@ import { screen, later, petPicture, remember } from './overlay.js';
 import { mazeQuestions } from './quiz.js';
 import { makeMaze, open, follow, solution } from './maze.js';
 import { question } from './question.js';
-import { won } from './game-end.js';
+import { ALLOWED, won } from './game-end.js';
+import { gameLevel } from './goals.js';
 
 export function maze() {
   const COLS = 9, ROWS = 7;
@@ -152,7 +153,7 @@ export function maze() {
       over = true;
       sound.star();
       later(700, () => won({
-        clean: mistakes === 0, event: 'maze', title: 'Bludiště', again: maze,
+        clean: mistakes === 0, win: mistakes <= ALLOWED[gameLevel(data, 'maze') - 1], event: 'maze', title: 'Bludiště', again: maze,
         text: `${w().name} ${w().g('našla', 'našel')} ${w().toy}!`,
       }));
     }

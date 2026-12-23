@@ -108,19 +108,19 @@ export function mazeQuestions(seen = []) {
   return shuffle([first, wordQuestion([...seen, first.id]), consonantQuestion()]);
 }
 
-// Tři otázky na výlet: z tohoto ročního období a o blízkých svátcích, jen občas odjinud.
-export function tripQuestions(seen = [], now = new Date()) {
+// Otázky na výlet: z tohoto ročního období a o blízkých svátcích, jen občas odjinud.
+export function tripQuestions(seen = [], now = new Date(), count = 3) {
   const here = season(now);
   const near = holidayQuestions(now);
   const others = Object.keys(SEASONS).filter((s) => s !== here).flatMap((s) => SEASONS[s]);
   const out = [];
-  while (out.length < 3) {
+  while (out.length < count) {
     const used = out.map((q) => q.id);
     const from = Math.random() < OTHER ? others : Math.random() < HOLIDAY && near.length ? near : SEASONS[here];
     let list = from.filter((q) => !used.includes(q[0]));
     if (!list.length) list = SEASONS[here].filter((q) => !used.includes(q[0]));
     const [say, right, ...wrong] = fresh(list, (q) => q[0], seen);
-    out.push({ id: say, subject: 'pr', say, right, options: shuffle([right, ...wrong]), hint: 'Zkus to ještě jednou.' });
+    out.push({ id: say, subject: 'pr', say, right, options: shuffle([right, ...wrong]), hint: 'Přečti si otázku ještě jednou.' });
   }
   return out;
 }

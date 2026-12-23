@@ -1,6 +1,7 @@
 // Pomůcky pro pixelovou grafiku: barvy, tvary s obrysem a malé obrázky do pokojíčku.
 
 import { BIG, bigSize } from './icons.js';
+import { ALBUM } from './icons-album.js';
 
 export const P = {
   ink: '#2b2137', white: '#fff6e0', wall: '#f2c6a0', wall2: '#e8b08c', floor: '#b8734f', floor2: '#98583f',
@@ -162,7 +163,7 @@ export function icon(name, cls = 'px') {
   if (!urls[name]) {
     const cv = document.createElement('canvas');
     [cv.width, cv.height] = bigSize(name);
-    BIG[name](cv.getContext('2d'));
+    (BIG[name] || ALBUM[name])(cv.getContext('2d'));
     urls[name] = { src: cv.toDataURL(), w: cv.width, h: cv.height };
   }
   const u = urls[name];

@@ -109,14 +109,22 @@ const shuffle = (list) => {
   return a;
 };
 
-// Jeden zákazník chce jeden kopeček, dva chtějí dva. Každý platí mincí nebo bankovkou větší než cena.
-// seen = kdo u stánku byl naposledy, ten teď nepřijde.
-export function makeStand(level, seen = []) {
+export const THREE_FROM = 2; // kdo už u stánku byl tolikrát, chce tři kopečky
+// Jeden zákazník chce jeden kopeček, dva chtějí dva, a kdo chodí často, chce tři.
+// Každý platí mincí nebo bankovkou větší než cena. seen = kdo u stánku byl naposledy, ten teď nepřijde.
+// visits = kolikrát kdo přišel. Přednost má ten, kdo byl nejméněkrát.
+export function makeStand(level, seen = [], visits = {}) {
   const prices = Object.fromEntries(FLAVORS.map((f) => [f, odd(...SCOOP[level - 1])]));
-  const who = shuffle(PEOPLE.filter((p) => !seen.includes(p)));
-  const customers = shuffle([1, 2, 2]).map((scoops, i) => {
-    const flavors = Array.from({ length: scoops }, () => FLAVORS[rnd(0, FLAVORS.length - 1)]);
-    const total = flavors.reduce((sum, f) => sum + prices[f], 0);
+  const been = (p) => visits[p] || 0;
+  const who = shuffle(PEOPLE.filter((p) => !seen.includes(p))).sort((a, b) => been(a) - been(b));
+  const sum = (flavors) => flavors.reduce((all, f) => all + prices[f], 0);
+  const customers = shuffle([1, 2, 2]).map((few, i) => {
+    const scoops = been(who[i]) >= THREE_FROM ? 3 : few;
+    let flavors = Array.from({ length: scoops }, () => FLAVORS[rnd(0, FLAVORS.length - 1)]);
+    // pořád se počítá do sta: když je to moc, vezme si nejlevnější, a kdyby ani to nestačilo, jen dva
+    if (sum(flavors) >= 100) flavors = Array(3).fill([...FLAVORS].sort((a, b) => prices[a] - prices[b])[0]);
+    if (sum(flavors) >= 100) flavors.pop();
+    const total = sum(flavors);
     return { who: who[i], holder: HOLDERS[rnd(0, 1)], flavors, total, paid: NOTES.find((n) => n > total) };
   });
   return { prices, customers };
