@@ -38,6 +38,7 @@ function emptySave() {
     guests: [],  // zákazníci, kteří byli u stánku naposledy
     room: { owned: [], use: {}, hidden: [] }, // věci do pokojíčku
     quiz: { seen: [], pairs: [], sudoku: [] }, // nedávné otázky, dvojice z pexesa a sudoku, ať se neopakují
+    mazes: 0,    // kolik bludišť už dítě došlo, podle toho se ztěžují
     counts: {},  // počítadla do deníku
     badges: [],  // získané odznaky
     wins: {},    // výhry v jednotlivých hrách, dávají poháry
@@ -83,11 +84,11 @@ export function save(data) {
   }
 }
 
-// Nová hra s novým zvířátkem. Zůstane album, zvuk, obtížnost počítání a nedávné otázky.
+// Nová hra s novým zvířátkem. Zůstane album, zvuk, obtížnost počítání a bludiště a nedávné otázky.
 export function startNew(data, pet) {
   const { album, ...old } = data;
   save({
-    ...emptySave(), deviceId: data.deviceId, settings: data.settings, math: data.math, quiz: data.quiz,
+    ...emptySave(), deviceId: data.deviceId, settings: data.settings, math: data.math, quiz: data.quiz, mazes: data.mazes,
     album: [...album, { pet, game: old }],
   });
 }

@@ -9,7 +9,7 @@ import { pairs, WORD_SETS } from '../js/words.js';
 import { ALL_HOLIDAY, SEASONS, holidayQuestions } from '../js/world.js';
 import { WARES } from '../js/wares.js';
 import { ROUNDS, fits, makeCase } from '../js/clues.js';
-import { makeMaze, solution, follow } from '../js/maze.js';
+import { makeMaze, makeTangledMaze, mazeFor, wholeWay, follow } from '../js/maze.js';
 import { puzzle, certain } from '../js/sudoku.js';
 import { dailyTasks } from '../js/daily.js';
 import { TASKS, WAIT_TASKS, currentWait, readyAt } from '../js/tasks.js';
@@ -101,7 +101,7 @@ test('na nejdražší jídlo vždycky stačí dvě brigády', () => {
 test('každé bludiště má cestu a troje dveře, kterým se nejde vyhnout', () => {
   many(300, () => {
     const m = makeMaze(9, 7, 3);
-    const path = solution(m);
+    const path = wholeWay(m);
     assert.equal(path[0], 0);
     assert.equal(path.at(-1), 62);
     assert.equal(new Set(m.gates.map((g) => `${g.a}-${g.b}`)).size, 3);
@@ -113,10 +113,51 @@ test('každé bludiště má cestu a troje dveře, kterým se nejde vyhnout', ()
   });
 });
 
+test('spletité bludiště: troje dveře jsou nutné, dvoje vedou do slepé uličky, a s klíčem je zamčený východ', () => {
+  // kam se dá dojít, když jsou některé dveře zavřené
+  const reach = (m, shut) => {
+    const seen = new Set([0]);
+    for (const k of seen) {
+      for (const link of m.links) {
+        const [a, b] = link.split('-').map(Number);
+        if (shut.some((g) => `${Math.min(g.a, g.b)}-${Math.max(g.a, g.b)}` === link)) continue;
+        if (a === k) seen.add(b);
+        if (b === k) seen.add(a);
+      }
+    }
+    return seen;
+  };
+  many(80, (i) => {
+    const lock = i % 2 === 1;
+    const m = makeTangledMaze(9, 7, { lock });
+    assert.equal(reach(m, []).size, 63, 'všude se dá dojít');
+    assert.equal(m.links.size, 62 + 2, 'dva okruhy');
+    const doors = m.gates.filter((g) => !g.lock);
+    assert.equal(doors.length, 5);
+    const needed = doors.filter((g) => { const r = reach(m, [g]); return !r.has(62) || (lock && !r.has(m.key)); });
+    assert.equal(needed.length, 3);
+    assert.deepEqual(m.treats.map((t) => t.what), ['coin', 'treat']);
+    assert.equal(new Set([0, 62, m.key ?? -1, ...m.treats.map((t) => t.at)]).size, 5, 'nic neleží přes sebe');
+    const exit = m.gates.filter((g) => g.lock);
+    assert.equal(exit.length, lock ? 1 : 0);
+    if (!lock) return assert.equal(m.key, null);
+    const before = reach(m, exit);
+    assert.ok(before.has(m.key), 'klíč není za zamčeným východem');
+    assert.equal(before.size, 62, 'za zámkem je jen cíl');
+    assert.ok(wholeWay(m).includes(m.key));
+  });
+});
+
+test('bludiště se ztěžuje postupně: jednoduché, slepé dveře, klíč', () => {
+  const kind = (n) => { const m = mazeFor(n, 9, 7); return [m.gates.filter((g) => !g.lock).length, m.key !== null]; };
+  assert.deepEqual([0, 1, 2, 9].map(kind), [[3, false], [5, false], [5, true], [5, true]]);
+  assert.equal(new Set(quiz.mazeQuestions([], 5).map((q) => q.id)).size, 5);
+});
+
 test('za prstem se v bludišti jde jen chodbami, i za roh, a ne přes dveře', () => {
   many(200, () => {
     const m = makeMaze(9, 7, 3);
-    const path = solution(m);
+    const path = wholeWay(m);
     const stop = path.indexOf(m.gates[0].a);
     const to = path[Math.min(4, stop)];
     const go = follow(m, 0, (to % 9) + 0.5, Math.floor(to / 9) + 0.5);
