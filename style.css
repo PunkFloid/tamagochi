@@ -641,7 +641,7 @@ ol.tasks li.current { font-weight: 700; }
 .game-card:disabled img { filter: grayscale(1); opacity: .5; }
 .game-card b { font-family: var(--title); font-weight: 400; font-size: 19px; line-height: 1.5; }
 /* Sudoku */
-.sudoku-board { display: grid; grid-template-columns: repeat(var(--size, 4), 1fr); grid-template-rows: repeat(var(--size, 4), 1fr); gap: 8px; width: min(100%, 640px, 100vh - 150px); aspect-ratio: 1; flex: none; }
+.sudoku-board { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: 8px; width: min(100%, 640px, 100vh - 150px); aspect-ratio: 1; flex: none; }
 .sudoku-cell { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0; background: var(--white); border: 4px solid var(--ink); }
 .sudoku-cell img { width: 72%; height: 72%; image-rendering: pixelated; }
 .sudoku-cell.given { background: var(--panel); }
@@ -651,7 +651,6 @@ ol.tasks li.current { font-weight: 700; }
 .sudoku-picks { display: flex; justify-content: center; gap: 12px; }
 .sudoku-pick { width: 104px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 2px; background: var(--white); border: 4px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); font-size: 17px; font-weight: 800; }
 .sudoku-pick img { width: 64px; height: 64px; image-rendering: pixelated; }
-.sudoku-picks.of5, .sudoku-picks.of6 { display: grid; grid-template-columns: repeat(3, 104px); }
 .sudoku .math-help { min-height: 62px; }
 /* Když je her víc než čtyři, jdou do dvou řad */
 .math-body.games { display: grid; grid-template-columns: repeat(4, minmax(0, 310px)); justify-content: center; align-content: safe center; align-items: stretch; }
@@ -755,7 +754,6 @@ ol.tasks li.current { font-weight: 700; }
   .math-body.sudoku .half { flex: none; }
   .sudoku-board { width: min(100%, 520px, 100vh - 620px); }
   .sudoku .math-pet .portrait { height: 17vh; }
-  .sudoku-picks.of5, .sudoku-picks.of6 { display: flex; }
   .math-body.games { grid-template-columns: repeat(2, minmax(0, 310px)); }
   .math-body.games:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 310px)); }
   .games:has(> :nth-child(5)) .game-card { min-height: 0; }
