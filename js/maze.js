@@ -82,7 +82,8 @@ function tryMaze(cols, rows, { must, blind, loops, treats, lock }) {
   m.links.add(key(exit, goal));
 
   // Okruhy: probourá se zeď mezi chodbami, které jsou od sebe daleko.
-  for (let made = 0, guard = 0; made < loops && guard < 60; guard++) {
+  let made = 0;
+  for (let guard = 0; made < loops && guard < 60; guard++) {
     const a = Math.floor(Math.random() * goal);
     const b = pick(neighbours(a, cols, rows));
     if (b === goal || open(m, a, b)) continue;
@@ -91,6 +92,7 @@ function tryMaze(cols, rows, { must, blind, loops, treats, lock }) {
     m.links.add(key(a, b));
     made++;
   }
+  if (made < loops) return null;
 
   const far = distances(m, 0);
   const ends = [...far.keys()].filter((k) => k !== 0 && k !== goal && k !== exit && around(m, k).length === 1);
