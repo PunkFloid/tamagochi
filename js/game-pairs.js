@@ -4,7 +4,7 @@ import * as sound from './sound.js';
 import { icon } from './px.js';
 import { data, save } from './state.js';
 import { el } from './ui.js';
-import { screen, later } from './overlay.js';
+import { screen, later, laterEnd } from './overlay.js';
 import { shuffle } from './quiz.js';
 import { pairs } from './words.js';
 import { won } from './game-end.js';
@@ -56,7 +56,7 @@ export function memory(kind) {
         sound.ok();
         say.textContent = `${other.word} a ${card.word} ${tell}.`;
         if (found === N) {
-          later(1500, () => won({ clean: true, event: 'pairs', title: 'Pexeso', again: () => memory(kind), text: `Všechny dvojice jsou nalezené. Počet tahů: ${turns}.` }));
+          laterEnd(1500, () => won({ clean: true, event: 'pairs', title: 'Pexeso', again: () => memory(kind), text: `Všechny dvojice jsou nalezené. Počet tahů: ${turns}.` }));
         }
         return;
       }

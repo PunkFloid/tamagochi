@@ -116,7 +116,7 @@ export function wash() {
     dry();
     return;
   }
-  const clean = when !== 'bath' && !water && Pet.full(pet, 'clean');
+  const clean = when !== 'bath' && !pet.muddy && Pet.full(pet, 'clean'); // od bláta se musí domýt vždycky
   if (clean) {
     petSays(`Jsem ${w().g('čistá', 'čistý')}. Koupat se teď nechci.`, 4000);
     return;
@@ -372,6 +372,8 @@ scene.brushHit.addEventListener('click', () => {
   if (brush) brushDown();
   else takeBrush();
 });
+
+scene.closetHit.addEventListener('click', brushDown); // do skříně se s kartáčem v ruce nechodí
 
 let catPointer = null;
 let lastTap = 0;

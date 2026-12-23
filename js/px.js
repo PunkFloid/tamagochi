@@ -15,6 +15,17 @@ export function rect(c, x, y, w, h, color) {
   c.fillRect(Math.round(x), Math.round(y), w, h);
 }
 
+// Zvlněné kopce: height(x) je výška sloupce. Stejně vysoké sloupce vedle sebe se vybarví naráz.
+export function hills(c, W, bottom, height, color, extra = 0) {
+  for (let x = 0; x < W;) {
+    const h = height(x);
+    let end = x + 1;
+    while (end < W && height(end) === h) end++;
+    rect(c, x, bottom - h, end - x, h + extra, color);
+    x = end;
+  }
+}
+
 // Obdélník s tmavým obrysem.
 export function box(c, x, y, w, h, color) {
   rect(c, x, y, w, h, P.ink);

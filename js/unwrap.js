@@ -62,7 +62,7 @@ function open(gift) {
   document.body.append(overlay);
   sound.star();
   const r = overlay.querySelector('.gift-pic').getBoundingClientRect();
-  starBurst({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  starBurst({ x: r.left + r.width / 2, y: r.top + r.height / 2 }, overlay);
 }
 
 for (const [gift, button] of Object.entries(scene.giftHits)) button.addEventListener('click', () => open(gift));

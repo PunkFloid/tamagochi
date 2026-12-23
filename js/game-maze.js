@@ -5,7 +5,7 @@ import { icon } from './px.js';
 import { portrait } from './animals.js';
 import { data, game, w } from './state.js';
 import { el, noLoupe } from './ui.js';
-import { screen, later, petPicture, remember } from './overlay.js';
+import { screen, later, laterEnd, petPicture, remember } from './overlay.js';
 import { mazeQuestions } from './quiz.js';
 import { mazeFor, open, follow, wholeWay } from './maze.js';
 import { question } from './question.js';
@@ -73,11 +73,16 @@ export function maze() {
   }
 
   function draw() {
+    if (!running) return;
     const dpr = window.devicePixelRatio || 1;
-    cv.width = Math.round((COLS * size + 8) * dpr);
-    cv.height = Math.round((ROWS * size + 8) * dpr);
-    cv.style.width = COLS * size + 8 + 'px';
-    cv.style.height = ROWS * size + 8 + 'px';
+    // Nastavení velikosti vyrobí celé plátno znovu, proto jen když se opravdu změnila (kreslí se 60krát za vteřinu).
+    const wide = Math.round((COLS * size + 8) * dpr), high = Math.round((ROWS * size + 8) * dpr);
+    if (cv.width !== wide || cv.height !== high) {
+      cv.width = wide;
+      cv.height = high;
+      cv.style.width = COLS * size + 8 + 'px';
+      cv.style.height = ROWS * size + 8 + 'px';
+    }
     c.setTransform(dpr, 0, 0, dpr, 4 * dpr, 4 * dpr);
     c.imageSmoothingEnabled = false;
     c.fillStyle = '#e9d3ae';
@@ -217,7 +222,7 @@ export function maze() {
     else if (at === COLS * ROWS - 1 && !over) {
       over = true;
       sound.star();
-      later(700, () => won({ // odměny z odboček se připíšou až v cíli
+      laterEnd(700, () => won({ // odměny z odboček se připíšou až v cíli
         clean: mistakes === 0, win: mistakes <= (m.gates.length > 3 ? 2 : 1), event: 'maze', title: 'Bludiště', again: maze,
         text: `${pocket()}${w().name} ${w().g('našla', 'našel')} ${w().toy}!`,
       }));

@@ -4,7 +4,7 @@ import * as sound from './sound.js';
 import { icon } from './px.js';
 import { data, save, w } from './state.js';
 import { el } from './ui.js';
-import { screen, later, petPicture } from './overlay.js';
+import { screen, later, laterEnd, petPicture } from './overlay.js';
 import { ROUNDS, puzzle, rowOf, colOf, sameRow, sameCol } from './sudoku.js';
 import { ALLOWED, won } from './game-end.js';
 import { gameLevel } from './goals.js';
@@ -81,7 +81,7 @@ export function sudoku(n = 0, mistakes = 0, level = gameLevel(data, 'sudoku')) {
       say(more ? 'Hotovo! Teď další.' : 'Správně!');
       if (more) later(1500, () => sudoku(n + 1, mistakes, level));
       else if (last) {
-        later(1500, () => won({
+        laterEnd(1500, () => won({
           clean: mistakes === 0, win: mistakes <= ALLOWED[level - 1], event: 'sudoku', title: 'Sudoku', again: () => sudoku(),
           text: `${w().name} má radost, všechno je na svém místě!`,
         }));

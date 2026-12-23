@@ -29,7 +29,7 @@ const browser = await engine.launch();
 const NOW = Date.parse(process.env.KDY || '2026-12-22T14:00:00+01:00');
 
 // Části zkoušky. Každá začíná od prvního spuštění, takže na ostatních nezávisí.
-const PARTS = [(t) => t.beginning, (t) => t.games, (t) => t.later, (t) => t.rhythm, (t) => t.complete, (t) => t.hard];
+const PARTS = [(t) => t.beginning, (t) => t.games, (t) => t.later, (t) => t.rhythm, (t) => t.complete, (t) => t.hard, (t) => t.christmas];
 
 async function play(name, width, height, part) {
   const errors = [];
@@ -148,7 +148,7 @@ async function play(name, width, height, part) {
   await shot('domecek');
   await fits('lišty', '#topbar *, #actions *');
 
-  await PARTS[part - 1]({ beginning, games, later, rhythm, complete, hard })();
+  await PARTS[part - 1]({ beginning, games, later, rhythm, complete, hard, christmas })();
   assert.deepEqual(errors, []);
   await ctx.close();
   console.log(`${name}, část ${part}: v pořádku`);
@@ -597,19 +597,24 @@ async function play(name, width, height, part) {
       s.mazes = 5; s.tasks.done = ['feed'];
       s.visits = Object.fromEntries('boy girl mum dad grandma grandpa capboy curly princess spiky schoolgirl chef police fireman doctor builder tourist gardener punk painter sailor runner scarf boss'.split(' ').map((w) => [w, 9]));
       s.pets[0].muddy = true;
+      s.pets[0].stats.clean = 88; // napůl umyté
+      s.stock.shampoo = 1;
     });
     await run(3000);
     // od bláta se na další výlet nejde
     await act('trip');
     assert.equal(await page.$('.trip'), null);
     assert.match(await page.textContent('#speech'), /umyj/);
+    await act('wash');
+    assert.ok(await page.$('.sponge'), 'od bláta jde domýt, i když je čistota už vysoko');
     await run(5000);
     await act('play');
     await shot('pohary-ve-vyberu');
     await fits('výběr hry s poháry', '.math-body *');
     await page.click('.game-card:has-text("Sudoku")');
     await run(200);
-    await playSudoku(3);
+    await playSudoku(3, true);
+    assert.equal((await saved()).wins.sudoku, 16, 'výhra se započítá, i když dítě hned klepne na Domů');
     await home();
     await act('play');
     await page.click('.game-card:has-text("Pexeso")');
@@ -655,6 +660,34 @@ async function play(name, width, height, part) {
     await shot('konec-brigady-hoste');
     await fits('konec brigády', '.math-body *');
     await home();
+  }
+
+  // Štědrý den: zpráva o dárcích počká, až se zavře okno, a rozbalit jde všechny tři.
+  async function christmas() {
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.fastForward(Date.parse('2026-12-24T17:29:50+01:00') - now);
+    await run(1000);
+    assert.equal(await page.locator('.gift-hit:not([hidden])').count(), 0, 'před půl šestou dárky nejsou');
+    await run(6000);
+    await page.click('#starsBtn');
+    await run(15000);
+    await page.click('#hubClose');
+    let told = false;
+    for (let k = 0; k < 30 && !told; k++) { await run(1000); told = /Máš tu zářící dárky/.test(await page.textContent('#taskCard')); }
+    assert.ok(told, 'zpráva o dárcích nesmí proběhnout schovaná pod oknem');
+    await shot('darky');
+    for (const gift of ['big', 'small', 'sock']) {
+      await page.click(`[data-gift=${gift}]`);
+      await run(200);
+      assert.equal(await page.locator('.gift-panel .fx').count(), 10, 'jiskry jsou nad oknem s dárkem');
+      await shot('darek-' + gift);
+      await page.click('.gift-panel .primary');
+      await run(400);
+    }
+    assert.equal(await page.locator('.gift-hit:not([hidden])').count(), 0, 'po rozbalení dárky zmizí');
+    const d = await saved();
+    assert.equal(d.gifts.opened.length, 3);
+    assert.equal(d.room.owned.length, 1);
   }
 
   // Denní režim: únava, denní spánek, večerní koupel, noc a ráno.
@@ -921,7 +954,8 @@ async function play(name, width, height, part) {
     }
     assert.equal(await page.$('.memory'), null, 'pexeso jde dohrát');
   }
-  async function playSudoku(count = 1) {
+  // hurry = po posledním obrázku hned klepne na Domů
+  async function playSudoku(count = 1, hurry = false) {
     const empty = page.locator('.sudoku-cell:not(.given):not(.filled)');
     const first = empty.first();
     const right = Number(await first.getAttribute('data-value'));
@@ -938,7 +972,8 @@ async function play(name, width, height, part) {
         await page.click(`.sudoku-pick >> nth=${v}`);
         if (k === 2) await shot('sudoku');
       }
-      await run(2000);
+      if (hurry && boards === count - 1) await page.click('.math-head button');
+      else await run(2000);
     }
     assert.equal(boards, count, 'počet sudoku v kole');
     assert.ok(await page.$('.end'), 'sudoku jde dohrát');
