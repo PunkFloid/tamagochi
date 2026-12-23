@@ -20,13 +20,26 @@ export function box(c, x, y, w, h, color) {
   rect(c, x + 1, y + 1, w - 2, h - 2, color);
 }
 
-export const inEllipse = (cx, cy, rx, ry) => (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+// ---------- Tvary ----------
+// Tvar je funkce "je bod uvnitř?". Tvary složené z funkcí níže navíc umí popsat samy sebe
+// (sig), takže je shape() spočítá jen jednou a příště už jen vybarví uložené pruhy.
+// Vlastnímu tvaru jde popis dát ručně: sig(x0, y0) musí obsahovat všechno, na čem tvar závisí, vztažené k x0, y0.
+export const tagged = (inside, sig) => { inside.sig = sig; return inside; };
+// popis složeného tvaru; když některá část popis nemá, nemá ho ani celek
+const joined = (name, parts) => (parts.every((f) => f.sig)
+  ? (x, y) => `${name}(${parts.map((f) => f.sig(x, y)).join(';')})`
+  : undefined);
+
+export const inEllipse = (cx, cy, rx, ry) => tagged(
+  (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1,
+  (x0, y0) => `e${cx - x0},${cy - y0},${rx},${ry}`,
+);
 
 export function inPoly(pts) {
   // mimo obdélník kolem tvaru není potřeba nic počítat
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  return (x, y) => {
+  return tagged((x, y) => {
     if (x < x0 || x > x1 || y < y0 || y > y1) return false;
     let inside = false;
     for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
@@ -35,7 +48,7 @@ export function inPoly(pts) {
       if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
     }
     return inside;
-  };
+  }, (ax, ay) => `p${pts.map(([x, y]) => `${x - ax},${y - ay}`)}`);
 }
 
 // Tlustá lomená čára (ocásek).
@@ -44,25 +57,38 @@ export function inLine(pts, r) {
     const [ax, ay] = pts[i];
     return [ax, ay, bx - ax, by - ay];
   });
-  return (x, y) => {
+  return tagged((x, y) => {
     for (const [ax, ay, dx, dy] of parts) {
       const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
       if (Math.hypot(x - ax - t * dx, y - ay - t * dy) <= r) return true;
     }
     return false;
-  };
+  }, (ax, ay) => `l${r}:${pts.map(([x, y]) => `${x - ax},${y - ay}`)}`);
 }
 
-// Vyplní tvar (funkce "je bod uvnitř?") v oblasti a volitelně ho obtáhne 1px obrysem.
-// Kreslí se to 15× za vteřinu, proto se každý bod zkouší jen jednou a sousední body
-// stejné barvy se vybarví naráz jedním pruhem.
-let cells = new Uint8Array(4096); // 1 = bod leží uvnitř tvaru
+// Poloroviny a pás, na ořezávání ostatních tvarů.
+export const above = (limit) => tagged((x, y) => y < limit, (x0, y0) => `a${limit - y0}`);
+export const below = (limit) => tagged((x, y) => y > limit, (x0, y0) => `b${limit - y0}`);
+export const within = (cx, half) => tagged((x) => Math.abs(x - cx) < half, (x0) => `w${cx - x0},${half}`);
 
-export function shape(c, area, inside, color, outline = P.ink) {
-  const [x0, y0, x1, y1] = area;
-  // mřížka má kolem oblasti dva body navíc, aby šlo vidět i na sousedy okraje
-  const left = x0 - 2, top = y0 - 2;
-  const w = Math.floor(x1 - x0) + 5, h = Math.floor(y1 - y0) + 5;
+// Skládání: aspoň jeden z tvarů, všechny najednou, první bez druhého.
+export const either = (...parts) => tagged((x, y) => {
+  for (const f of parts) if (f(x, y)) return true;
+  return false;
+}, joined('or', parts));
+export const both = (...parts) => tagged((x, y) => {
+  for (const f of parts) if (!f(x, y)) return false;
+  return true;
+}, joined('and', parts));
+export const without = (a, b) => tagged((x, y) => a(x, y) && !b(x, y), joined('not', [a, b]));
+
+// Vyplní tvar v oblasti a volitelně ho obtáhne 1px obrysem.
+// Kreslí se to mnohokrát za vteřinu, proto se sousední body stejné barvy vybarví naráz jedním pruhem.
+let cells = new Uint8Array(4096); // 1 = bod leží uvnitř tvaru
+const known = new Map();          // popis tvaru -> pruhy [x, y, délka, 1 výplň / 2 obrys]
+
+// Pruhy jednoho tvaru, počítáno od levého horního rohu mřížky.
+function stripes(left, top, w, h, inside, outlined) {
   if (cells.length < w * h) cells = new Uint8Array(w * h);
   for (let j = 0, k = 0; j < h; j++) {
     for (let i = 0; i < w; i++, k++) cells[k] = inside(left + i + 0.5, top + j + 0.5) ? 1 : 0;
@@ -70,19 +96,38 @@ export function shape(c, area, inside, color, outline = P.ink) {
   // 1 = výplň, 2 = obrys (soused vyplněného bodu), 0 = nic
   const kind = (k) => {
     if (cells[k]) return 1;
-    if (!outline) return 0;
+    if (!outlined) return 0;
     return cells[k - 1] | cells[k + 1] | cells[k - w - 1] | cells[k - w] | cells[k - w + 1] |
       cells[k + w - 1] | cells[k + w] | cells[k + w + 1] ? 2 : 0;
   };
+  const out = [];
   for (let j = 1; j < h - 1; j++) {
     for (let i = 1, start = 1, run = 0; i < w; i++) {
       const next = i < w - 1 ? kind(j * w + i) : 0;
       if (next === run) continue;
-      if (run) rect(c, left + start, top + j, i - start, 1, run === 1 ? color : outline);
+      if (run) out.push(start, j, i - start, run);
       run = next;
       start = i;
     }
   }
+  return out;
+}
+
+export function shape(c, area, inside, color, outline = P.ink) {
+  const [x0, y0, x1, y1] = area;
+  // mřížka má kolem oblasti dva body navíc, aby šlo vidět i na sousedy okraje
+  const left = x0 - 2, top = y0 - 2;
+  const w = Math.floor(x1 - x0) + 5, h = Math.floor(y1 - y0) + 5;
+  const key = inside.sig && `${w},${h},${outline ? 1 : 0},${inside.sig(left, top)}`;
+  let runs = key && known.get(key);
+  if (!runs) {
+    runs = stripes(left, top, w, h, inside, !!outline);
+    if (key) {
+      if (known.size >= 1500) known.clear(); // ať paměť neroste donekonečna
+      known.set(key, runs);
+    }
+  }
+  for (let i = 0; i < runs.length; i += 4) rect(c, left + runs[i], top + runs[i + 1], runs[i + 2], 1, runs[i + 3] === 1 ? color : outline);
 }
 
 export const ellipse = (c, cx, cy, rx, ry, color, outline) =>

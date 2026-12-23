@@ -1,7 +1,7 @@
 // Kreslení zvířátka (kočky nebo psa) do pixelové scény. Bod (x, y) je střed spodku zvířátka.
 // Holka má mašli na hlavě a řasy, kluk kšiltovku a obojek se známkou.
 
-import { P, rect, shape, ellipse, sprite, inEllipse, inPoly, inLine, ICONS } from './px.js';
+import { P, rect, shape, ellipse, sprite, inEllipse, inPoly, inLine, ICONS, either, both, above, below } from './px.js';
 import { HEAD, drawEyewear, drawNeck, drawBody } from './clothes.js';
 
 // Barvy jsou pro kočky i psy stejné, aby políčko při výběru znamenalo u všech totéž.
@@ -67,7 +67,7 @@ function catHead(c, x, hy, t, a) {
   const area = [x - 29, hy - 95, x + 29, hy - 36];
   const ears = [inPoly([[x - 27, hy - 66], [x - 22, hy - 95], [x - 5, hy - 79]]), inPoly([[x + 27, hy - 66], [x + 22, hy - 95], [x + 5, hy - 79]])];
   const skull = inEllipse(x, hy - 60, 28, 24);
-  shape(c, area, (px, py) => skull(px, py) || ears[0](px, py) || ears[1](px, py), color.fur);
+  shape(c, area, either(skull, ...ears), color.fur);
   for (const s of [-1, 1]) {
     shape(c, area, inPoly([[x + s * 23, hy - 77], [x + s * 20, hy - 89], [x + s * 11, hy - 79]]), P.pink, null);
   }
@@ -108,7 +108,7 @@ function dogHead(c, x, hy, t, a) {
   else {
     sprite(c, x - 6, hy - 46, ['i...........i', '.ii...i...ii.', '...iii.iii...'], { i: 'ink' });
     if (a.face === 'happy' || a.face === 'eat' || a.face === 'meow') { // vyplazený jazyk
-      shape(c, [x - 4, hy - 43, x + 5, hy - 34], (px, py) => py > hy - 43 && inEllipse(x + 0.5, hy - 42, 4, 8)(px, py), P.pink);
+      shape(c, [x - 4, hy - 43, x + 5, hy - 34], both(below(hy - 43), inEllipse(x + 0.5, hy - 42, 4, 8)), P.pink);
       rect(c, x, hy - 42, 1, 4, P.red);
     }
   }
@@ -122,7 +122,7 @@ function girlBow(c, x, hy) {
   const area = [x + 5, hy - 93, x + 33, hy - 71];
   const left = inPoly([[x + 19, hy - 81], [x + 6, hy - 91], [x + 6, hy - 72]]);
   const right = inPoly([[x + 19, hy - 81], [x + 32, hy - 91], [x + 32, hy - 72]]);
-  shape(c, area, (px, py) => left(px, py) || right(px, py), P.pink);
+  shape(c, area, either(left, right), P.pink);
   ellipse(c, x + 19, hy - 81, 4, 4, P.red);
 }
 
@@ -130,7 +130,7 @@ function boyCap(c, x, hy) {
   // kšilt trčí doprava
   shape(c, [x + 8, hy - 84, x + 34, hy - 77], inEllipse(x + 19, hy - 80, 15, 3.6), P.blue);
   shape(c, [x - 19, hy - 98, x + 19, hy - 79],
-    (px, py) => py < hy - 79 && inEllipse(x, hy - 79, 18, 16)(px, py), P.blue);
+    both(above(hy - 79), inEllipse(x, hy - 79, 18, 16)), P.blue);
   rect(c, x - 17, hy - 82, 34, 3, P.purple);
   ellipse(c, x + 0.5, hy - 96, 2.5, 2, P.yellow);
 }
@@ -139,7 +139,7 @@ function boyCap(c, x, hy) {
 function santaHat(c, x, hy, gender) {
   const body = inPoly([[x - 17, hy - 83], [x - 5, hy - 98], [x + 6, hy - 102], [x + 19, hy - 97], [x + 29, hy - 86], [x + 22, hy - 84], [x + 15, hy - 90], [x + 17, hy - 83]]);
   shape(c, [x - 17, hy - 102, x + 29, hy - 83], body, P.red);
-  shape(c, [x - 19, hy - 85, x + 19, hy - 78], (px, py) => py > hy - 85 && py < hy - 78, P.white);
+  shape(c, [x - 19, hy - 85, x + 19, hy - 78], both(below(hy - 85), above(hy - 78)), P.white);
   ellipse(c, x + 27, hy - 83, 4.5, 4.5, P.white);
   if (gender === 'm') rect(c, x - 18, hy - 82, 37, 2, P.blue);
   else { // holka má na lemu mašličku

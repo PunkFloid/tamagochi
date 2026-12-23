@@ -1,6 +1,6 @@
 // Kresby ke zmrzlinovému stánku: pohled zvenku, pohled Emčinýma očima, kornoutek, kelímek a zmrzlina.
 
-import { P, rect, box, shape, ellipse, inEllipse, inPoly, inLine } from './px.js';
+import { P, rect, box, shape, ellipse, inEllipse, inPoly, inLine, without } from './px.js';
 import { drawAnimal } from './animals.js';
 import { drawGirl } from './girl.js';
 import { PERSON, SKIN, drawPerson, skinOf } from './people.js';
@@ -52,7 +52,7 @@ function drawScoop(c, x, y, f) {
   const ball = inEllipse(x, y, 15, 12);
   const area = [x - 17, y - 14, x + 17, y + 14];
   shape(c, area, ball, f.color);
-  shape(c, area, (px, py) => ball(px, py) && !ball(px + 3, py + 3), f.shade, null);
+  shape(c, area, without(ball, inEllipse(x - 3, y - 3, 15, 12)), f.shade, null);
   for (const [dx, dy] of [[-6, -1], [3, 3], [5, -4]]) rect(c, x + dx, y + dy, 2, 2, f.bits);
   rect(c, x - 8, y - 7, 4, 2, P.white);
 }
@@ -87,7 +87,7 @@ function liveView(cls, label, minW, minH, draw) {
   bubble.hidden = true;
   box.append(cv, bubble);
   const c = cv.getContext('2d');
-  let W = 0, H = 0, last = 0, start = 0, spot = null;
+  let W = 0, H = 0, last = 0, start = 0, spot = null, calm = false;
   const place = () => {
     if (!spot || !W) return;
     const { x, y, side } = spot(W, H);
@@ -106,7 +106,7 @@ function liveView(cls, label, minW, minH, draw) {
   function frame(t) {
     if (!cv.isConnected) return; // obrazovka se zavřela
     requestAnimationFrame(frame);
-    if (t - last < 50) return;
+    if (t - last < (calm ? 120 : 50)) return;
     last = t;
     start ||= t;
     const w = box.clientWidth, h = box.clientHeight;
@@ -120,7 +120,7 @@ function liveView(cls, label, minW, minH, draw) {
       c.scale(FINE, FINE);
       place();
     }
-    draw(c, W, H, t, t - start);
+    calm = draw(c, W, H, t, t - start); // true = nic rychlého se neděje, stačí pomaleji
   }
   requestAnimationFrame(frame);
   return box;
@@ -194,7 +194,9 @@ export function outside({ who, before = null, pet }) {
     if (before) {
       const x = Math.round(cx + 58 - age * 0.09);
       if (x > -50) { drawPerson(c, x, ground + 20, before.who, { step }); drawIce(c, before.holder, x - 21, ground + (PERSON[before.who].child ? 4 : -10), before.scoops, 0.75); }
+      if (x > -50) return false;
     }
+    return p === 1;
   });
 }
 export const ARRIVED = WALK + 100;
@@ -220,7 +222,7 @@ export function pov(who, state) {
     rect(c, 0, top, W, 1, P.ink);
     rect(c, 0, top + 1, W, 3, '#f0bd80');
     for (let y = top + 11; y < H; y += 9) rect(c, 0, y, W, 1, '#a8683c');
-    if (state.given || !state.holder) return;
+    if (state.given || !state.holder) return true;
     if (state.scoops.length !== dropped) { dropped = state.scoops.length; since = t; }
     // nový kopeček spadne z naběračky
     const x = cx - 40, tip = H + 6;
@@ -236,6 +238,7 @@ export function pov(who, state) {
     // levá ruka drží kornoutek nebo kelímek
     shape(c, [x - 34, H - 22, x + 14, H + 4], inLine([[x - 28, H + 4], [x - 8, H - 8]], 7), SKIN);
     for (let i = 0; i < 3; i++) ellipse(c, x + 3, H - 14 + i * 6, 8, 3, SKIN);
+    return t - since > 700; // nový kopeček už dopadl
   });
   // Po chybě se zákazník na chvíli podiví (volá i příklad v lessons.js).
   let timer = 0;

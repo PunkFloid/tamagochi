@@ -1,7 +1,7 @@
 // Proměny během roku: počasí za oknem, barva zdi a výzdoba k svátkům.
 // Všechno se pozná jen z data v iPadu, internet není potřeba.
 
-import { P, rect, box, shape, ellipse, sprite, inEllipse, ICONS } from './px.js';
+import { P, rect, box, shape, ellipse, sprite, inEllipse, ICONS, either, both, below, tagged } from './px.js';
 import { easter } from './world.js';
 
 export function season(now = new Date()) {
@@ -71,10 +71,12 @@ export function drawOutside(c, ox, oy, night, t, now = new Date()) {
   const trunk = night ? '#4a3350' : P.brown;
   rect(c, x - 2, y - 9, 5, 10, trunk);
   if (s === 'winter') { // zasněžený smrček jako jeden tvar
-    const tier = (tip, base, half) => (px, py) =>
-      py >= y + tip && py <= y + base && Math.abs(px - x - 0.5) <= 1 + ((py - y - tip) / (base - tip)) * half;
+    const tier = (tip, base, half) => tagged(
+      (px, py) => py >= y + tip && py <= y + base && Math.abs(px - x - 0.5) <= 1 + ((py - y - tip) / (base - tip)) * half,
+      (x0, y0) => `tier${x - x0},${y - y0},${tip},${base},${half}`,
+    );
     const tiers = [tier(-43, -29, 7), tier(-35, -19, 9), tier(-26, -8, 11)];
-    const inside = (px, py) => tiers.some((f) => f(px, py));
+    const inside = either(...tiers);
     shape(c, [x - 13, y - 43, x + 14, y - 8], inside, night ? '#3f6a5e' : P.green);
     const snow = night ? '#aab0d8' : '#fff6e0';
     // sníh na špičce a jen na koncích větví
@@ -160,7 +162,7 @@ export function drawHoliday(c, ox, oy, now = new Date()) {
       ellipse(c, x + dx, y - 5, 4, 5, color);
       rect(c, x + dx - 3, y - 5, 7, 1, P.white);
     });
-    shape(c, [x - 14, y - 4, x + 14, y + 6], (px, py) => py > y - 4 && inEllipse(x, y - 4, 14, 10)(px, py), P.cat);
+    shape(c, [x - 14, y - 4, x + 14, y + 6], both(below(y - 4), inEllipse(x, y - 4, 14, 10)), P.cat);
   } else if (h === 'halloween') {
     for (const [dx, r] of [[-9, 9], [9, 7]]) {
       ellipse(c, x + dx, y - r + 6, r, r - 1, P.cat);

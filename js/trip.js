@@ -3,7 +3,7 @@
 
 import * as Pet from './pet.js';
 import * as limit from './limit.js';
-import { P, rect, ellipse, shape, inEllipse, inPoly, icon } from './px.js';
+import { P, rect, ellipse, shape, inEllipse, inPoly, icon, without } from './px.js';
 import { drawAnimal } from './animals.js';
 import { drawGirl, drawLeash } from './girl.js';
 import { season } from './seasons.js';
@@ -30,7 +30,7 @@ const LAND = {
 function drawLand(c, cam, t) {
   const s = season(), land = LAND[s], sky = skyAt();
   rect(c, 0, 0, W, H, sky.night ? '#4a5590' : sky.phase === 'golden' ? '#ffd9a0' : '#a8dcf0');
-  if (sky.night) shape(c, [179, 15, 201, 37], (x, y) => inEllipse(190, 26, 10, 10)(x, y) && !inEllipse(195, 23, 9, 9)(x, y), P.yellow);
+  if (sky.night) shape(c, [179, 15, 201, 37], without(inEllipse(190, 26, 10, 10), inEllipse(195, 23, 9, 9)), P.yellow);
   else ellipse(c, 190, 26, 11, 11, sky.phase === 'golden' ? P.cat : P.yellow);
   // vzdálené kopce se posouvají pomaleji
   for (let x = 0; x < W; x++) {
@@ -99,7 +99,7 @@ export function trip() {
   function draw(t) {
     if (!running) return;
     requestAnimationFrame(draw);
-    if (t - last < 50) return;
+    if (t - last < (x < target ? 50 : 120)) return; // když se čeká na odpověď, stačí pomaleji
     const dt = Math.min(100, t - last);
     last = t;
     const walking = x < target;

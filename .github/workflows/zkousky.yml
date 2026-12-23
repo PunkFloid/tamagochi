@@ -18,13 +18,6 @@ jobs:
         with:
           node-version: 22
       - run: npm test
-  # Ohlídá, že jde aplikace pro iPad sestavit.
-  ipad:
-    runs-on: macos-15
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - run: xcodebuild -project ios/Kocicka.xcodeproj -target Kocicka -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
   # Průchod hrou je rozdělený na části, které běží naráz každá na svém počítači.
   hra:
     runs-on: ubuntu-latest

@@ -1,7 +1,7 @@
 // Koupelna: pozadí s vanou, které přijede, když se zvířátko myje.
 // Souřadnice jsou stejné jako v pokoji: (ox, oy) je střed podlahy u zdi.
 
-import { P, rect, box, shape, ellipse, inEllipse } from './px.js';
+import { P, rect, box, shape, ellipse, inEllipse, both, either, below, without } from './px.js';
 
 const TILE = '#bfe4ee', GROUT = '#94c6d6', FLOOR_A = '#e9d3ae', FLOOR_B = '#cfae82', WATER = '#6cb4e8';
 
@@ -45,8 +45,8 @@ const FOAM = [[-50, -7, 7], [-41, -10, 8], [-30, -5, 6], [-20, -3, 5], [21, -4, 
 
 // Přední stěna vany a pěna (před zvířátkem).
 export function drawTubFront(c, ox, oy, t) {
-  const front = (x, y) => y > oy - 8 && (inEllipse(ox, oy - 8, 66, 11)(x, y) && !inEllipse(ox, oy - 9, 59, 9)(x, y) ||
-    inEllipse(ox, oy - 8, 63, 38)(x, y) && !inEllipse(ox, oy - 8, 66, 11)(x, y));
+  const rim = inEllipse(ox, oy - 8, 66, 11);
+  const front = both(below(oy - 8), either(without(rim, inEllipse(ox, oy - 9, 59, 9)), without(inEllipse(ox, oy - 8, 63, 38), rim)));
   // nožičky
   for (const s of [-1, 1]) ellipse(c, ox + s * 42, oy + 30, 7, 5, P.yellow);
   shape(c, [ox - 66, oy - 8, ox + 66, oy + 30], front, P.white);

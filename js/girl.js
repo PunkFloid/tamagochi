@@ -1,7 +1,7 @@
 // Holčička, která chodí se zvířátkem na výlet a vede ho na vodítku. Má světlé mikádo.
 // Bod (x, y) je střed mezi botami.
 
-import { P, rect, box, shape, ellipse, inEllipse, inPoly, inLine } from './px.js';
+import { P, rect, box, shape, ellipse, inEllipse, inPoly, inLine, either, both, above, below, within } from './px.js';
 
 const HAIR = '#f6d673', SHADE = '#d9a93f', SKIN = '#ffdcc0';
 // Oblečení podle ročního období: horní díl, detail, nohavice, boty.
@@ -23,7 +23,7 @@ export function drawGirl(c, x, y, a, t) {
 
   // vlasy za hlavou: rovně střižené mikádo k bradě
   const back = inEllipse(x, top + 22, 25, 23);
-  shape(c, [x - 26, top - 2, x + 26, chin + 4], (px, py) => back(px, py) || (py > top + 20 && py < chin + 3 && Math.abs(px - x) < 25), HAIR);
+  shape(c, [x - 26, top - 2, x + 26, chin + 4], either(back, both(below(top + 20), above(chin + 3), within(x, 25))), HAIR);
   for (const s of [-1, 1]) rect(c, x + s * 22 - 1, top + 24, 2, chin - top - 24, SHADE);
 
   // nohy se při chůzi střídají
@@ -50,7 +50,7 @@ export function drawGirl(c, x, y, a, t) {
   // hlava
   ellipse(c, x, top + 25, 19, 17, SKIN);
   // ofina
-  shape(c, [x - 22, top, x + 22, top + 20], (px, py) => inEllipse(x, top + 22, 24, 22)(px, py) && py < top + 17, HAIR, null);
+  shape(c, [x - 22, top, x + 22, top + 20], both(inEllipse(x, top + 22, 24, 22), above(top + 17)), HAIR, null);
   rect(c, x - 18, top + 17, 37, 1, SHADE);
   for (const dx of [-10, -2, 7]) rect(c, x + dx, top + 11, 1, 6, SHADE);
   rect(c, x - 9, top + 4, 12, 2, '#ffeeb0');

@@ -4,7 +4,20 @@
 let ctx = null;
 let enabled = true;
 
-export function setEnabled(on) { enabled = on; }
+// Zapnutý zvukový obvod bere iPadu baterii, i když je ticho. Po chvíli bez zvuku se proto uspí
+// a další zvuk nebo dotyk ho zase probudí.
+const QUIET = 20000;
+let restTimer = 0;
+function awake() {
+  if (ctx.state !== 'running') ctx.resume();
+  clearTimeout(restTimer);
+  restTimer = setTimeout(() => ctx.suspend(), QUIET);
+}
+
+export function setEnabled(on) {
+  enabled = on;
+  if (!on) { clearTimeout(restTimer); ctx?.suspend(); }
+}
 
 export function unlock() {
   if (!ctx) {
@@ -12,11 +25,13 @@ export function unlock() {
     if (!AC) return;
     ctx = new AC();
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (enabled) awake();
 }
 
 function ready() {
-  return enabled && ctx && ctx.state === 'running';
+  if (!enabled || !ctx) return false;
+  awake(); // uspaný obvod stojí v čase, takže zvuk zazní, hned jak se probudí
+  return true;
 }
 
 function envGain(t, attack, hold, release, peak = 0.3) {

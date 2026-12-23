@@ -1,7 +1,7 @@
 // Vánoce: od 1. prosince do 6. ledna je v domečku stromeček
 // a za každou odměnu (za úkol, hru, výlet nebo brigádu) přibude jedna vánoční ozdoba.
 
-import { P, rect, box, shape, ellipse, sprite, ICONS } from './px.js';
+import { P, rect, box, shape, ellipse, sprite, ICONS, tagged } from './px.js';
 
 export const XMAS_TEXTS = [
   'Na stromeček přibyly červené baňky.',
@@ -77,7 +77,8 @@ export function drawTree(c, W, ox, oy, has, t) {
   for (const [from, to, w] of [[0, 0.5, 1], [0.27, 0.76, 0.78], [0.54, 1, 0.56]]) {
     const y0 = Math.round(foot - to * tall), y1 = Math.round(foot - from * tall);
     shape(c, [Math.floor(x - w * half), y0, Math.ceil(x + w * half), y1],
-      (px, py) => py >= y0 && py <= y1 && Math.abs(px - x - 0.5) <= 1 + ((py - y0) / (y1 - y0)) * w * half, P.green);
+      tagged((px, py) => py >= y0 && py <= y1 && Math.abs(px - x - 0.5) <= 1 + ((py - y0) / (y1 - y0)) * w * half,
+        (ax, ay) => `tree${x - ax},${y0 - ay},${y1 - ay},${w},${half}`), P.green);
   }
 
   if (has(10)) {
