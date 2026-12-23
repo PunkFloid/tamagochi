@@ -51,6 +51,12 @@ export const BIG = {
     for (const pts of [[[3, 8], [10, 7], [18, 11]], [[3, 13], [10, 12], [16, 18]], [[7, 3], [10, 10], [7, 19]], [[13, 2], [17, 8], [17, 17]]]) line(c, pts, 0.7, '#ffb3c4');
     line(c, [[15, 18], [19, 21], [23, 20]], 0.9, '#b83f68');
   },
+  bowl(c) { // miska s granulemi
+    solid(c, el(12, 11, 7.5, 4.5), '#d89a5c', '#a8683c', 1, 2);
+    solid(c, both(el(12, 12, 10.5, 9.5), (x, y) => y > 12), P.green, '#4c8a3e', 2, 2);
+    solid(c, (x, y) => x > 1 && x < 23 && y > 11 && y < 14, P.green, '#4c8a3e', 1, 1);
+    glint(c, 6, 15);
+  },
   heart(c) {
     solid(c, heartShape(12, 8.5, 1), P.red, '#a82f42', 2, 2);
     glint(c, 5, 5);

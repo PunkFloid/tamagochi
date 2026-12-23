@@ -9,6 +9,7 @@ import { pairs, WORD_SETS } from '../js/words.js';
 import { ALL_HOLIDAY, SEASONS, holidayQuestions } from '../js/world.js';
 import { WARES } from '../js/wares.js';
 import { makeMaze, solution, follow } from '../js/maze.js';
+import { puzzle, certain } from '../js/sudoku.js';
 import { dailyTasks } from '../js/daily.js';
 import { TASKS, WAIT_TASKS, currentWait, readyAt } from '../js/tasks.js';
 import * as Pet from '../js/pet.js';
@@ -659,5 +660,22 @@ test('v dárku nikdy není nic, co už dítě má', () => {
       list.push(got[1]);
     }
     assert.deepEqual(got, ['money', 100]);
+  }
+});
+
+test('sudoku: bez opakování a jde vyřešit bez hádání', () => {
+  for (let i = 0; i < 300; i++) {
+    const { solution, grid } = puzzle();
+    for (let a = 0; a < 4; a++) {
+      assert.equal(new Set([0, 1, 2, 3].map((x) => solution[a * 4 + x])).size, 4);
+      assert.equal(new Set([0, 1, 2, 3].map((y) => solution[y * 4 + a])).size, 4);
+    }
+    assert.equal(grid.filter((v) => v === null).length, 8);
+    const g = [...grid];
+    while (g.includes(null)) {
+      const k = certain(g);
+      assert.notEqual(k, undefined);
+      g[k] = solution[k];
+    }
   }
 });

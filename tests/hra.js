@@ -264,6 +264,11 @@ async function play(name, width, height, part) {
   await page.click(`.game-card >> nth=${name === 'nalezato' ? 0 : 1}`);
   await playPairs();
   await home();
+  await act('play');
+  await page.click('.game-card >> text=Sudoku');
+  await run(200);
+  await playSudoku();
+  await home();
 
   // výlet
   await run(15000);
@@ -789,6 +794,24 @@ async function play(name, width, height, part) {
       await run(1600);
     }
     assert.equal(await page.$('.memory'), null, 'pexeso jde dohrát');
+  }
+  async function playSudoku() {
+    const empty = page.locator('.sudoku-cell:not(.given):not(.filled)');
+    const first = empty.first();
+    const right = Number(await first.getAttribute('data-value'));
+    await first.click();
+    await page.click(`.sudoku-pick >> nth=${(right + 1) % 4}`);
+    assert.equal(await page.locator('.sudoku-cell.filled').count(), 0, 'špatný obrázek se nedoplní');
+    await shot('sudoku-napoveda');
+    await fits('sudoku', '.math-body *');
+    for (let k = 0; k < 16 && await empty.count(); k++) {
+      const v = await empty.first().getAttribute('data-value');
+      await empty.first().click();
+      await page.click(`.sudoku-pick >> nth=${v}`);
+      if (k === 2) await shot('sudoku');
+    }
+    await run(2000);
+    assert.ok(await page.$('.end'), 'sudoku jde dohrát');
   }
   async function playTrip() {
     for (let k = 0; k < 40 && await page.$('.trip'); k++) {

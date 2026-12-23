@@ -13,7 +13,7 @@ Učení je součástí péče a každý výsledek ve hře něco změní.
 | **Krmit** | Vybrat ze zásob jídlo, mlíčko nebo pamlsky. Číslo na tlačítku říká, kolik porcí je doma. | |
 | **Umýt** | Vydrhnout zvířátko houbičkou. Číslo na tlačítku říká, na kolik koupelí je šampon. | |
 | **Obchod** | Nákup balíčků do zásoby: sečíst košík a zaplatit mincemi, nebo spočítat, kolik zbude. Je odtud vchod na **brigádu** (zmrzlinárna: Emča stojí ve stánku, zákazník si řekne o příchuť, a potom se hra dívá Emčinýma očima: zeptá se na kornoutek nebo kelímek, nabere, řekne cenu, dostane peníze a vrátí mincemi). Záložky nahoře vedou k věcem do pokojíčku a k oblečení: klepnutí je ukáže, kupují se tlačítkem. | počítání do 100 |
-| **Hrát** | Bludiště s dveřmi, chytání písmen a pexeso s antonymy a synonymy. | čeština: i/y, tvrdé, měkké a obojetné souhlásky, antonyma a synonyma |
+| **Hrát** | Bludiště s dveřmi, chytání písmen, pexeso s antonymy a synonymy a obrázkové sudoku. | čeština: i/y, tvrdé, měkké a obojetné souhlásky, antonyma a synonyma |
 | **Výlet** | Cesta krajinou podle ročního období. Na konci zvířátko něco najde. | prvouka: roční období a svátky |
 | **Spát** | Zhasnout lampu a uložit zvířátko do pelíšku. | |
 
@@ -76,6 +76,7 @@ a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.htm
 | `js/game-maze.js`, `js/maze.js` | Bludiště |
 | `js/game-catch.js` | Chytání písmen |
 | `js/game-pairs.js`, `js/words.js` | Pexeso a jeho slova |
+| `js/game-sudoku.js`, `js/sudoku.js` | Obrázkové sudoku a jeho zadání |
 | `js/game-end.js`, `js/question.js` | Konec hry s odměnou a otázka s tlačítky |
 | `js/trip.js` | Výlet |
 | `js/quiz.js` | Otázky z češtiny a výběr otázek na výlet |
