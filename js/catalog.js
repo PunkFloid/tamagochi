@@ -68,6 +68,16 @@ const DEPARTMENTS = {
   },
 };
 
+// Dárek: věc je doma a hned se použije, bez placení.
+export function receive(where, id) {
+  const d = DEPARTMENTS[where];
+  if (!d.mine(id)) d.own(id);
+  d.use(id);
+  save();
+  d.changed();
+}
+export const thing = (where, id) => ({ name: DEPARTMENTS[where].name(id), pic: DEPARTMENTS[where].pic(id) });
+
 const look = (wear) => portrait(game.pet.species, game.pet.gender, game.pet.color, 'happy', wear);
 // Co si dítě nevybralo, je jako na začátku (mašle, kšiltovka, obojek).
 function worn(slot) {
