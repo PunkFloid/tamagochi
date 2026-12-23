@@ -2,6 +2,7 @@
 //
 //  9:00–19:30  den: 10 minut hraní zvířátko úplně unaví, pak potřebuje hodinu spát
 //              (s propojením na Emčin den 0 až 15 minut podle nesplněných úkolů, viz emca.js)
+//              zavřená hra: co z limitu chybí, se za 90 minut rovnoměrně doplní, pokud zvířátko není úplně unavené
 // 19:30–21:00  večer: jde jen koupel (a nákup šamponu, když došel) a potom spánek, únava klesá tak, aby byla ve 21:00 na nule
 // 21:00– 9:00  noc: spí se do 9:00; kdo zvířátko vzbudí dřív, má ho vyspané jen zčásti
 //
@@ -19,6 +20,7 @@ const EARLY = 6 * 60;              // od kdy se dá s předčasně vzbuzeným zv
 const EVENING = 19 * 60 + 30;      // odkdy jde jen koupel a spánek
 const NIGHT = 21 * 60;             // kdy je zvířátko úplně unavené
 const NAP = HOUR;                  // jak dlouhý denní spánek doplní 0 na 100
+const REFILL = 90 * MIN;           // za jak dlouho se při zavřené hře doplní celý limit
 const NIGHT_SLEEP = 12 * HOUR;     // jak dlouhý noční spánek doplní 0 na 100
 const LATE_NAP = 17 * 60 + 30;     // odkdy se denním spánkem doplní čím dál míň...
 const LATE_NAP_MAX = 50;           // ...až v 19:30 nejvýš na tolik
@@ -71,6 +73,7 @@ function napTop(t) {
 // pet.playFor = za kolik minut hraní klesne spánek ze 100 na 0
 // pet.overplay = o kolik minut už si hrálo déle, než je teď dovoleno
 const DEFAULT_PLAY = 10;
+// pet.refill = kolik spánku přibude za milisekundu, když je hra zavřená (určí se při zavření)
 const playFor = (pet) => pet.playFor || DEFAULT_PLAY;
 
 // Změnily se úkoly: odehrané minuty zůstanou, přepočítá se, kolik jich ještě zbývá.
@@ -99,6 +102,9 @@ export function advance(pet, now = Date.now(), playing = false) {
     Pet.needs(pet, ms / HOUR);
 
     const before = s.energy;
+    // Úplně unavenému zvířátku zavřená hra nepomůže, to se musí vyspat.
+    const resting = part === 'day' && !pet.asleep && !playing && !pet.tired;
+    if (!resting) pet.refill = null;
     if (pet.asleep) {
       s.energy += (100 * ms) / (part === 'day' ? NAP : NIGHT_SLEEP);
       if (part === 'day' && s.energy >= napTop(next)) {
@@ -109,6 +115,9 @@ export function advance(pet, now = Date.now(), playing = false) {
       s.energy *= (at(t, NIGHT) - next) / (at(t, NIGHT) - t);
     } else if (playing) {
       s.energy -= (100 * ms) / (playFor(pet) * MIN);
+    } else if (resting) {
+      pet.refill ??= (100 - s.energy) / REFILL;
+      s.energy += pet.refill * ms;
     }
     s.energy = Math.max(0, Math.min(100, s.energy));
     // Spánkem se odpočine i to, co si zvířátko hrálo navíc.
