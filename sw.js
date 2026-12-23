@@ -2,7 +2,7 @@
 // Když je internet, vždy se stáhne nejnovější verze. Bez internetu se použije uložená kopie.
 // Při přidání nového souboru ho připiš do seznamu FILES a zvyš číslo v CACHE.
 
-const CACHE = 'kocicka-v62';
+const CACHE = 'kocicka-v63';
 const FILES = [
   './',
   'index.html',

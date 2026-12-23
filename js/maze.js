@@ -1,4 +1,4 @@
-// Bludiště: náhodné chodby a dveře na cestě k cíli. Čisté funkce, bez stránky.
+// Bludiště: náhodné chodby, dveře, klíč a odměny v odbočkách. Čisté funkce, bez stránky.
 // Políčka jsou očíslovaná po řádcích, start je 0 a cíl poslední políčko.
 
 const key = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
@@ -9,22 +9,8 @@ function neighbours(k, cols, rows) {
   return [x > 0 && k - 1, x < cols - 1 && k + 1, y > 0 && k - cols, y < rows - 1 && k + cols].filter((n) => n !== false);
 }
 
-export function solution(m) {
-  const goal = m.cols * m.rows - 1;
-  const from = new Map([[0, null]]);
-  const queue = [0];
-  while (queue.length) {
-    const k = queue.shift();
-    if (k === goal) break;
-    for (const n of neighbours(k, m.cols, m.rows)) if (open(m, k, n) && !from.has(n)) { from.set(n, k); queue.push(n); }
-  }
-  const path = [];
-  for (let k = goal; k !== null; k = from.get(k)) path.unshift(k);
-  return path;
-}
-
 export function makeMaze(cols, rows, gates) {
-  const m = { cols, rows, links: new Set(), gates: [] };
+  const m = { cols, rows, links: new Set(), gates: [], treats: [], key: null };
   const seen = new Set([0]);
   const stack = [0];
   while (stack.length) { // náhodné chodby do hloubky
@@ -37,7 +23,7 @@ export function makeMaze(cols, rows, gates) {
     stack.push(n);
   }
   // Dveře jsou rozložené po celé cestě k cíli, takže se jim nejde vyhnout.
-  const path = solution(m);
+  const path = wholeWay(m);
   for (let g = 1; g <= gates; g++) {
     const at = Math.round((g * (path.length - 1)) / (gates + 1));
     m.gates.push({ a: path[at], b: path[at + 1], open: false });
@@ -45,9 +31,10 @@ export function makeMaze(cols, rows, gates) {
   return m;
 }
 
-// ---------- Bludiště s klíčem ----------
-// Východ je zamčený a klíč leží v některé odbočce. Dveře vedou i do slepých uliček, chodby se
-// větví a někam se dá dojít dvěma cestami. Z mnoha náhodných bludišť se vybere to nejzajímavější.
+// ---------- Spletité bludiště ----------
+// Dveře vedou i do slepých uliček, chodby se větví, někam se dá dojít dvěma cestami a v odbočkách
+// leží odměny. S klíčem (lock) je navíc východ zamčený a klíč je stranou od cesty k němu.
+// Z mnoha náhodných bludišť se vybere to nejzajímavější.
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const around = (m, k) => neighbours(k, m.cols, m.rows).filter((n) => open(m, k, n));
 
@@ -69,8 +56,15 @@ export function route(m, from, to) {
   return path;
 }
 
-function tryKeyMaze(cols, rows, { must, blind, loops, treats }) {
-  const m = { cols, rows, links: new Set(), gates: [], treats: [] };
+// Celá cesta od startu k cíli přes zastávky (když se neřekne jinak, tak přes klíč).
+export function wholeWay(m, stops = m.key === null ? [] : [m.key]) {
+  const way = [0];
+  for (const to of [...stops, m.cols * m.rows - 1]) way.push(...route(m, way.at(-1), to).slice(1));
+  return way;
+}
+
+function tryMaze(cols, rows, { must, blind, loops, treats, lock }) {
+  const m = { cols, rows, links: new Set(), gates: [], treats: [], key: null };
   const goal = cols * rows - 1;
   // Chodby se většinou prodlužují, občas se ale začne odbočka jinde. Cíl se připojí až nakonec.
   const seen = new Set([0, goal]);
@@ -103,9 +97,11 @@ function tryKeyMaze(cols, rows, { must, blind, loops, treats }) {
   const toGoal = route(m, 0, goal);
   // Klíč leží stranou od cesty k východu.
   const aside = (k) => { const d = distances(m, k); return Math.min(...toGoal.map((p) => d.get(p))); };
-  const spots = ends.filter((k) => far.get(k) >= 8 && aside(k) >= 4);
-  if (!spots.length) return null;
-  m.key = pick(spots);
+  if (lock) {
+    const spots = ends.filter((k) => far.get(k) >= 8 && aside(k) >= 4);
+    if (!spots.length) return null;
+    m.key = pick(spots);
+  }
 
   // Dveře. Nutné jsou ty, za kterými je klíč nebo východ; ostatní vedou do slepé uličky.
   const needed = [], needless = [];
@@ -115,7 +111,7 @@ function tryKeyMaze(cols, rows, { must, blind, loops, treats }) {
     const near = distances(m, 0, link);
     if (near.has(b)) continue; // jde obejít
     const behind = cols * rows - near.size;
-    if (!near.has(m.key) || !near.has(goal)) needed.push({ a, b });
+    if ((lock && !near.has(m.key)) || !near.has(goal)) needed.push({ a, b });
     else if (behind >= 3) needless.push({ a, b });
   }
   const apart = (g) => {
@@ -143,23 +139,30 @@ function tryKeyMaze(cols, rows, { must, blind, loops, treats }) {
     m.treats.push({ at: pick(free) });
   }
   m.treats.forEach((t, i) => { t.what = i % 2 ? 'treat' : 'coin'; });
-  m.gates.push({ a: exit, b: goal, open: false, lock: true });
+  if (lock) m.gates.push({ a: exit, b: goal, open: false, lock: true });
 
-  // Čím delší cesta ke klíči i východu a čím víc rozcestí po cestě, tím lépe.
-  const way = [...route(m, 0, m.key), ...route(m, m.key, goal)];
+  // Čím delší cesta (i přes klíč) a čím víc rozcestí po cestě, tím lépe. Příliš dlouhá cesta už ale nebaví.
+  const way = wholeWay(m);
   const forks = new Set(way.filter((k) => around(m, k).length > 2)).size;
   const stubs = ends.filter((k) => around(m, around(m, k)[0]).length > 2).length;
-  m.score = (way.length > 46 ? 92 - way.length : way.length) / 4 + forks * 2 - stubs * 2 + aside(m.key) / 2;
+  m.score = (way.length > 46 ? 92 - way.length : way.length) / 4 + forks * 2 - stubs * 2 + (lock ? aside(m.key) / 2 : 0);
   return m;
 }
 
-export function makeKeyMaze(cols, rows, { must = 3, blind = 2, loops = 2, treats = 2 } = {}) {
+export function makeTangledMaze(cols, rows, { must = 3, blind = 2, loops = 2, treats = 2, lock = false } = {}) {
   let best = null;
-  for (let i = 0; i < 60 || !best; i++) {
-    const m = tryKeyMaze(cols, rows, { must, blind, loops, treats });
+  for (let i = 0; i < 25 || !best; i++) {
+    const m = tryMaze(cols, rows, { must, blind, loops, treats, lock });
     if (m && !(best?.score >= m.score)) best = m;
   }
   return best;
+}
+
+// Bludiště se ztěžuje postupně podle toho, kolik už jich dítě došlo:
+// první je jednoduché, druhé má slepé dveře a od třetího se hledá i klíč.
+export function mazeFor(finished, cols, rows) {
+  if (finished < 1) return makeMaze(cols, rows, 3);
+  return makeTangledMaze(cols, rows, { lock: finished >= 2 });
 }
 
 export const gateBetween = (m, a, b) => m.gates.find((g) => !g.open && key(g.a, g.b) === key(a, b));

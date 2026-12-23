@@ -7,19 +7,22 @@ import { data, game, w } from './state.js';
 import { el, noLoupe } from './ui.js';
 import { screen, later, petPicture, remember } from './overlay.js';
 import { mazeQuestions } from './quiz.js';
-import { makeKeyMaze, open, follow, route } from './maze.js';
+import { mazeFor, open, follow, wholeWay } from './maze.js';
 import { question } from './question.js';
 import { won } from './game-end.js';
 
+const COIN = 5; // koruny za minci nalezenou v bludišti
+
 export function maze() {
   const COLS = 9, ROWS = 7;
-  const m = makeKeyMaze(COLS, ROWS);
-  const questions = mazeQuestions(data.quiz.seen, m.gates.length - 1); // východ odemyká klíč, ne otázka
+  const m = mazeFor(data.mazes, COLS, ROWS);
+  const questions = mazeQuestions(data.quiz.seen, m.gates.filter((g) => !g.lock).length); // východ odemyká klíč, ne otázka
   remember(questions.map((q) => q.id));
   const body = screen('Bludiště', { cls: 'two maze', leave: () => { running = false; observer.disconnect(); } });
   const left = el('div', 'half board'), side = el('div', 'half');
   const cv = document.createElement('canvas');
-  cv.dataset.way = [...route(m, 0, m.key), ...route(m, m.key, COLS * ROWS - 1).slice(1)].join(' '); // pro zkoušky
+  // pro zkoušky: cesta přes všechny odměny a klíč až do cíle
+  cv.dataset.way = wholeWay(m, [...m.treats.map((t) => t.at), ...(m.key === null ? [] : [m.key])]).join(' ');
   left.append(cv);
   body.append(left, side);
   const c = cv.getContext('2d');
@@ -39,9 +42,13 @@ export function maze() {
   const visited = new Set([0]);
 
   const toToy = w().species === 'dog' ? 'k míčku' : 'ke klubíčku';
-  const guide = (text = hasKey ? `Máš klíč! Teď hurá ${toToy}.` : 'Východ je zamčený. Najdi klíč, je schovaný v některé odbočce.') => {
-    side.replaceChildren(petPicture(), el('p', 'math-say', text));
-    if (hasKey) side.append(el('div', 'maze-key', icon('key')));
+  const advice = () => {
+    if (m.key === null) return `Táhni prstem a ${w().acc} dovedeš ${toToy}.`;
+    return hasKey ? `Máš klíč! Teď hurá ${toToy}.` : 'Východ je zamčený. Najdi klíč, je schovaný v některé odbočce.';
+  };
+  const guide = (text = advice()) => {
+    if (side.querySelector('.math-pet + .math-say')?.textContent === text) return; // už to tam je
+    side.replaceChildren(petPicture(), el('p', 'math-say', `${hasKey ? icon('key', 'px maze-key') : ''}${text}`));
   };
 
   // Co leží na políčku, to zvířátko sebere.
@@ -52,6 +59,16 @@ export function maze() {
     found.taken = true;
     sound.ok();
     guide(found.what === 'coin' ? 'Našli jste minci!' : 'Našli jste pamlsek!');
+  }
+
+  // Nalezené věci: mince jde do peněženky, pamlsek do zásob. Uloží je won().
+  function pocket() {
+    data.mazes++;
+    const has = (what) => m.treats.some((t) => t.taken && t.what === what);
+    if (has('coin')) data.money += COIN;
+    if (has('treat')) data.stock.treat++;
+    const names = [has('coin') && `${COIN} Kč`, has('treat') && 'pamlsek'].filter(Boolean);
+    return names.length ? `Cestou jste našli ${names.join(' a ')}. ` : '';
   }
 
   function draw() {
@@ -104,7 +121,7 @@ export function maze() {
       const t = Math.round(size * part);
       if (things[name].complete) c.drawImage(things[name], (k % COLS + 0.5) * size - t / 2, (Math.floor(k / COLS) + 0.5) * size - t / 2, t, t);
     };
-    if (!hasKey) thing('key', m.key, 0.7);
+    if (m.key !== null && !hasKey) thing('key', m.key, 0.7);
     for (const t of m.treats) if (!t.taken) thing(t.what, t.at, 0.52);
     const cx = (pos.x + 0.5) * size, cy = (pos.y + 0.5) * size;
     if (held) { // kroužek pod zvířátkem ukazuje, že prst drží
@@ -114,8 +131,8 @@ export function maze() {
     const goal = COLS * ROWS - 1;
     const t = size * 0.6;
     // hračka je kousek dál od zámku, ať se nepřekrývají
-    const exit = m.gates.at(-1);
-    const aside = exit.open ? { x: 0, y: 0 } : exit.b - exit.a === 1 ? { x: 0.12, y: 0 } : { x: 0, y: 0.12 };
+    const exit = m.gates.find((g) => g.lock);
+    const aside = !exit || exit.open ? { x: 0, y: 0 } : exit.b - exit.a === 1 ? { x: 0.12, y: 0 } : { x: 0, y: 0.12 };
     if (toy.complete) c.drawImage(toy, (goal % COLS + 0.5 + aside.x) * size - t / 2, (ROWS - 0.5 + aside.y) * size - t / 2, t, t);
     const ph = size * 0.92, pw = ph * 84 / 104;
     c.imageSmoothingEnabled = true;
@@ -137,6 +154,7 @@ export function maze() {
       gate.open = true;
       sound.ok();
       draw();
+      if (held) go(); // prst drží dál, tak se jde rovnou dovnitř
       return;
     }
     asking = true;
@@ -198,9 +216,9 @@ export function maze() {
     else if (at === COLS * ROWS - 1 && !over) {
       over = true;
       sound.star();
-      later(700, () => won({
+      later(700, () => won({ // odměny z odboček se připíšou až v cíli
         clean: mistakes === 0, event: 'maze', title: 'Bludiště', again: maze,
-        text: `${w().name} ${w().g('našla', 'našel')} ${w().toy}!`,
+        text: `${pocket()}${w().name} ${w().g('našla', 'našel')} ${w().toy}!`,
       }));
     }
   }
