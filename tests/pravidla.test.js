@@ -33,7 +33,7 @@ const { forSale, price } = await import('../js/clothes.js');
 
 test('příklady jsou správně a do 100', () => {
   many(5000, (i) => {
-    const e = gen.makeOrder(1 + (i % 3));
+    const e = gen.makeExample(1 + (i % 3));
     assert.equal(e.result, e.op === '+' ? e.a + e.b : e.a - e.b);
     assert.ok(e.a > 0 && e.b > 0 && e.result > 0 && Math.max(e.a, e.b, e.result) <= 100, JSON.stringify(e));
   });
@@ -41,7 +41,7 @@ test('příklady jsou správně a do 100', () => {
 
 test('nápověda vede ke správnému výsledku', () => {
   many(5000, (i) => {
-    const e = gen.makeOrder(1 + (i % 3));
+    const e = gen.makeExample(1 + (i % 3));
     const steps = [...gen.hint(e).matchAll(/(\d+) ([+−]) (\d+) = (\d+|\?)/g)];
     let last;
     for (const [, a, op, b, r] of steps) {
@@ -50,6 +50,20 @@ test('nápověda vede ke správnému výsledku', () => {
     }
     const tens = e.a % 10 === 0 && e.b % 10 === 0;
     assert.equal(tens ? last * 10 : last, e.result, gen.hint(e));
+  });
+});
+
+test('zmrzlinárna: ceny, bankovky i vracení vycházejí', () => {
+  many(2000, (i) => {
+    const { prices, customers } = gen.makeStand(1 + (i % 3));
+    assert.deepEqual(customers.map((c) => c.kind).sort(), ['both', 'change', 'sum']);
+    assert.equal(new Set(customers.map((c) => c.who)).size, 3);
+    for (const c of customers) {
+      assert.equal(c.flavors.length, c.kind === 'change' ? 1 : 2);
+      assert.equal(c.total, c.flavors.reduce((sum, f) => sum + prices[f], 0));
+      assert.ok(c.total < 100);
+      if (c.kind !== 'sum') assert.ok([20, 50, 100].includes(c.paid) && c.paid > c.total, JSON.stringify(c));
+    }
   });
 });
 

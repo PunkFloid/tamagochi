@@ -93,12 +93,31 @@ export const makePrice = (kind, level) => odd(...PRICES[kind][level - 1]);
 export const plus = (a, b) => ({ a, b, op: '+', result: a + b });
 export const minus = (a, b) => ({ a, b, op: '−', result: a - b });
 
-// ---------- Brigáda v dílně na korálky ----------
-// Tři objednávky a výplata. Výsledek je vždycky počet korálků, který se opravdu nasype do krabičky.
-export const ORDERS = 3;
-export function makeOrder(level, kind = ['add', 'fill', 'take'][rnd(0, 2)]) {
-  const e = makeExample(level, kind === 'add');
-  return { ...e, kind };
+// ---------- Brigáda u zmrzlinového stánku ----------
+// Tři zákazníci a výplata. Ceny kopečků platí pro celou brigádu.
+export const FLAVORS = ['vanilla', 'choco', 'strawberry', 'lemon', 'pistachio', 'blueberry'];
+export const PEOPLE = ['boy', 'girl', 'mum', 'dad', 'grandma', 'grandpa'];
+const SCOOP = [[6, 14], [12, 24], [18, 34]]; // cena kopečku podle úrovně
+const NOTES = [20, 50, 100];
+
+const shuffle = (list) => {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+
+// kind: 'sum' spočítat cenu, 'change' vrátit peníze, 'both' nejdřív cena a potom vrácení.
+export function makeStand(level) {
+  const prices = Object.fromEntries(FLAVORS.map((f) => [f, odd(...SCOOP[level - 1])]));
+  const who = shuffle(PEOPLE);
+  const customers = shuffle(['sum', 'change', 'both']).map((kind, i) => {
+    const flavors = Array.from({ length: kind === 'change' ? 1 : 2 }, () => FLAVORS[rnd(0, FLAVORS.length - 1)]);
+    const total = flavors.reduce((sum, f) => sum + prices[f], 0);
+    // platí nejmenší bankovkou nebo mincí, která je větší než cena
+    const paid = kind === 'sum' ? null : NOTES.find((n) => n > total);
+    return { who: who[i], kind, flavors, total, paid };
+  });
+  return { prices, customers };
 }
 
 // Výplata má dvě části, které se sečtou: za práci a spropitné.

@@ -179,12 +179,13 @@ export const BIG = {
     all(c, (x, y) => Math.abs(Math.hypot(x - 12, y - 12) - 7.5) < 0.8, '#e8a530', null);
     all(c, any(inLine([[9.5, 7], [9.5, 17]], 1), inLine([[14.5, 7.5], [10, 12], [14.5, 17]], 1)), P.brown, null);
   },
-  beads(c) {
-    const colors = [P.red, P.blue, P.yellow, P.green, P.purple, P.pink];
-    for (let k = 0; k < 10; k++) {
-      const a = (k / 10) * Math.PI * 2 - Math.PI / 2;
-      ellipse(c, 12 + Math.cos(a) * 8.2, 12 + Math.sin(a) * 8.2, 2.7, 2.7, colors[k % 6]);
-    }
+  icecream(c) {
+    solid(c, inPoly([[6, 12], [18, 12], [12, 23]]), '#d89a5c', '#a8683c');
+    line(c, [[8, 14], [14, 19]], 0.5, '#a8683c');
+    line(c, [[16, 14], [10, 19]], 0.5, '#a8683c');
+    solid(c, el(12, 11, 7, 4), P.pink, '#b83f68', 1, 2);
+    solid(c, el(12, 6, 5.5, 4.8), '#fff1b8', '#e8c46a', 2, 2);
+    glint(c, 9, 3);
   },
   letter(c) {
     solid(c, (x, y) => x > 2 && x < 22 && y > 2 && y < 22, P.white, P.panel, 2, 2);

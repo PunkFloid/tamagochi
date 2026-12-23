@@ -21,7 +21,7 @@ export const BADGES = [
   { id: 'trip3', icon: 'boot', name: 'Výletník', about: '3 výlety', count: 'trips', goal: 3 },
   { id: 'trip20', icon: 'boot', name: 'Cestovatel', about: '20 výletů', count: 'trips', goal: 20 },
   { id: 'game10', icon: 'yarn', name: 'Hráč', about: '10 dohraných her', count: 'games', goal: 10 },
-  { id: 'job10', icon: 'beads', name: 'Pracant', about: '10 brigád', count: 'jobs', goal: 10 },
+  { id: 'job10', icon: 'icecream', name: 'Pracant', about: '10 brigád', count: 'jobs', goal: 10 },
   { id: 'wash10', icon: 'sponge', name: 'Čistotka', about: '10 koupelí', count: 'washed', goal: 10 },
   { id: 'days7', icon: 'heart', name: 'Týden spolu', about: '7 dní od začátku', count: 'days', goal: 7 },
   { id: 'days30', icon: 'heart', name: 'Měsíc spolu', about: '30 dní od začátku', count: 'days', goal: 30 },

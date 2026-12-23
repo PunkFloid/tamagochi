@@ -527,10 +527,14 @@ ol.tasks li.current { font-weight: 700; }
 .key.primary:disabled { background: var(--panel); opacity: .6; }
 .key:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--ink); }
 /* Krabička 10 × 10 korálků */
-.beads { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; padding: 6px; background: var(--panel); border: 4px solid var(--ink); width: clamp(170px, 29vh, 250px); }
-.beads i { aspect-ratio: 1; border-radius: 50%; background: rgba(43, 33, 55, .1); }
-.beads i.a { background: var(--red); box-shadow: inset -2px -2px 0 rgba(43, 33, 55, .3); }
-.beads i.b { background: var(--blue); box-shadow: inset -2px -2px 0 rgba(43, 33, 55, .3); }
+.stand-pic { image-rendering: pixelated; display: block; width: auto; }
+.guest { height: clamp(110px, 27vh, 250px); }
+.bubble { position: relative; max-width: 520px; padding: 10px 16px; background: #fff; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+.tubs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; max-width: 480px; }
+.tub { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; background: var(--white); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); font-size: 18px; font-weight: 800; }
+.tub .stand-pic { height: clamp(52px, 11vh, 96px); }
+.tub .tag { background: var(--yellow); border: 2px solid var(--ink); padding: 1px 8px; white-space: nowrap; }
+.tub:disabled { opacity: .6; }
 /* Obchod: regál, košík a dveře jinam */
 .math-body.shop { gap: 14px; }
 .goods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; width: min(960px, 100%); }
@@ -646,8 +650,7 @@ ol.tasks li.current { font-weight: 700; }
 .end-pic img { width: 96px; height: 96px; }
 @media (orientation: portrait) {
   .with-pet .math-pet .portrait { height: 23vh; }
-  .beads { width: 23vh; }
-  .math-body.two { flex-direction: column; align-items: center; }
+    .math-body.two { flex-direction: column; align-items: center; }
   .half { flex: 0 1 auto; width: 100%; }
   .half.pad { flex: 1 1 0; max-height: 440px; }
   .maze .board, .trip .land { flex: 1 1 0; }

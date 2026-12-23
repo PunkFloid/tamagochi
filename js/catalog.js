@@ -9,7 +9,7 @@ import { el, scene, say, toast } from './ui.js';
 import { screen, refreshMeter } from './overlay.js';
 import { balance, hasCloset, spend } from './rewards.js';
 import { emit } from './progress.js';
-import { work } from './lessons.js';
+import { work } from './job.js';
 import { shop } from './shop.js';
 import { ITEMS, SLOTS, price, forSale } from './clothes.js';
 import { portrait } from './animals.js';
