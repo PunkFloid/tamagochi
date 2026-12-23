@@ -8,6 +8,7 @@ import { el } from './ui.js';
 import { screen } from './overlay.js';
 import { maze } from './game-maze.js';
 import { catching } from './game-catch.js';
+import { clouds } from './game-clouds.js';
 import { choosePairs } from './game-pairs.js';
 import { detective } from './game-detective.js';
 import { boredOf } from './pace.js';
@@ -21,6 +22,7 @@ export function chooseGame() {
     ['Bludiště', `Najdi cestu. Dveře otevře správná odpověď.`, w().toyIcon, maze],
     ['Chytání písmen', 'Chytej do košíku správné souhlásky.', 'basket', catching],
     ['Pexeso', 'Hledej dvojice slov: opaky, nebo stejný význam.', 'letter', choosePairs],
+    ['Skákání po obláčcích', 'Skákej po slovech napsaných správně.', 'cloud', clouds],
     ['Detektiv', 'Přečti si stopy a najdi, kdo mlsal.', 'magnifier', () => detective()],
   ]) {
     const bored = boredOf(data, name);

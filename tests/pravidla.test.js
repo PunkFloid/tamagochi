@@ -276,6 +276,20 @@ test('nečitelná hra se obnoví ze zálohy a nepřepíše se', () => {
   assert.equal(box.get('tamagochi.broken'), '{"pets": [{"id"');
 });
 
+test('obláčky: žádné i/y po obojetných souhláskách a chybné tvary se nedají uhodnout podle písmene', () => {
+  assert.ok(quiz.CLOUD_WORDS.length >= 30, `slov je jen ${quiz.CLOUD_WORDS.length}`);
+  const next = quiz.cloudDeck();
+  const letters = [];
+  for (let k = 0; k < 400; k++) {
+    const { good, bad } = next();
+    assert.notEqual(good.id, bad.id);
+    for (const word of [good.right, bad.wrong, bad.right]) assert.doesNotMatch(word, /[bflmpsvz][iíyý]/i);
+    assert.notEqual(bad.wrong, bad.right);
+    letters.push(`${good.soft}-${bad.soft}`);
+  }
+  for (const kind of ['false-false', 'false-true', 'true-false', 'true-true']) assert.equal(letters.filter((l) => l === kind).length, 100, kind);
+});
+
 test('sw.js má v seznamu všechny soubory hry', () => {
   const sw = readFileSync('sw.js', 'utf8');
   for (const f of readdirSync('js')) assert.ok(sw.includes(`'js/${f}'`), f);
