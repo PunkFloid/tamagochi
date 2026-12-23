@@ -332,7 +332,7 @@ async function play(name, width, height, part) {
   await fits('ukázka', '.try *');
   assert.equal((await saved()).money, 3000, 'zkoušení nic nestojí');
   assert.equal((await saved()).room.owned.length, 0);
-  for (const id of ['map', 'aqua', 'books', 'rocket', 'post', 'clock', 'picture', 'plant', 'lights', 'pillow', 'mouse', 'balloons', 'cake', 'stars', 'rug-rainbow']) {
+  for (const id of ['map', 'aqua', 'books', 'rocket', 'post', 'clock', 'picture', 'plant', 'lights', 'pillow', 'mouse', 'balloons', 'cake', 'stars', 'brush', 'rug-rainbow']) {
     if (id === 'rug-rainbow') await page.click('[data-kind=rug]');
     await page.click(`[data-id=${id}]`);
     await page.click('.buy');
@@ -346,7 +346,7 @@ async function play(name, width, height, part) {
   assert.deepEqual((await saved()).room.hidden, [], 'a zase vrátit');
   await shot('nakoupeny-pokojicek');
   const d = await saved();
-  assert.equal(d.room.owned.length, 15);
+  assert.equal(d.room.owned.length, 16);
   assert.ok(d.money > 0 && d.money < 3000);
   await home();
   await page.click('#starsBtn');
@@ -356,6 +356,20 @@ async function play(name, width, height, part) {
   await page.click('#hubClose');
   await run(9000);
   await shot('plny-pokojicek');
+
+  // kartáč: nejdřív se musí vzít, pak česá jako hlazení prstem
+  await page.click('#brushHit');
+  await run(600);
+  const cat = await page.locator('#catHit').boundingBox();
+  await page.hover('.item.brush');
+  await page.mouse.down();
+  for (let k = 0; k < 8; k++) await page.mouse.move(cat.x + cat.width * (k % 2 ? 0.2 : 0.8), cat.y + cat.height / 2, { steps: 3 });
+  await page.mouse.up();
+  await run(200);
+  assert.match(await page.textContent('#speech'), /Mám tě/);
+  await shot('cesani');
+  await page.click('#brushHit');
+  assert.equal(await page.$('.item.brush'), null, 'kartáč jde odložit');
   await page.click('#closetHit');
   await run(100);
   await shot('obleceni');

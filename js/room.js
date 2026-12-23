@@ -6,6 +6,9 @@ import { P, rect, box, shape, ellipse, sprite, inEllipse, inPoly, ICONS } from '
 import { BIG } from './icons.js';
 import { wallColors } from './seasons.js';
 
+// Střed kartáče na podlaze, vlevo před pelíškem.
+export const BRUSH = { x: -105, y: 40 };
+
 export const GROUPS = [['thing', 'Věci'], ['rug', 'Koberec'], ['wall', 'Zeď'], ['curtain', 'Závěsy'], ['bed', 'Pelíšek'], ['floor', 'Podlaha']];
 
 function big(c, name, x, y) {
@@ -152,6 +155,15 @@ export const ROOM = {
     shape(c, [x + 7, y + 17, x + 21, y + 24], inPoly([[x + 10, y + 17], [x + 7, y + 24], [x + 21, y + 24], [x + 18, y + 17]]), P.red);
     ellipse(c, x + 14, y + 12, 2, 2, P.blue);
     rect(c, x + 13, y + 25, 3, 3, P.cat);
+  } },
+
+  // Kartáč leží na podlaze. Klepnutím ho dítě vezme do ruky a zvířátko učeše (js/care.js).
+  brush: { group: 'thing', name: 'kartáč', price: 50, about: 'Leží na zemi v pokojíčku. Klepni na něj a učeš zvířátko.', area: [-117, 30, 24, 19], draw(c, ox, oy) {
+    const x = ox + BRUSH.x, y = oy + BRUSH.y;
+    box(c, x + 3, y - 3, 8, 5, P.pink); // držadlo
+    box(c, x - 11, y - 4, 16, 7, P.pink);
+    rect(c, x - 9, y - 3, 8, 1, P.white);
+    for (let i = -9; i <= 1; i += 3) rect(c, x + i, y + 3, 1, 4, P.ink); // štětiny
   } },
 
   // ---------- Koberec ----------

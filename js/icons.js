@@ -85,6 +85,12 @@ export const BIG = {
       rect(c, x - 1, y - 2, 2, 1, P.blue);
     }
   },
+  brush(c) { // kartáč na srst: oválná hlava se štětinami a držadlo
+    solid(c, inLine([[14, 9], [21, 3]], 2.4), P.pink, '#b83f68', 1, 1);
+    for (let x = 3; x <= 15; x += 3) rect(c, x, 15, 2, 6, P.ink);
+    solid(c, el(10, 12, 8.5, 5), P.pink, '#b83f68', 1, 2);
+    glint(c, 5, 8);
+  },
   drop(c) {
     solid(c, dropShape(), P.blue, '#4a8fc8', 3, 1);
     rect(c, 8, 13, 2, 4, P.white);

@@ -69,7 +69,7 @@ a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.htm
 | `js/main.js` | Zapojení tlačítek a čas, který každou vteřinu běží |
 | `js/state.js`, `js/storage.js` | Uložená hra, její záloha a převod starších verzí |
 | `js/pet.js` | Pravidla péče: jak rychle ubývá jídlo, spánek… a kdy je zvířátko smutné |
-| `js/care.js` | Krmení, hlazení, mytí, spánek a lampa |
+| `js/care.js` | Krmení, hlazení, česání kartáčem, mytí, spánek a lampa |
 | `js/shop.js`, `js/wares.js` | Obchod, placení a zásoby |
 | `js/lessons.js`, `js/mathgen.js` | Příklady, mince a ceny |
 | `js/job.js`, `js/stand.js`, `js/people.js` | Brigáda ve zmrzlinárně, kresby stánku a zákazníků |
