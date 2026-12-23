@@ -96,6 +96,7 @@ a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.htm
 | `js/kinds.js` | Kočka a pes, holka a kluk: české tvary slov |
 | `js/view.js`, `js/ui.js` | Ukazatele, tlačítka, hlášky, přetahování |
 | `js/setup.js`, `js/parent.js`, `js/limit.js` | První spuštění, rodičovské nastavení, denní režim |
+| `js/emca.js`, `js/emca-read.js`, `ios/Kocicka/EmcaLink.swift` | Propojení s Emčiným dnem (nesplněné úkoly zkracují hraní) |
 | `js/sound.js` | Zvuky (vyrábí se ve hře, žádné soubory) |
 | `sw.js` | Aby webová verze fungovala bez internetu |
 | `tests/` | Automatické zkoušky |
@@ -143,6 +144,20 @@ Hra má dva režimy: **Bez limitů** (výchozí) a **S limity**. Přepíná je r
 - Rozdělaná hra se nechá ještě 2 minuty dohrát.
 
 Všechna čísla jsou nahoře v `js/limit.js`.
+
+### Propojení s Emčiným dnem
+
+Jen v aplikaci na iPadu a jen s limity. Zapíná se ve stejném rodičovském nastavení a přihlašuje se dětským účtem.
+Hra si z Emčina dne jen čte, co dnes chybí splnit (povinnosti i přepínatelné úkoly), nic tam nezapisuje:
+
+- Všechno splněné: zvířátko vydrží 15 minut hraní místo 10. Každý nesplněný úkol ubere 5 minut.
+- Tři a víc nesplněných úkolů: hrát se nedá, dokud Emča něco nesplní. Spát zvířátko může.
+- Když se stav během dne změní, odehrané minuty zůstanou a přepočítá se jen zbytek. Hodina spánku platí dál.
+- Při nemoci se žádný úkol nepočítá, takže platí 15 minut.
+- Když se dnešní úkoly ještě nepodařilo načíst (třeba bez internetu), platí běžných 10 minut.
+
+Úkoly se načtou po otevření hry, po návratu do ní a pak každé 2 minuty. Čísla jsou nahoře v `js/emca.js`.
+Skript `js/emca-read.js` čte nástěnku emca-app, takže při změně jejího vzhledu ho je potřeba zkontrolovat.
 
 ## Kompletní zvířátko
 
