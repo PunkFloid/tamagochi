@@ -107,6 +107,12 @@ export function catalog(name, kind = DEPARTMENTS[name].kinds[0][0]) {
   side.append(kinds, list);
   body.append(view, side);
   let picked = null; // zboží, které si dítě zkouší
+  const pics = new Map(); // obrázky v nabídce se nekreslí znovu při každém klepnutí
+  const pic = (id) => {
+    const key = id + JSON.stringify(game.pet.wear);
+    if (!pics.has(key)) pics.set(key, d.pic(id));
+    return pics.get(key);
+  };
 
   for (const [id, label] of d.kinds) {
     const b = el('button', '', label);
@@ -142,7 +148,7 @@ export function catalog(name, kind = DEPARTMENTS[name].kinds[0][0]) {
       : `<span class="tag${d.price(id) > balance() ? ' far' : ''}">${d.price(id)}&nbsp;Kč</span>`;
     const b = el('button', `ware${id === picked ? ' picked' : ''}${using ? ' using' : ''}`, `<span class="pic"></span><b>${d.name(id)}</b>${state}`);
     b.dataset.id = id;
-    b.querySelector('.pic').append(d.pic(id));
+    b.querySelector('.pic').append(pic(id));
     b.addEventListener('click', () => tap(id));
     return b;
   }
@@ -186,9 +192,9 @@ export function catalog(name, kind = DEPARTMENTS[name].kinds[0][0]) {
       grid.append(...some.map(card));
       list.append(el('h3', '', title), grid);
     }
-    const pic = el('div', 'try-pic');
-    pic.append(d.preview(picked));
-    view.replaceChildren(pic, action(bought));
+    const big = el('div', 'try-pic');
+    big.append(d.preview(picked));
+    view.replaceChildren(big, action(bought));
     list.scrollTop = top;
   }
   show();

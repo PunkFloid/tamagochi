@@ -4,10 +4,9 @@ import * as sound from './sound.js';
 import { portrait } from './animals.js';
 import { data, game, w } from './state.js';
 import { el, noLoupe } from './ui.js';
-import { screen, later, remember } from './overlay.js';
+import { screen, later, laterEnd, remember } from './overlay.js';
 import { cloudDeck } from './quiz.js';
 import { tally } from './rewards.js';
-import { emit } from './progress.js';
 import { ALLOWED, won } from './game-end.js';
 import { gameLevel } from './goals.js';
 
@@ -117,7 +116,6 @@ export function clouds() {
     if (busy) return;
     busy = true;
     mistakes++;
-    if (mistakes === 1) emit('miss-cz');
     const home = feet;
     move(400, (p) => stand(between(home, c.at, p, 0.1)), () => {
       sound.wrong();
@@ -139,7 +137,7 @@ export function clouds() {
     sound.star();
     // Kdo vyskočí až nahoru napoprvé, procvičil si češtinu.
     if (!mistakes) tally('cz');
-    later(900, () => won({
+    laterEnd(900, () => won({
       clean: mistakes <= 1, win: mistakes <= ALLOWED[level - 1], event: 'clouds', title: 'Skákání po obláčcích', again: clouds,
       text: `${w().name} ${w().g('vyskákala', 'vyskákal')} až nahoru${mistakes ? '!' : ' a ani jednou nespadl' + w().g('a', '') + '!'}`,
     }));

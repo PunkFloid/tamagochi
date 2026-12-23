@@ -102,6 +102,7 @@ a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.htm
 | `js/icons.js`, `js/px.js` | Ikony, barvy a pomůcky pro pixelovou grafiku |
 | `js/kinds.js` | Kočka a pes, holka a kluk: české tvary slov |
 | `js/view.js`, `js/ui.js` | Ukazatele, tlačítka, hlášky, přetahování |
+| `js/ticker.js` | Časování kreslení, ať iPad mezi snímky odpočívá |
 | `js/setup.js`, `js/parent.js`, `js/limit.js` | První spuštění, rodičovské nastavení, denní režim |
 | `js/emca.js`, `js/emca-read.js`, `ios/Kocicka/EmcaLink.swift` | Propojení s Emčiným dnem (nesplněné úkoly zkracují hraní) |
 | `js/sound.js` | Zvuky (vyrábí se ve hře, žádné soubory) |
@@ -121,7 +122,7 @@ Po každém nahrání na GitHub se samy spustí zkoušky (záložka **Actions**)
 i převod staré uložené hry a pak projdou celou hru v prohlížeči naležato i nastojato.
 Na počítači: `npm test` a `npm run test:hra` (co je k tomu potřeba, je na začátku `tests/hra.js`).
 
-Průchod hrou je rozdělený na šest částí, které na GitHubu běží naráz. Jednu část spustíš `CAST=2 npm run test:hra`.
+Průchod hrou je rozdělený na sedm částí, které na GitHubu běží naráz. Jednu část spustíš `CAST=2 npm run test:hra`.
 Když přidáš další, připiš ji i do `.github/workflows/zkousky.yml`.
 
 ### Začít hru znovu

@@ -41,7 +41,9 @@ export function render() {
   for (const s of Pet.STATS) {
     const v = Pet.value(pet, s.key);
     const e = statEls[s.key];
-    e.querySelector('.fill').style.width = v + '%';
+    // Po celých procentech: proužek má asi 100 bodů, takže menší posun není vidět, ale stránka by se kvůli němu přepočítávala.
+    const wide = Math.round(v) + '%', fill = e.querySelector('.fill');
+    if (fill.style.width !== wide) fill.style.width = wide;
     e.classList.toggle('low', v < 25);
     e.classList.toggle('mid', v >= 25 && v < 50);
   }
@@ -54,7 +56,7 @@ export function render() {
   scene.setDirt((50 - pet.stats.clean) / 35);
 
   write($('petName'), pet.name);
-  $('petName').style.setProperty('--len', pet.name.length);
+  if ($('petName').style.getPropertyValue('--len') !== String(pet.name.length)) $('petName').style.setProperty('--len', pet.name.length);
   write($('starsCount'), `${balance()} Kč`);
   // Kolik je doma zásob: porce jídla a koupele se šamponem.
   for (const [action, n] of [['feed', foodCount(data.stock)], ['wash', data.stock.shampoo]]) {

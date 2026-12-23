@@ -39,20 +39,23 @@ export function currentTask(done) {
 // ---------- Čekací úkoly ----------
 // Nedají se splnit hned: až po nějaké době (minutes), nebo až další den (nextDay).
 // Běží vedle obyčejných úkolů, vždy jen jeden.
+// text = dokud se čeká, now = když už splnit jde ("Zítra ho umyj" by druhý den nedávalo smysl)
 export const WAIT_TASKS = [
-  { id: 'wait-food', minutes: 15, event: 'fed', text: (p) => `Vrať se za čtvrt hodiny a nakrm ${p.acc}.` },
-  { id: 'wait-pet', minutes: 60, event: 'petted', text: (p) => `Za hodinu přijď ${p.acc} pohladit.` },
-  { id: 'wait-play', minutes: 180, event: 'played', text: (p) => `Za 3 hodiny si zase přijď hrát. ${p.name} se bude těšit.` },
-  { id: 'wait-hello', nextDay: true, event: 'cat-tap', text: (p) => `Zítra přijď ${p.acc} pozdravit.` },
-  { id: 'wait-wash', nextDay: true, event: 'washed', text: (p) => `Zítra ${p.acc} umyj.` },
-  { id: 'wait-sleep', nextDay: true, event: 'slept', text: (p) => `Zítra ${p.acc} ulož ke spánku.` },
-  { id: 'wait-pet2', minutes: 30, event: 'petted', text: (p) => `Za půl hodiny přijď ${p.acc} zase pomazlit.` },
-  { id: 'wait-count', minutes: 120, event: 'solved', times: 3, text: () => `Za 2 hodiny se vrať a vyřeš 3 příklady na první pokus.` },
-  { id: 'wait-feed2', nextDay: true, event: 'fed', times: 2, text: (p) => `Zítra ${p.acc} dvakrát nakrm.` },
-  { id: 'wait-coins', nextDay: true, event: 'paid-min', text: () => `Zítra zaplať v obchodě co nejmenším počtem mincí.` },
-  { id: 'wait-count5', nextDay: true, event: 'solved', times: 5, text: () => `Zítra vyřeš 5 příkladů na první pokus.` },
-  { id: 'wait-count10', nextDay: true, event: 'solved', times: 10, text: () => `Zítra tě čeká velká výzva: 10 příkladů správně na první pokus.` },
+  { id: 'wait-food', minutes: 15, event: 'fed', text: (p) => `Vrať se za čtvrt hodiny a nakrm ${p.acc}.`, now: (p) => `Nakrm ${p.acc}.` },
+  { id: 'wait-pet', minutes: 60, event: 'petted', text: (p) => `Za hodinu přijď ${p.acc} pohladit.`, now: (p) => `Pohlaď ${p.acc}.` },
+  { id: 'wait-play', minutes: 180, event: 'played', text: (p) => `Za 3 hodiny si zase přijď hrát. ${p.name} se bude těšit.`, now: (p) => `Zahrajte si. ${p.name} se těší.` },
+  { id: 'wait-hello', nextDay: true, event: 'cat-tap', text: (p) => `Zítra přijď ${p.acc} pozdravit.`, now: (p) => `Pozdrav ${p.acc}.` },
+  { id: 'wait-wash', nextDay: true, event: 'washed', text: (p) => `Zítra ${p.acc} umyj.`, now: (p) => `Umyj ${p.acc}.` },
+  { id: 'wait-sleep', nextDay: true, event: 'slept', text: (p) => `Zítra ${p.acc} ulož ke spánku.`, now: (p) => `Ulož ${p.acc} ke spánku.` },
+  { id: 'wait-pet2', minutes: 30, event: 'petted', text: (p) => `Za půl hodiny přijď ${p.acc} zase pomazlit.`, now: (p) => `Pomazli ${p.acc}.` },
+  { id: 'wait-count', minutes: 120, event: 'solved', times: 3, text: () => `Za 2 hodiny se vrať a vyřeš 3 příklady na první pokus.`, now: () => `Vyřeš 3 příklady na první pokus.` },
+  { id: 'wait-feed2', nextDay: true, event: 'fed', times: 2, text: (p) => `Zítra ${p.acc} dvakrát nakrm.`, now: (p) => `Dvakrát ${p.acc} nakrm.` },
+  { id: 'wait-coins', nextDay: true, event: 'paid-min', text: () => `Zítra zaplať v obchodě co nejmenším počtem mincí.`, now: () => `Zaplať v obchodě co nejmenším počtem mincí.` },
+  { id: 'wait-count5', nextDay: true, event: 'solved', times: 5, text: () => `Zítra vyřeš 5 příkladů na první pokus.`, now: () => `Vyřeš 5 příkladů na první pokus.` },
+  { id: 'wait-count10', nextDay: true, event: 'solved', times: 10, text: () => `Zítra tě čeká velká výzva: 10 příkladů správně na první pokus.`, now: () => `Velká výzva: vyřeš 10 příkladů na první pokus.` },
 ];
+
+export const waitText = (task, x, ready) => (ready ? task.now : task.text)(x);
 
 export function currentWait(done) {
   return WAIT_TASKS.find((t) => !done.includes(t.id)) || null;

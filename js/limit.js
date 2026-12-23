@@ -124,7 +124,10 @@ export function advance(pet, now = Date.now(), playing = false) {
     if (pet.asleep && pet.overplay) pet.overplay *= before < 100 ? (100 - s.energy) / (100 - before) : 0;
 
     // Ráno v 9:00 noc končí. V 19:30 končí denní spánek, protože před nocí je koupel.
-    if (next === change && phase(next) !== 'night') pet.asleep = false;
+    if (next === change && phase(next) !== 'night') {
+      if (pet.asleep) pet.wet = false; // za noc uschne
+      pet.asleep = false;
+    }
     if (s.energy <= 0) pet.tired = true;
     else if (s.energy >= RESTED) pet.tired = false;
     t = next;
@@ -185,7 +188,7 @@ const clock = (t) => { const d = new Date(Math.ceil(t / MIN) * MIN); return `${d
 export function notice(pet, x, now = Date.now(), shampoo = 1) {
   if (!on) return null;
   if (pet.asleep) return { icon: 'moon', text: `${x.name} spí. Vzbudí se v ${clock(wakesAt(pet, now))}.` };
-  if (pet.wet && stage(pet, now)) return { icon: 'towel', text: `${x.name} je ještě ${x.g('mokrá', 'mokrý')}. Klepni na Umýt a osuš ${x.g('ji', 'ho')} ručníkem.` };
+  if (pet.wet && !['tasks', null].includes(stage(pet, now))) return { icon: 'towel', text: `${x.name} je ještě ${x.g('mokrá', 'mokrý')}. Klepni na Umýt a osuš ${x.g('ji', 'ho')} ručníkem.` };
   return {
     bath: shampoo
       ? { icon: 'sponge', text: `Je čas jít spát. ${x.name} se ale nejdřív potřebuje umýt.` }

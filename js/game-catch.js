@@ -5,7 +5,7 @@ import { icon } from './px.js';
 import { portrait } from './animals.js';
 import { data, game } from './state.js';
 import { el, noLoupe } from './ui.js';
-import { screen, later } from './overlay.js';
+import { screen, later, laterEnd } from './overlay.js';
 import { catchRound, kindOf, kindPlural } from './quiz.js';
 import { ALLOWED, won } from './game-end.js';
 import { gameLevel } from './goals.js';
@@ -137,7 +137,7 @@ export function catching() {
     if (got >= GOAL) {
       running = false;
       const list = [...new Set(caughtList)].join(', ');
-      return later(600, () => won({
+      return laterEnd(600, () => won({
         clean: mistakes <= 1, win: mistakes <= ALLOWED[level - 1], event: 'catch', title: 'Chytání písmen', again: catching,
         text: `${mistakes ? 'Košík je plný.' : 'Košík je plný a bez jediné chyby!'} Souhlásky v košíku: ${list}.`,
       }));

@@ -18,6 +18,13 @@ export const setOnClosed = (fn) => { onClosed = fn; };
 
 export const isOpen = () => !root.hidden;
 
+// Dohraná hra: odměna přijde po krátké pauze. Kdo mezitím klepne na Domů, o ni nepřijde.
+let ending = null;
+export function laterEnd(ms, fn) {
+  ending = () => { ending = null; fn(); };
+  later(ms, () => ending?.());
+}
+
 export function later(ms, fn) {
   const t = token;
   setTimeout(() => { if (t === token) fn(); }, ms);
@@ -27,13 +34,18 @@ function clear() {
   token++;
   onLeave?.();
   onLeave = null;
+  ending = null;
+  // Paměť velkých obrázků se uvolní hned. Safari ji jinak drží, dokud se samo nerozhodne uklidit.
+  for (const cv of root.querySelectorAll('canvas')) cv.width = cv.height = 0;
   root.innerHTML = '';
 }
 
 export function close() {
   if (!isOpen()) return;
+  ending?.();
   clear();
   root.hidden = true;
+  document.body.classList.remove('covered');
   scene.pause(false);
   game.mode = 'idle';
   onClosed();
@@ -48,10 +60,11 @@ export function screen(title, { step = '', cls = '', leave = null, tabs = null }
   onLeave = leave;
   game.mode = 'busy';
   root.hidden = false;
+  document.body.classList.add('covered'); // zastaví pohyb v pokojíčku pod hrou
   scene.pause(true); // pod hrou není pokojíček vidět, tak se nekreslí
   const head = el('header', 'math-head');
   const back = el('button', 'math-btn', '✕ Domů');
-  back.addEventListener('click', () => { sound.click(); close(); });
+  back.addEventListener('click', () => { sound.click(); if (ending) ending(); else close(); });
   head.append(back, el('h2', '', `${title}${step ? `<small>${step}</small>` : ''}`), el('div', 'math-stars', meter()));
   const body = el('div', 'math-body ' + cls);
   root.append(head);

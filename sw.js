@@ -46,6 +46,7 @@ const FILES = [
   'js/storage.js',
   'js/sun.js',
   'js/tasks.js',
+  'js/ticker.js',
   'js/trip.js',
   'js/ui.js',
   'js/view.js',
@@ -73,8 +74,10 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     fetch(e.request)
       .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        if (res.ok) { // chybová stránka nesmí přepsat uloženou kopii
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copy));
+        }
         return res;
       })
       .catch(() => caches.match(e.request, { ignoreSearch: true }))

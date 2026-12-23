@@ -36,10 +36,15 @@ function hush() {
 }
 
 // Bublina sedí vpravo vedle hlavy a jde se zvířátkem, když se přesouvá do pelíšku.
+// Přepisuje se, jen když se zvířátko pohnulo.
+let placed = '';
 function place() {
   const b = $('speech');
   const s = stage.getBoundingClientRect();
   const cat = scene.catRect();
+  const key = [cat.right, cat.top, cat.height, s.left, s.top, s.width].join();
+  if (key === placed) return;
+  placed = key;
   const left = cat.right - s.left - 6;
   b.style.left = left + 'px';
   b.style.maxWidth = Math.max(180, Math.min(340, s.width - left - 10)) + 'px';
@@ -55,6 +60,7 @@ export function say(name, text, ms = 3500) {
   b.querySelector('span').textContent = text;
   b.hidden = false;
   scene.speaking(true);
+  placed = '';
   place();
   follow = setInterval(place, 60);
   speechTimer = setTimeout(hush, ms);
@@ -77,20 +83,21 @@ export function local(pt) {
   return { x: pt.x - r.left, y: pt.y - r.top };
 }
 
-export function fx(pt, name, cls = '', vars = {}) {
+// over = okno přes celou obrazovku, když má být efekt vidět nad ním
+export function fx(pt, name, cls = '', vars = {}, over = null) {
   const e = el('div', 'fx ' + cls, icon(name));
-  const p = local(pt);
+  const p = over ? pt : local(pt);
   e.style.left = p.x + 'px';
   e.style.top = p.y + 'px';
   for (const [k, v] of Object.entries(vars)) e.style.setProperty(k, v);
-  layer.appendChild(e);
+  (over || layer).appendChild(e);
   setTimeout(() => e.remove(), 1300);
 }
 
-export function starBurst(pt) {
+export function starBurst(pt, over = null) {
   for (let i = 0; i < 10; i++) {
     const a = (Math.PI * 2 * i) / 10;
-    fx(pt, i % 2 ? 'star' : 'spark', 'star', { '--dx': Math.cos(a) * 140 + 'px', '--dy': Math.sin(a) * 110 + 'px' });
+    fx(pt, i % 2 ? 'star' : 'spark', 'star', { '--dx': Math.cos(a) * 140 + 'px', '--dy': Math.sin(a) * 110 + 'px' }, over);
   }
 }
 

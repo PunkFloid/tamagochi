@@ -6,7 +6,7 @@ import * as limit from './limit.js';
 import { icon } from './px.js';
 import { data, game, save, w } from './state.js';
 import { $, scene, starBurst, toast } from './ui.js';
-import { SAVE_GOAL, TASKS, WAIT_TASKS, currentWait, readyAt, whenText } from './tasks.js';
+import { SAVE_GOAL, TASKS, currentWait, readyAt, waitText, whenText } from './tasks.js';
 import { dailyTasks, dayKey } from './daily.js';
 import { forSale } from './clothes.js';
 import { newTask, repeatTask, taskDone } from './pace.js';
@@ -81,12 +81,12 @@ export function renderTaskCard() {
   card.hidden = !s && !wait;
   if (card.hidden) return;
   if (!s) {
-    card.innerHTML = `<span class="badge">${icon('clock')}</span><span>${wait.task.text(w())}${progressText(wait.task)}<small>Půjde splnit ${whenText(wait.at)}.</small></span>`;
+    card.innerHTML = `<span class="badge">${icon('clock')}</span><span>${waitText(wait.task, w(), false)}${progressText(wait.task)}<small>Půjde splnit ${whenText(wait.at)}.</small></span>`;
     return;
   }
   const { t, kind } = s;
   const note = { wait: '<small>Čekací úkol: už ho můžeš splnit!</small>', day: '<small>Dnešní úkol</small>', repeat: '<small>Úkol na zopakování</small>', main: '' }[kind];
-  card.innerHTML = `<span class="badge">${icon(kind === 'wait' ? 'clock' : t.icon)}</span><span>${t.text(w())}${progressText(t, { day: data.daily, repeat: data.repeat }[kind] || data.tasks)}${note}</span>`;
+  card.innerHTML = `<span class="badge">${icon(kind === 'wait' ? 'clock' : t.icon)}</span><span>${kind === 'wait' ? waitText(t, w(), true) : t.text(w())}${progressText(t, { day: data.daily, repeat: data.repeat }[kind] || data.tasks)}${note}</span>`;
 }
 
 // Hlídá, jestli se mezitím nezměnilo, co má být na kartě (třeba dozrál čekací úkol).
@@ -104,9 +104,10 @@ export function watchTasks() {
 }
 
 // ---------- Zprávy ----------
-// Ukazují se jedna po druhé a jen když je vidět pokojíček.
+// Ukazují se jedna po druhé a jen když je vidět pokojíček. Pod otevřeným oknem by si jich nikdo nevšiml.
+const covered = () => !!document.querySelector('.overlay:not([hidden])');
 export function showNews() {
-  if (newsTimer || game.mode !== 'idle' || !news.length) return;
+  if (newsTimer || game.mode !== 'idle' || !news.length || covered()) return;
   const { text, star, icon: name } = news.shift();
   const card = $('taskCard');
   card.hidden = false;

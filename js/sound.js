@@ -14,9 +14,15 @@ function awake() {
   restTimer = setTimeout(() => ctx.suspend(), QUIET);
 }
 
+// Hra se schovala: na nic se nečeká a zvukový obvod se uspí hned.
+export function rest() {
+  clearTimeout(restTimer);
+  ctx?.suspend();
+}
+
 export function setEnabled(on) {
   enabled = on;
-  if (!on) { clearTimeout(restTimer); ctx?.suspend(); }
+  if (!on) rest();
 }
 
 export function unlock() {
@@ -80,12 +86,18 @@ function chime(freq, t, { type = 'sine', peak = 0.2, hold = 0.05, release = 0.3,
   }
 }
 
-function noiseBuffer(seconds) {
-  const len = Math.floor(ctx.sampleRate * seconds);
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-  return buf;
+// Šum pro předení a křupání. Vyrobí se jednou a pokaždé se z něj přehraje jiný kousek.
+let noise = null;
+function noiseSource(t, seconds) {
+  if (noise?.sampleRate !== ctx.sampleRate) {
+    noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = noise;
+  src.start(t, Math.random() * (2 - seconds), seconds);
+  return src;
 }
 
 // Kdo mluví: kočka mňouká, pes štěká. Holka má vyšší hlas, kluk hlubší.
@@ -163,8 +175,7 @@ export function purr(seconds = 1.2) {
     return;
   }
   const t = ctx.currentTime;
-  const src = ctx.createBufferSource();
-  src.buffer = noiseBuffer(seconds);
+  const src = noiseSource(t, seconds);
   const lp = ctx.createBiquadFilter();
   lp.type = 'lowpass';
   lp.frequency.value = 180;
@@ -177,9 +188,7 @@ export function purr(seconds = 1.2) {
   lfo.connect(lfoGain).connect(am.gain);
   const g = envGain(t, 0.15, seconds - 0.4, 0.25, 0.5);
   src.connect(lp).connect(am).connect(g);
-  src.start(t);
   lfo.start(t);
-  src.stop(t + seconds);
   lfo.stop(t + seconds);
 }
 
@@ -188,14 +197,12 @@ export function crunch() {
   if (!ready()) return;
   for (let i = 0; i < 3; i++) {
     const t = ctx.currentTime + i * 0.14;
-    const src = ctx.createBufferSource();
-    src.buffer = noiseBuffer(0.08);
+    const src = noiseSource(t, 0.08);
     const hp = ctx.createBiquadFilter();
     hp.type = 'bandpass';
     hp.frequency.value = 1500 + Math.random() * 800;
     const g = envGain(t, 0.005, 0.02, 0.05, 0.25);
     src.connect(hp).connect(g);
-    src.start(t);
   }
 }
 

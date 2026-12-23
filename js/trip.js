@@ -3,7 +3,8 @@
 
 import * as Pet from './pet.js';
 import * as limit from './limit.js';
-import { P, rect, ellipse, shape, inEllipse, inPoly, icon, without } from './px.js';
+import { P, rect, hills, ellipse, shape, inEllipse, inPoly, icon, without } from './px.js';
+import { ticker } from './ticker.js';
 import { drawAnimal } from './animals.js';
 import { drawGirl, drawLeash } from './girl.js';
 import { season } from './seasons.js';
@@ -36,10 +37,7 @@ function drawLand(c, cam, t) {
   if (sky.night) shape(c, [179, 15, 201, 37], without(inEllipse(190, 26, 10, 10), inEllipse(195, 23, 9, 9)), P.yellow);
   else ellipse(c, 190, 26, 11, 11, sky.phase === 'golden' ? P.cat : P.yellow);
   // vzdálené kopce se posouvají pomaleji
-  for (let x = 0; x < W; x++) {
-    const h = 24 + Math.round(Math.sin((x + cam * 0.3) / 38) * 11);
-    rect(c, x, GROUND - h, 1, h + 4, land.far);
-  }
+  hills(c, W, GROUND, (x) => 24 + Math.round(Math.sin((x + cam * 0.3) / 38) * 11), land.far, 4);
   rect(c, 0, GROUND, W, H - GROUND, land.near);
   rect(c, 0, GROUND, W, 1, P.ink);
   rect(c, 0, 158, W, 20, land.path);
@@ -103,9 +101,7 @@ export function trip() {
   let face = 'happy';
 
   function draw(t) {
-    if (!running) return;
-    requestAnimationFrame(draw);
-    if (t - last < (x < target ? 50 : 120)) return; // když se čeká na odpověď, stačí pomaleji
+    if (!running) return null;
     const dt = Math.min(100, t - last);
     last = t;
     const walking = x < target;
@@ -123,6 +119,7 @@ export function trip() {
     c.restore();
     drawLeash(c, hand, { x: px - 12 * SMALL, y: 172 + hop - 32 * SMALL });
     if (!walking && arrived) { const f = arrived; arrived = null; f(); }
+    return x < target ? 50 : 120; // když se čeká na odpověď, stačí pomaleji
   }
 
   function walk() {
@@ -158,6 +155,6 @@ export function trip() {
   }
 
   walk();
-  requestAnimationFrame(draw);
+  ticker(draw);
   return true;
 }
