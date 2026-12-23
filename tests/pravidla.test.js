@@ -28,6 +28,7 @@ globalThis.localStorage = {
 };
 const storage = await import('../js/storage.js');
 const limit = await import('../js/limit.js');
+const emca = await import('../js/emca.js');
 const pace = await import('../js/pace.js');
 const { PERSON } = await import('../js/people.js');
 const { forSale, price } = await import('../js/clothes.js');
@@ -306,6 +307,59 @@ test('s limity: 10 minut hraní unaví, zavřená hra ne', () => {
   assert.equal(limit.stage(pet, T(12, 6)), 'nap');
   for (const a of ['feed', 'play', 'trip', 'job', 'wash']) assert.equal(limit.allows(pet, a, T(12, 6)), false);
   assert.ok(limit.allows(pet, 'sleep', T(12, 6)));
+});
+
+test('s Emčiným dnem: 15 minut hraní, každý nesplněný úkol ubere 5', () => {
+  const day = (missing, sick = false) => emca.report({ state: 'ok', day: '2026-12-22', missing, sick });
+  emca.setOn(true);
+  assert.equal(emca.playMinutes(T(10)), 10, 'dokud se úkoly nenačtou, platí běžný limit');
+  day([]);
+  assert.equal(emca.playMinutes(T(10)), 15);
+  assert.equal(emca.playMinutes(T(10, 0, 23)), 10, 'včerejší stav dnes neplatí');
+  let pet = petAt(T(10));
+  playUntil(pet, T(10, 14));
+  assert.equal(limit.stage(pet, T(10, 14)), null);
+  playUntil(pet, T(10, 15) + 2000);
+  assert.equal(limit.stage(pet, T(10, 16)), 'nap');
+
+  // odehrané minuty zůstanou, i když se úkoly mezitím změní
+  pet = petAt(T(10));
+  day(['Ustlat postel']);
+  playUntil(pet, T(10, 5));
+  near(pet.stats.energy, 50);
+  day([]);
+  limit.advance(pet, T(10, 5) + 1000, true);
+  near(pet.stats.energy, 100 * 10 / 15);
+
+  // přepnutím úkolu tam a zpátky se žádné minuty nezískají
+  pet = petAt(T(10));
+  playUntil(pet, T(10, 15) + 2000);
+  day(['a', 'b']);
+  playUntil(pet, T(10, 15) + 4000);
+  day([]);
+  playUntil(pet, T(10, 15) + 6000);
+  assert.equal(limit.stage(pet, T(10, 16)), 'nap');
+  near(pet.stats.energy, 0);
+  // hodina spánku ho doplní úplně
+  pet.asleep = true;
+  limit.advance(pet, T(11, 17), false);
+  near(pet.stats.energy, 100);
+  near(pet.overplay, 0, 0.01);
+
+  // tři nesplněné: nehraje se, dokud se něco nesplní
+  pet = petAt(T(10), 40);
+  day(['Ustlat postel', 'Vysát <gauč>', 'c', 'd', 'e']);
+  assert.equal(emca.playMinutes(T(10)), 0);
+  assert.equal(limit.stage(pet, T(10)), 'tasks');
+  assert.match(limit.notice(pet, words(null), T(10)).text, /Ustlat postel, Vysát &#60;gauč&#62;, c a další \(2\)/);
+  assert.equal(limit.allows(pet, 'play', T(10)), false);
+  Pet.getMuddy(pet);
+  for (const a of ['feed', 'play', 'trip', 'shop', 'wash', 'sleep']) assert.equal(limit.allows(pet, a, T(10)), false, 's nulou nejde nic');
+  assert.equal(limit.stage(pet, T(20)), 'bath', 'večer platí koupel a spánek');
+  day(['a', 'b', 'c', 'd'], true);
+  assert.equal(emca.playMinutes(T(10)), 15, 'při nemoci se úkoly nepočítají');
+  emca.setOn(false);
+  assert.equal(emca.playMinutes(T(10)), 10);
 });
 
 test('po výletě je zvířátko špinavé a jde umýt i unavené s limity', () => {

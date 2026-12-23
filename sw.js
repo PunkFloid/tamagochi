@@ -15,6 +15,7 @@ const FILES = [
   'js/clothes.js',
   'js/daily.js',
   'js/diary.js',
+  'js/emca.js', 'js/emca-read.js',
   'js/girl.js',
   'js/games.js', 'js/game-maze.js', 'js/game-catch.js', 'js/game-pairs.js', 'js/game-end.js', 'js/question.js',
   'js/icons.js',

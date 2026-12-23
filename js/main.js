@@ -4,6 +4,7 @@
 import * as Pet from './pet.js';
 import * as sound from './sound.js';
 import * as limit from './limit.js';
+import * as emca from './emca.js';
 import { icon } from './px.js';
 import { data, game, save, w } from './state.js';
 import { $, scene, setIcon, toast, say } from './ui.js';
@@ -138,6 +139,7 @@ function loop() {
   const { pet } = game;
   if (!pet) return;
   const now = Date.now();
+  emca.checkSometimes(now);
   passTime(now);
   followStage(now);
 
@@ -212,7 +214,7 @@ function start(firstTime = false) {
 document.addEventListener('visibilitychange', () => {
   if (!game.pet) return;
   if (document.hidden) save();
-  else loop();
+  else { emca.check(); loop(); } // Emča se mohla vrátit z Emčina dne, kde něco splnila
 });
 window.addEventListener('pagehide', save);
 

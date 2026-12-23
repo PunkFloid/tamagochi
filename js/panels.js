@@ -2,6 +2,7 @@
 
 import * as sound from './sound.js';
 import * as limit from './limit.js';
+import * as emca from './emca.js';
 import { icon } from './px.js';
 import { data, game, w } from './state.js';
 import { $, el } from './ui.js';
@@ -25,6 +26,10 @@ export function openHub(name = 'tasks', message = '') {
   if (limit.bedtime() && name !== 'tasks') {
     name = 'tasks';
     message = 'Večer a v noci už se jen spí. Ráno se sem můžeš vrátit.';
+  }
+  if (limit.stage(game.pet) === 'tasks' && name !== 'tasks') {
+    name = 'tasks';
+    message = 'Nejdřív splň úkoly v Emčině dni.';
   }
   const same = tab === name && !$('hubPanel').hidden;
   tab = name;
@@ -61,6 +66,7 @@ function tasksTab() {
   if (old) list.append(row('current', icon(old.icon), `${old.text(x)}${progressText(old, data.repeat)}<small>Úkol na zopakování</small>`));
   const out = [list];
   if (limit.isOn()) out.push(el('p', 'small', `Dnes vyděláno na brigádách, hrách a výletech: ${today(data).earned} Kč. Nejvýš to může být ${EARN_PER_DAY} Kč.`));
+  if (limit.isOn() && emca.isOn()) out.push(el('p', 'small', emca.summary()));
   if (day) {
     const today = el('ol', 'tasks');
     for (const t of day.tasks) {

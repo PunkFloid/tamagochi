@@ -1,6 +1,7 @@
 // Pro rodiče: denní režim a úplný restart hry.
 
 import * as limit from './limit.js';
+import * as emca from './emca.js';
 import * as sound from './sound.js';
 import { resetGame } from './state.js';
 import { $, holdButton } from './ui.js';
@@ -32,6 +33,12 @@ function showSettings() {
   $('parentSettings').hidden = false;
   $('limitsOff').classList.toggle('selected', !limit.isOn());
   $('limitsOn').classList.toggle('selected', limit.isOn());
+  $('emcaBox').hidden = !limit.isOn();
+  $('emcaChoice').hidden = !emca.available();
+  $('emcaOff').classList.toggle('selected', !emca.isOn());
+  $('emcaOn').classList.toggle('selected', emca.isOn());
+  $('emcaLogin').hidden = !emca.available() || !emca.isOn();
+  $('emcaText').innerHTML = emca.parentText();
 }
 
 function closeParent() {
@@ -53,4 +60,9 @@ $('parentGate').addEventListener('submit', (e) => {
 for (const [id, on] of [['limitsOff', false], ['limitsOn', true]]) {
   $(id).addEventListener('click', () => { sound.click(); limit.setOn(on); showSettings(); });
 }
+for (const [id, on] of [['emcaOff', false], ['emcaOn', true]]) {
+  $(id).addEventListener('click', () => { sound.click(); if (on !== emca.isOn()) emca.setOn(on); });
+}
+$('emcaLogin').addEventListener('click', () => { sound.click(); emca.login(); });
+emca.setOnChange(() => { if (!$('parentPanel').hidden && !$('parentSettings').hidden) showSettings(); });
 for (const id of ['parentCancel', 'parentClose']) $(id).addEventListener('click', closeParent);

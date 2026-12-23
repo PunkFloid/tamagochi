@@ -28,7 +28,9 @@ struct GameView: UIViewRepresentable {
         // Hra pozná, že běží jako aplikace.
         config.userContentController.addUserScript(WKUserScript(
             source: "window.nativeApp = true;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        config.userContentController.add(context.coordinator.emca, name: "emca")
         let web = WKWebView(frame: .zero, configuration: config)
+        context.coordinator.emca.attach(to: web)
         web.uiDelegate = context.coordinator
         web.scrollView.isScrollEnabled = false
         web.scrollView.contentInsetAdjustmentBehavior = .never
@@ -42,6 +44,8 @@ struct GameView: UIViewRepresentable {
 
     // Bez tohohle by v aplikaci nefungovala otázka "Opravdu začít znovu?".
     final class Coordinator: NSObject, WKUIDelegate {
+        let emca = EmcaLink()
+
         func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
                      initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
             guard let root = webView.window?.rootViewController else { return completionHandler(false) }

@@ -530,7 +530,48 @@ async function play(name, width, height, part) {
     await page.click('#limitsOn');
     await shot('nastaveni');
     await fits('rodičovské nastavení', '#parentPanel .card');
+
+    // propojení s Emčiným dnem (nativní část iPadu je tu jen napodobená)
+    assert.equal(await page.isVisible('#emcaChoice'), false, 'mimo aplikaci v iPadu propojit nejde');
+    await page.evaluate(() => {
+      window.zpravy = [];
+      Object.defineProperty(window, 'webkit', { configurable: true, value: { messageHandlers: { emca: { postMessage: (m) => window.zpravy.push(m) } } } });
+    });
+    const emca = (missing) => page.evaluate((m) => {
+      const d = new Date();
+      window.emcaReport({ state: 'ok', day: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, missing: m, sick: false });
+    }, missing);
+    await page.click('#limitsOn');
+    await page.click('#emcaOn');
+    await page.evaluate(() => window.emcaReport({ state: 'login' }));
+    assert.match(await page.textContent('#emcaText'), /přihlásit/);
+    await page.click('#emcaLogin');
+    assert.deepEqual(await page.evaluate(() => window.zpravy), ['check', 'login']);
+    await emca(['Ustlat postel', 'Vyčistit si zuby', 'Vysát gauč']);
+    await shot('emcin-den-nastaveni');
+    await fits('nastavení s Emčiným dnem', '#parentPanel .card');
     await page.click('#parentClose');
+    await run(1200);
+    assert.match(await card(), /Chybí: Ustlat postel, Vyčistit si zuby, Vysát gauč/);
+    await act('play');
+    assert.equal(await page.$('.game-card'), null, 'bez splněných úkolů se nehraje');
+    await shot('emcin-den-chybi');
+    await run(5000);
+    await page.click('#lampHit');
+    assert.match(await page.textContent('body'), /Já na tebe počkám/);
+    assert.ok(!(await saved()).lightOff, 'nejde ani lampa');
+    await page.click('#starsBtn');
+    await page.click('#hubTabs [data-tab=diary]');
+    assert.match(await page.textContent('#hubNote'), /Nejdřív splň/);
+    await page.click('#hubClose');
+    await emca(['Vysát gauč']);
+    await run(1200);
+    await page.click('#starsBtn');
+    assert.match(await page.textContent('#hubBody'), /chybí: Vysát gauč. Zvířátko vydrží 10 minut/);
+    await shot('emcin-den-ukoly');
+    await page.click('#hubClose');
+    await page.evaluate(() => { delete window.webkit; });
+    await setSave(page, (s) => { s.pets[0].stats.energy = 80; });
 
     // hraní unaví (na začátku je spánek na 80, tedy 8 minut)
     for (let k = 0; k < 51; k++) await page.clock.fastForward(9000);
