@@ -368,7 +368,7 @@ async function play(name, width, height, part) {
     s.xmas = s.xmas && { ...s.xmas, base: 0 };
     s.pets[0].stats = { food: 30, energy: 40, clean: 20, fun: 30 };
     s.counts = { solved: 63, cz: 17, pr: 9, trips: 4, games: 11, jobs: 3, washed: 2 };
-    s.wins = { maze: 17, catch: 6, pairs: 60 }; s.stickers = ['cone', 'stone', 'carp', 'owl'];
+    s.wins = { maze: 27, catch: 11, pairs: 50 }; s.stickers = ['cone', 'stone', 'carp', 'owl'];
     s.visits = { chef: 10, mum: 4, boy: 1 };
   });
   await run(30000);
@@ -535,7 +535,7 @@ async function play(name, width, height, part) {
       s.tasks.done = 'feed pet play wash sleep count3 cz5 pr5 fewcoins allgood dayplan job trip newwear newroom count5 save5 streak5 cz10 pr10 count10 wait-food wait-pet wait-play wait-hello wait-wash wait-sleep wait-pet2 wait-count wait-feed2 wait-coins wait-count5 wait-count10'.split(' ');
       s.wardrobe = { base: 0, owned: ['bow', 'cap', 'collar', 'scarf'] };
       s.pets[0].wear = { neck: 'scarf' };
-      s.wins = { maze: 60, catch: 60, pairs: 60, clouds: 60, sudoku: 59, detective: 60 };
+      s.wins = { maze: 50, catch: 50, pairs: 50, clouds: 50, sudoku: 49, detective: 50 };
       s.stickers = 'hedgehog squirrel ladybug butterfly bee snail frog fox owl hare deer tit swallow stork duck mole bat spider cone feather stone snowdrop dandelion clover tulip shell strawberry cherries sunflower wheat chestnut acorn leaf toadstool boletus apple stocking candle gingerbread xmastree carp comet firework kings valentine egg whip lamb witchhat pumpkin'.split(' ');
       s.visits = Object.fromEntries('boy girl mum dad grandma grandpa capboy curly princess spiky schoolgirl chef police fireman doctor builder tourist gardener punk painter sailor runner scarf boss'.split(' ').map((w) => [w, 10]));
     };
@@ -593,7 +593,7 @@ async function play(name, width, height, part) {
   // Nejtěžší kola her se stříbrným pohárem a stálý zákazník se třemi kopečky.
   async function hard() {
     await setSave(page, (s) => {
-      s.wins = { maze: 15, catch: 15, pairs: 15, clouds: 15, sudoku: 15, detective: 14 };
+      s.wins = { maze: 25, catch: 25, pairs: 25, clouds: 25, sudoku: 25, detective: 24 };
       s.mazes = 5; s.tasks.done = ['feed'];
       s.visits = Object.fromEntries('boy girl mum dad grandma grandpa capboy curly princess spiky schoolgirl chef police fireman doctor builder tourist gardener punk painter sailor runner scarf boss'.split(' ').map((w) => [w, 9]));
       s.pets[0].muddy = true;
@@ -614,7 +614,7 @@ async function play(name, width, height, part) {
     await page.click('.game-card:has-text("Sudoku")');
     await run(200);
     await playSudoku(3, true);
-    assert.equal((await saved()).wins.sudoku, 16, 'výhra se započítá, i když dítě hned klepne na Domů');
+    assert.equal((await saved()).wins.sudoku, 26, 'výhra se započítá, i když dítě hned klepne na Domů');
     await home();
     await act('play');
     await page.click('.game-card:has-text("Pexeso")');

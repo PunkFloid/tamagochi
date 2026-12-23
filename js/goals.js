@@ -1,12 +1,12 @@
 // Velké cíle: poháry ve hrách, album samolepek z výletů a stálí hosté zmrzlinárny. Kdo splní všechny tři,
 // má kompletní zvířátko. Žádné hodiny se nepočítají: počty jsou takové, že i rychlé dítě, které nic nesplete,
-// hraje asi 13 hodin. Hlídá to zkouška "velké cíle" v tests/pravidla.test.js, kde jsou i změřené časy. Bez stránky.
+// hraje asi 11 hodin. Hlídá to zkouška "velké cíle" v tests/pravidla.test.js, kde jsou i změřené časy. Bez stránky.
 
 import { STICKERS } from './stickers.js';
 import { PEOPLE } from './mathgen.js';
 
 // ---------- Čísla, která jde snadno změnit ----------
-export const CUPS = [5, 15, 60]; // kolik výher je potřeba na bronzový, stříbrný a zlatý pohár
+export const CUPS = [10, 25, 50]; // kolik výher je potřeba na bronzový, stříbrný a zlatý pohár
 export const REGULAR = 10;       // po kolika obslouženích je ze zákazníka stálý host
 
 // ---------- Poháry ----------
@@ -39,6 +39,14 @@ export function completion(data) {
     ['Stálí hosté', PEOPLE.filter((who) => isRegular(data, who)).length, PEOPLE.length],
   ];
   return { rows, ready: rows.every(([, have, need]) => have >= need) };
+}
+
+// Chvíli stačilo na bronzový pohár 5 a na stříbrný 15 výher. Kdo už takový pohár má, tomu se výhry dorovnají.
+export function keepCups(merged) {
+  const [bronze, silver] = CUPS;
+  for (const [id, n] of Object.entries(merged.wins)) {
+    merged.wins[id] = Math.max(n, n >= 15 ? silver : n >= 5 ? bronze : 0);
+  }
 }
 
 // Hra z doby před velkými cíli: co už dítě udělalo, to se započítá.

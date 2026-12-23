@@ -562,7 +562,7 @@ const SECONDS = {
   job: { few: 115, three: 172 }, // brigáda s jedním až dvěma kopečky a se třemi
 };
 
-test('velké cíle: ani rychlé dítě bez jediné chyby je nesplní dřív než asi za 13 hodin', () => {
+test('velké cíle: ani rychlé dítě bez jediné chyby je nesplní dřív než asi za 11 hodin', () => {
   const data = storage.migrate({ pets: [], stickers: [] });
   let games = 0;
   for (const [id] of goals.GAMES) {
@@ -592,7 +592,7 @@ test('velké cíle: ani rychlé dítě bez jediné chyby je nesplní dřív než
   assert.ok(goals.completion(data).ready);
   const hours = [games, trips, jobs].map((s) => s / 3600);
   const all = hours.reduce((a, b) => a + b);
-  assert.ok(all >= 12.5 && all < 16, `${all.toFixed(1)} h: hry, výlety a brigády ${hours.map((h) => h.toFixed(1))}`);
+  assert.ok(all >= 10.5 && all < 16, `${all.toFixed(1)} h: hry, výlety a brigády ${hours.map((h) => h.toFixed(1))}`);
 });
 
 test('poháry: s výhrami přibývají a kola jsou těžší', () => {
@@ -600,6 +600,16 @@ test('poháry: s výhrami přibývají a kola jsou těžší', () => {
   const [bronze, silver, gold] = goals.CUPS;
   assert.deepEqual([0, bronze - 1, bronze, silver, gold - 1, gold, gold + 9].map(at), [[0, 1], [0, 1], [1, 2], [2, 3], [2, 3], [3, 3], [3, 3]]);
   assert.equal(goals.toNextCup({}, 'maze'), bronze);
+});
+
+test('po změně počtu výher zůstanou poháry, které už dítě má', () => {
+  const old = { pets: [], stickers: ['cone'], wins: { maze: 4, catch: 5, pairs: 14, clouds: 15, sudoku: 40, detective: 60 } };
+  const d = storage.migrate(structuredClone(old));
+  assert.deepEqual(d.wins, { maze: 4, catch: 10, pairs: 14, clouds: 25, sudoku: 40, detective: 60 });
+  assert.deepEqual(goals.GAMES.map(([id]) => goals.cupOf(d, id)), [0, 1, 1, 2, 2, 3]);
+  // podruhé už se nic nepřidává
+  d.wins.maze = 5;
+  assert.equal(storage.migrate(structuredClone(d)).wins.maze, 5);
 });
 
 test('co už dítě udělalo před velkými cíli, se započítá, a jen jednou', () => {
