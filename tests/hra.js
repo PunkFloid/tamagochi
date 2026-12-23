@@ -234,6 +234,22 @@ async function play(name, width, height, part) {
   await playMaze();
   await shot('konec-bludiste');
   assert.equal((await saved()).counts.games, 1);
+  // druhé bludiště má slepé dveře, třetí i klíč; v obou se cestou sebere mince a pamlsek
+  for (const what of ['slepe-dvere', 'klic']) {
+    const before = await saved();
+    await page.click('.choice .primary >> text=Hrát znovu');
+    await run(500);
+    await page.waitForTimeout(150);
+    await shot('bludiste-' + what);
+    await fits('bludiště', '.math-body *');
+    await playMaze(what === 'klic');
+    await shot('konec-bludiste-' + what);
+    assert.match(await page.textContent('.end'), /Cestou jste našli 5 Kč a pamlsek/);
+    d = await saved();
+    assert.ok([5, 15].includes(d.money - before.money), 'mince je v peněžence');
+    assert.equal(d.stock.treat, before.stock.treat + 1, 'pamlsek je v zásobách');
+  }
+  assert.equal(d.mazes, 3);
   await home();
   await act('play');
   await page.click('.game-card >> nth=1');
@@ -791,8 +807,8 @@ async function play(name, width, height, part) {
       await run(50);
     }
   }
-  async function playMaze() {
-    let step = 0;
+  async function playMaze(key = false) {
+    let step = 0, found = false;
     const drag = async (x, y) => { await page.mouse.move(x, y); };
     for (let guard = 0; guard < 400 && await page.$('.maze'); guard++) {
       if (await page.$('.maze .math-answer')) {
@@ -812,10 +828,12 @@ async function play(name, width, height, part) {
       await page.mouse.down();
       await page.mouse.up();
       await run(400);
+      if (!found && await page.$('.maze-key')) { found = true; await shot('mas-klic'); await fits('klíč', '.math-body *'); }
       if (await page.$('.maze .math-answer')) step--; // dveře: po odpovědi to zkusí znovu
       else if (step === way.length - 1) await run(900);
     }
     assert.equal(await page.$('.maze'), null, 'bludiště jde dojít');
+    assert.equal(found, key, 'klíč');
   }
   async function playPairs() {
     const words = {};

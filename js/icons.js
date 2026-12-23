@@ -201,6 +201,10 @@ export const BIG = {
     all(c, (x, y) => Math.abs(Math.hypot(x - 12, y - 12) - 7.5) < 0.8, '#e8a530', null);
     all(c, any(inLine([[9.5, 7], [9.5, 17]], 1), inLine([[14.5, 7.5], [10, 12], [14.5, 17]], 1)), P.brown, null);
   },
+  key(c) {
+    solid(c, any((x, y) => Math.abs(Math.hypot(x - 12, y - 7) - 4) < 2, (x, y) => x > 10.5 && x < 13.5 && y > 11 && y < 23,
+      (x, y) => x > 12 && x < 18 && ((y > 15 && y < 18) || (y > 19.5 && y < 22.5))), P.yellow, '#e8a530', 1, 1);
+  },
   icecream(c) {
     solid(c, inPoly([[6, 12], [18, 12], [12, 23]]), '#d89a5c', '#a8683c');
     line(c, [[8, 14], [14, 19]], 0.5, '#a8683c');

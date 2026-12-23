@@ -20,7 +20,7 @@ export let playing = null;
 export function chooseGame() {
   const body = screen('Na co si zahrajeme?', { cls: 'pick games' });
   for (const [name, about, pic, run] of [
-    ['Bludiště', `Najdi cestu. Dveře otevře správná odpověď.`, w().toyIcon, maze],
+    ['Bludiště', 'Najdi cestu. Dveře otevře správná odpověď.', w().toyIcon, maze],
     ['Chytání písmen', 'Chytej do košíku správné souhlásky.', 'basket', catching],
     ['Pexeso', 'Hledej dvojice slov: opaky, nebo stejný význam.', 'letter', choosePairs],
     ['Skákání po obláčcích', 'Skákej po slovech napsaných správně.', 'cloud', clouds],
