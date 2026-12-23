@@ -106,16 +106,14 @@ const shuffle = (list) => {
   return a;
 };
 
-// kind: 'sum' spočítat cenu, 'change' vrátit peníze, 'both' nejdřív cena a potom vrácení.
+// Jeden zákazník chce jeden kopeček, dva chtějí dva. Každý platí mincí nebo bankovkou větší než cena.
 export function makeStand(level) {
   const prices = Object.fromEntries(FLAVORS.map((f) => [f, odd(...SCOOP[level - 1])]));
   const who = shuffle(PEOPLE);
-  const customers = shuffle(['sum', 'change', 'both']).map((kind, i) => {
-    const flavors = Array.from({ length: kind === 'change' ? 1 : 2 }, () => FLAVORS[rnd(0, FLAVORS.length - 1)]);
+  const customers = shuffle([1, 2, 2]).map((scoops, i) => {
+    const flavors = Array.from({ length: scoops }, () => FLAVORS[rnd(0, FLAVORS.length - 1)]);
     const total = flavors.reduce((sum, f) => sum + prices[f], 0);
-    // platí nejmenší bankovkou nebo mincí, která je větší než cena
-    const paid = kind === 'sum' ? null : NOTES.find((n) => n > total);
-    return { who: who[i], kind, flavors, total, paid };
+    return { who: who[i], flavors, total, paid: NOTES.find((n) => n > total) };
   });
   return { prices, customers };
 }

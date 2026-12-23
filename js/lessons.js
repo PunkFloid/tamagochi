@@ -50,14 +50,14 @@ export function control(kind, work) {
 }
 
 // ---------- Příklad s číselnou klávesnicí ----------
-export function solve(body, { say, ex, top = null, ctl, right, apply, next, onWrong }) {
+export function solve(body, { say, ex, top = null, view = null, ctl, right, apply, next, onWrong }) {
   const left = el('div', 'half');
   const pad = el('div', 'half pad');
-  const who = petPicture();
+  const who = view || petPicture(); // view = vlastní obrázek místo zvířátka, taky umí react()
   const help = el('div', 'math-help');
   const sum = el('div', 'math-big', `<span>${ex.a} ${ex.op} ${ex.b} =</span><span class="q">?</span>`);
-  const row = el('div', 'with-pet');
-  row.append(who);
+  const row = view || el('div', 'with-pet');
+  if (!view) row.append(who);
   if (top) row.append(top);
   left.append(row, el('p', 'math-say', glue(say)), sum, help);
   body.append(left, pad);

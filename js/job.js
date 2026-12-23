@@ -1,5 +1,6 @@
-// Brigáda: Emča prodává zmrzlinu. Zákazník si objedná, ona mu dá správné příchutě
-// a spočítá peníze. Po třech zákaznících je výplata.
+// Brigáda: Emča prodává zmrzlinu. Zvenku je vidět, jak zákazník přijde a objedná si.
+// Potom se hra dívá Emčinýma očima: nabere příchutě, řekne cenu, dostane peníze a vrátí.
+// Po třech zákaznících je výplata.
 
 import { icon } from './px.js';
 import { data, game, save } from './state.js';
@@ -13,7 +14,7 @@ import { canEarn } from './pace.js';
 import { shampooPrice, shop } from './shop.js';
 import { WARES, wareIcon, wareName } from './wares.js';
 import { control, coinTray, glue, solve } from './lessons.js';
-import { FLAVOR, PERSON, guest, tub } from './stand.js';
+import { ARRIVED, FLAVOR, beside, outside, overGuest, overSeller, pov, tub } from './stand.js';
 import * as gen from './mathgen.js';
 
 const TITLE = 'Zmrzlinárna';
@@ -24,7 +25,7 @@ function newJob() {
   const done = old?.orders && old.k >= old.orders.length;
   return {
     ...(done ? { prices: {}, customers: [] } : gen.makeStand(data.math.feed)),
-    k: 0, scoops: [], stage: 'pick', wrong: false, pay: done ? old.pay : null,
+    k: 0, scoops: [], stage: 'order', wrong: false, pay: done ? old.pay : null,
   };
 }
 
@@ -35,6 +36,7 @@ export function work() {
   if (job.k >= job.customers.length) return payday(job);
   const cust = job.customers[job.k];
   const step = `Zákazník ${job.k + 1} ze ${job.customers.length}`;
+  if (job.stage === 'order') return arrival(job, cust, step);
   if (job.stage === 'pick') return pick(job, cust, step);
   if (job.stage === 'sum') return price(job, cust, step);
   return change(job, cust, step);
@@ -48,18 +50,33 @@ function order({ flavors: [a, b] }) {
 
 // Obslouženo: další zákazník.
 function served(job) {
-  Object.assign(job, { k: job.k + 1, scoops: [], stage: 'pick' });
+  Object.assign(job, { k: job.k + 1, scoops: [], stage: 'order' });
 }
 
-// ---------- Výběr příchutě ----------
+// ---------- Zvenku: zákazník přijde a objedná si ----------
+function arrival(job, cust, step) {
+  const body = screen(TITLE, { step, cls: 'stall' });
+  const prev = job.customers[job.k - 1];
+  const view = outside({ who: cust.who, before: prev && { who: prev.who, scoops: prev.flavors }, pet: game.pet });
+  const go = el('button', 'math-btn primary', 'Nabrat zmrzlinu');
+  go.style.visibility = 'hidden';
+  go.addEventListener('click', () => { sound.click(); job.stage = 'pick'; work(); });
+  const counter = el('div', 'counter');
+  counter.append(go);
+  body.append(view, counter);
+  later(ARRIVED, () => view.speak('Dobrý den, co si dáte?', overSeller, true));
+  later(ARRIVED + 1300, () => {
+    view.speak(order(cust), overGuest);
+    go.style.visibility = '';
+  });
+}
+
+// ---------- Emčinýma očima: výběr příchutě ----------
 function pick(job, cust, step) {
-  const body = screen(TITLE, { step, cls: 'two' });
-  const left = el('div', 'half'), right = el('div', 'half');
-  const picture = el('div');
-  const help = el('div', 'math-help');
-  const tubs = el('div', 'tubs');
+  const body = screen(TITLE, { step, cls: 'stall' });
+  const view = pov(cust.who, { scoops: job.scoops, mood: 'ok' });
+  const counter = el('div', 'counter'), tubs = el('div', 'tubs');
   let locked = false;
-  const show = (mood) => picture.replaceChildren(guest(cust.who, job.scoops, mood));
   for (const id of gen.FLAVORS) {
     const b = el('button', 'tub', `<b>${FLAVOR[id].name}</b><span class="tag">${job.prices[id]}&nbsp;Kč</span>`);
     b.prepend(tub(id));
@@ -67,66 +84,64 @@ function pick(job, cust, step) {
     b.addEventListener('click', () => {
       if (locked) return;
       // kopečky jde nabírat v libovolném pořadí
-      const left = [...cust.flavors];
-      for (const s of job.scoops) left.splice(left.indexOf(s), 1);
-      if (!left.includes(id)) {
+      const wanted = [...cust.flavors];
+      for (const s of job.scoops) wanted.splice(wanted.indexOf(s), 1);
+      if (!wanted.includes(id)) {
         sound.wrong();
-        help.innerHTML = `<p>Tuhle ne. Přečti si ještě jednou, co si ${PERSON[cust.who].name.toLowerCase()} přeje.</p>`;
-        return show('sad');
+        view.react('sad');
+        return view.speak(`Tuhle ne. ${order(cust)}`, beside);
       }
       job.scoops.push(id);
-      save();
       sound.click();
-      help.innerHTML = '';
-      show();
-      if (left.length > 1) return;
-      locked = true;
-      help.innerHTML = '<p>Výborně! Teď peníze.</p>';
-      job.stage = cust.kind === 'change' ? 'change' : 'sum';
+      view.react('ok');
+      view.speak(order(cust), beside);
+      if (wanted.length === 1) {
+        view.speak('');
+        locked = true;
+        job.stage = cust.flavors.length > 1 ? 'sum' : 'change'; // cena jednoho kopečku je na cedulce
+        sound.ok();
+        later(1300, work);
+      }
       save();
-      sound.ok();
-      later(1200, work);
     });
     tubs.append(b);
   }
-  show();
-  left.append(picture, el('p', 'math-say bubble', order(cust)), help);
-  right.append(tubs);
-  body.append(left, right);
+  view.speak(order(cust), beside);
+  counter.append(tubs);
+  body.append(view, counter);
 }
 
-// ---------- Kolik to stojí ----------
+// ---------- Emčinýma očima: kolik to stojí ----------
 function price(job, cust, step) {
   const [a, b] = cust.flavors;
   const pa = job.prices[a], pb = job.prices[b];
-  solve(screen(TITLE, { step, cls: 'two' }), {
+  const view = pov(cust.who, { scoops: job.scoops, mood: 'ok' });
+  view.speak('Kolik to bude stát?', beside);
+  solve(screen(TITLE, { step, cls: 'two till' }), {
     say: a === b
       ? `Jeden kopeček ${FLAVOR[a].of} stojí ${pa} Kč. Kolik korun stojí dva?`
       : `Kopeček ${FLAVOR[a].of} stojí ${pa} Kč a kopeček ${FLAVOR[b].of} ${pb} Kč. Kolik korun stojí zmrzlina dohromady?`,
-    top: guest(cust.who, job.scoops),
+    view,
     ex: gen.plus(pa, pb),
     ctl: control('feed', job),
-    right: cust.kind === 'sum' ? `Správně! Zmrzlina stojí ${cust.total} Kč a je prodaná.` : `Správně! Zmrzlina stojí ${cust.total} Kč.`,
-    apply() {
-      if (cust.kind === 'sum') served(job);
-      else job.stage = 'change';
-    },
+    right: 'Správně!',
+    apply() { job.stage = 'change'; },
     next: work,
   });
 }
 
-// ---------- Vrácení peněz mincemi ----------
+// ---------- Emčinýma očima: zákazník platí a Emča vrací ----------
 function change(job, cust, step) {
-  const body = screen(TITLE, { step, cls: 'two' });
+  const body = screen(TITLE, { step, cls: 'stall' });
   const ctl = control('feed', job);
   const back = cust.paid - cust.total;
+  const view = pov(cust.who, { scoops: job.scoops, given: true, mood: 'ok' });
+  const counter = el('div', 'counter paying');
   const left = el('div', 'half'), right = el('div', 'half');
-  const picture = el('div', '');
   const help = el('div', 'math-help');
-  let locked = false, misses = 0;
-  const show = (mood) => picture.replaceChildren(guest(cust.who, job.scoops, mood));
+  let locked = true, misses = 0;
   const { tray, total, purse, sum } = coinTray({
-    empty: 'Sem dej peníze na vrácení.', total: 'Vracíš', locked: () => locked, onAdd: () => { help.innerHTML = ''; show(); },
+    empty: 'Sem dej peníze na vrácení.', total: 'Vracíš', locked: () => locked, onAdd: () => { help.innerHTML = ''; },
   });
   const ok = el('button', 'math-btn primary', 'Vrátit');
   ok.addEventListener('click', () => {
@@ -135,19 +150,30 @@ function change(job, cust, step) {
     if (s !== back) {
       misses++;
       ctl.miss();
-      show('sad');
+      view.react('sad');
       const near = s > back ? 'To je moc.' : 'To je málo.';
       help.innerHTML = `<p>${near} ${misses < 3 ? glue(`Spočítej ${cust.paid} − ${cust.total}.`) : `Vrátit máš ${back} Kč.`}</p>`;
       return;
     }
     locked = true;
-    help.innerHTML = '<p>Přesně! Zákazník děkuje.</p>';
+    help.innerHTML = '<p>Přesně!</p>';
+    view.speak('Děkuju, na shledanou!', beside);
     ctl.done(() => served(job), work);
   });
-  show();
-  left.append(picture, el('p', 'math-say', glue(`Zmrzlina stojí ${cust.total} Kč. ${PERSON[cust.who].name} ti dává ${cust.paid} Kč. Kolik korun vrátíš?`)), help);
+  left.append(el('p', 'math-say', glue(`Zmrzlina stojí ${cust.total} Kč a dostáváš ${cust.paid} Kč. Kolik korun vrátíš?`)), help);
   right.append(tray, total, purse, ok);
-  body.append(left, right);
+  counter.append(left, right);
+  left.style.visibility = right.style.visibility = 'hidden';
+  body.append(view, counter);
+  // Emča řekne cenu, zákazník položí peníze na pult a teprve potom se vrací.
+  view.speak(`Bude to ${cust.total} Kč, prosím.`, beside, true);
+  later(1700, () => {
+    locked = false;
+    left.style.visibility = right.style.visibility = '';
+    view.append(el('span', `paid ${cust.paid === 100 ? 'note' : `coin c${cust.paid}`}`, `${cust.paid}<small>Kč</small>`));
+    view.speak(`Tady je ${cust.paid} Kč.`, beside);
+    sound.click();
+  });
 }
 
 // ---------- Výplata ----------

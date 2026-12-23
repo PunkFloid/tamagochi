@@ -12,7 +12,7 @@ Učení je součástí péče a každý výsledek ve hře něco změní.
 |---|---|---|
 | **Krmit** | Vybrat ze zásob jídlo, mlíčko nebo pamlsky. Číslo na tlačítku říká, kolik porcí je doma. | |
 | **Umýt** | Vydrhnout zvířátko houbičkou. Číslo na tlačítku říká, na kolik koupelí je šampon. | |
-| **Obchod** | Nákup balíčků do zásoby: sečíst košík a zaplatit mincemi, nebo spočítat, kolik zbude. Je odtud vchod na **brigádu** (zmrzlinárna: zákazníci si řeknou o příchuť, Emča ji nabere, spočítá cenu a vrátí mincemi). Záložky nahoře vedou k věcem do pokojíčku a k oblečení: klepnutí je ukáže, kupují se tlačítkem. | počítání do 100 |
+| **Obchod** | Nákup balíčků do zásoby: sečíst košík a zaplatit mincemi, nebo spočítat, kolik zbude. Je odtud vchod na **brigádu** (zmrzlinárna: Emča stojí ve stánku, zákazník si řekne o příchuť, a potom se hra dívá Emčinýma očima: nabere, řekne cenu, dostane peníze a vrátí mincemi). Záložky nahoře vedou k věcem do pokojíčku a k oblečení: klepnutí je ukáže, kupují se tlačítkem. | počítání do 100 |
 | **Hrát** | Bludiště s dveřmi, chytání písmen a pexeso s antonymy a synonymy. | čeština: i/y, tvrdé, měkké a obojetné souhlásky, antonyma a synonyma |
 | **Výlet** | Cesta krajinou podle ročního období. Na konci zvířátko něco najde. | prvouka: roční období a svátky |
 | **Spát** | Zhasnout lampu a uložit zvířátko do pelíšku. | |

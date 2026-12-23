@@ -56,13 +56,12 @@ test('nápověda vede ke správnému výsledku', () => {
 test('zmrzlinárna: ceny, bankovky i vracení vycházejí', () => {
   many(2000, (i) => {
     const { prices, customers } = gen.makeStand(1 + (i % 3));
-    assert.deepEqual(customers.map((c) => c.kind).sort(), ['both', 'change', 'sum']);
+    assert.deepEqual(customers.map((c) => c.flavors.length).sort(), [1, 2, 2]);
     assert.equal(new Set(customers.map((c) => c.who)).size, 3);
     for (const c of customers) {
-      assert.equal(c.flavors.length, c.kind === 'change' ? 1 : 2);
       assert.equal(c.total, c.flavors.reduce((sum, f) => sum + prices[f], 0));
       assert.ok(c.total < 100);
-      if (c.kind !== 'sum') assert.ok([20, 50, 100].includes(c.paid) && c.paid > c.total, JSON.stringify(c));
+      assert.ok([20, 50, 100].includes(c.paid) && c.paid > c.total, JSON.stringify(c));
     }
   });
 });
