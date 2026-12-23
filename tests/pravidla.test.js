@@ -436,7 +436,7 @@ test('s limity: pozdní denní spánek doplní jen část a v 19:30 skončí', (
 
 test('s limity: večer jen koupel a spánek, ve 21:00 je spánek na nule', () => {
   for (const energy of [100, 40]) {
-    const pet = petAt(T(19), energy);
+    const pet = petAt(T(19, 30), energy);
     assert.equal(limit.stage(pet, T(19, 29)), null);
     limit.advance(pet, T(20, 15), false);
     near(pet.stats.energy, energy / 2);
