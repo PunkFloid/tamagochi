@@ -369,7 +369,7 @@ async function play(name, width, height, part) {
     s.pets[0].stats = { food: 30, energy: 40, clean: 20, fun: 30 };
     s.counts = { solved: 63, cz: 17, pr: 9, trips: 4, games: 11, jobs: 3, washed: 2 };
     s.wins = { maze: 17, catch: 6, pairs: 60 }; s.stickers = ['cone', 'stone', 'carp', 'owl'];
-    s.visits = { chef: 13, mum: 4, boy: 1 };
+    s.visits = { chef: 10, mum: 4, boy: 1 };
   });
   await run(30000);
   await page.click('#starsBtn');
@@ -537,7 +537,7 @@ async function play(name, width, height, part) {
       s.pets[0].wear = { neck: 'scarf' };
       s.wins = { maze: 60, catch: 60, pairs: 60, clouds: 60, sudoku: 59, detective: 60 };
       s.stickers = 'hedgehog squirrel ladybug butterfly bee snail frog fox owl hare deer tit swallow stork duck mole bat spider cone feather stone snowdrop dandelion clover tulip shell strawberry cherries sunflower wheat chestnut acorn leaf toadstool boletus apple stocking candle gingerbread xmastree carp comet firework kings valentine egg whip lamb witchhat pumpkin'.split(' ');
-      s.visits = Object.fromEntries('boy girl mum dad grandma grandpa capboy curly princess spiky schoolgirl chef police fireman doctor builder tourist gardener punk painter sailor runner scarf boss'.split(' ').map((w) => [w, 13]));
+      s.visits = Object.fromEntries('boy girl mum dad grandma grandpa capboy curly princess spiky schoolgirl chef police fireman doctor builder tourist gardener punk painter sailor runner scarf boss'.split(' ').map((w) => [w, 10]));
     };
     if (width > height) await page.evaluate(() => { localStorage['tamagochi.limit'] = '{"on":true}'; }); // naležato s limity, nastojato bez nich
     await setSave(page, almost);
@@ -552,7 +552,7 @@ async function play(name, width, height, part) {
     await act('play');
     await page.click('.game-card >> text=Sudoku');
     await run(200);
-    await playSudoku();
+    await playSudoku(3);
     assert.match(await page.textContent('.end'), /zlatý pohár/);
     await shot('zlaty-pohar');
     await fits('zlatý pohár', '.math-body *');
@@ -595,7 +595,7 @@ async function play(name, width, height, part) {
     await setSave(page, (s) => {
       s.wins = { maze: 15, catch: 15, pairs: 15, clouds: 15, sudoku: 15, detective: 14 };
       s.mazes = 5; s.tasks.done = ['feed'];
-      s.visits = Object.fromEntries('boy girl mum dad grandma grandpa capboy curly princess spiky schoolgirl chef police fireman doctor builder tourist gardener punk painter sailor runner scarf boss'.split(' ').map((w) => [w, 12]));
+      s.visits = Object.fromEntries('boy girl mum dad grandma grandpa capboy curly princess spiky schoolgirl chef police fireman doctor builder tourist gardener punk painter sailor runner scarf boss'.split(' ').map((w) => [w, 9]));
       s.pets[0].muddy = true;
     });
     await run(3000);
@@ -609,7 +609,7 @@ async function play(name, width, height, part) {
     await fits('výběr hry s poháry', '.math-body *');
     await page.click('.game-card:has-text("Sudoku")');
     await run(200);
-    await playSudoku();
+    await playSudoku(3);
     await home();
     await act('play');
     await page.click('.game-card:has-text("Pexeso")');
@@ -649,7 +649,7 @@ async function play(name, width, height, part) {
     await run(200);
     await serve();
     const d = await saved();
-    assert.equal(Object.values(d.visits).filter((n) => n === 13).length, 3, 'tři noví stálí hosté');
+    assert.equal(Object.values(d.visits).filter((n) => n === 10).length, 3, 'tři noví stálí hosté');
     await solve();
     assert.match(await page.textContent('.end'), /Stálí hosté: 3 z 24/);
     await shot('konec-brigady-hoste');
@@ -921,7 +921,7 @@ async function play(name, width, height, part) {
     }
     assert.equal(await page.$('.memory'), null, 'pexeso jde dohrát');
   }
-  async function playSudoku() {
+  async function playSudoku(count = 1) {
     const empty = page.locator('.sudoku-cell:not(.given):not(.filled)');
     const first = empty.first();
     const right = Number(await first.getAttribute('data-value'));
@@ -930,13 +930,17 @@ async function play(name, width, height, part) {
     assert.equal(await page.locator('.sudoku-cell.filled').count(), 0, 'špatný obrázek se nedoplní');
     await shot('sudoku-napoveda');
     await fits('sudoku', '.math-body *');
-    for (let k = 0; k < 36 && await empty.count(); k++) {
-      const v = await empty.first().getAttribute('data-value');
-      await empty.first().click();
-      await page.click(`.sudoku-pick >> nth=${v}`);
-      if (k === 2) await shot('sudoku');
+    let boards = 0;
+    for (; boards < 4 && await page.$('.sudoku'); boards++) {
+      for (let k = 0; k < 16 && await empty.count(); k++) {
+        const v = await empty.first().getAttribute('data-value');
+        await empty.first().click();
+        await page.click(`.sudoku-pick >> nth=${v}`);
+        if (k === 2) await shot('sudoku');
+      }
+      await run(2000);
     }
-    await run(2000);
+    assert.equal(boards, count, 'počet sudoku v kole');
     assert.ok(await page.$('.end'), 'sudoku jde dohrát');
   }
   // Zkouší podezřelé jednoho po druhém, dokud nenajde viníka. Špatný se vyřadí.
