@@ -270,6 +270,26 @@ async function play(name, width, height, part) {
   await playSudoku();
   await home();
   await act('play');
+  await page.click('.game-card:has-text("obláčcích")');
+  await run(500);
+  await page.waitForTimeout(400);
+  await shot('oblacky');
+  await fits('obláčky', '.math-body *');
+  await page.click('.cloud:not([data-ok]) >> text=/./', { force: true });
+  await run(1200);
+  await shot('oblacky-chyba');
+  await fits('vysvětlení u obláčků', '.math-body *');
+  await run(3000);
+  for (let k = 0; k < 20 && await page.$('.cloud-steps i:not(.full)'); k++) {
+    await page.click('.cloud.new[data-ok]:not(.used)', { force: true });
+    await run(1200);
+    if (k === 2) await shot('oblacky-vys');
+  }
+  await run(1000);
+  assert.equal(await page.$('.sky'), null, 'po obláčcích jde vyskákat nahoru');
+  await shot('konec-oblacku');
+  await home();
+  await act('play');
   await page.click('.game-card:has-text("Detektiv")');
   await playDetective();
   await home();

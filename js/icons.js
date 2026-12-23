@@ -57,6 +57,10 @@ export const BIG = {
     solid(c, (x, y) => x > 1 && x < 23 && y > 11 && y < 14, P.green, '#4c8a3e', 1, 1);
     glint(c, 6, 15);
   },
+  cloud(c) {
+    const f = any(el(7, 14, 6, 5.5), el(12.5, 10, 6.5, 7), el(18, 14.5, 5, 5), (x, y) => x > 7 && x < 18 && y > 14 && y < 19.5);
+    solid(c, f, P.white, '#a8dcf0', 1, 3);
+  },
   heart(c) {
     solid(c, heartShape(12, 8.5, 1), P.red, '#a82f42', 2, 2);
     glint(c, 5, 5);
