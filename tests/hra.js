@@ -277,6 +277,11 @@ async function play(name, width, height, part) {
   assert.deepEqual(await page.$$eval('.game-card:disabled b', (l) => l.map((b) => b.textContent)), ['Pexeso']);
   await home();
   await act('play');
+  await page.click('.game-card >> text=Sudoku');
+  await run(200);
+  await playSudoku();
+  await home();
+  await act('play');
   await page.click('.game-card:has-text("obláčcích")');
   await run(500);
   await page.waitForTimeout(400);
@@ -825,6 +830,24 @@ async function play(name, width, height, part) {
       await run(1600);
     }
     assert.equal(await page.$('.memory'), null, 'pexeso jde dohrát');
+  }
+  async function playSudoku() {
+    const empty = page.locator('.sudoku-cell:not(.given):not(.filled)');
+    const first = empty.first();
+    const right = Number(await first.getAttribute('data-value'));
+    await first.click();
+    await page.click(`.sudoku-pick >> nth=${(right + 1) % 4}`);
+    assert.equal(await page.locator('.sudoku-cell.filled').count(), 0, 'špatný obrázek se nedoplní');
+    await shot('sudoku-napoveda');
+    await fits('sudoku', '.math-body *');
+    for (let k = 0; k < 16 && await empty.count(); k++) {
+      const v = await empty.first().getAttribute('data-value');
+      await empty.first().click();
+      await page.click(`.sudoku-pick >> nth=${v}`);
+      if (k === 2) await shot('sudoku');
+    }
+    await run(2000);
+    assert.ok(await page.$('.end'), 'sudoku jde dohrát');
   }
   // Zkouší podezřelé jednoho po druhém, dokud nenajde viníka. Špatný se vyřadí.
   async function playDetective() {

@@ -35,7 +35,7 @@ function emptySave() {
     job: null,   // rozdělaná brigáda
     guests: [],  // zákazníci, kteří byli u stánku naposledy
     room: { owned: [], use: {}, hidden: [] }, // věci do pokojíčku
-    quiz: { seen: [], pairs: [] }, // nedávné otázky a dvojice z pexesa, ať se neopakují
+    quiz: { seen: [], pairs: [], sudoku: [] }, // nedávné otázky, dvojice z pexesa a sudoku, ať se neopakují
     counts: {},  // počítadla do deníku
     badges: [],  // získané odznaky
     finds: {},   // nálezy z výletů
