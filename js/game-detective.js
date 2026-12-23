@@ -6,7 +6,9 @@ import { el } from './ui.js';
 import { screen, petPicture } from './overlay.js';
 import { PERSON, drawPerson } from './people.js';
 import { ROUNDS, fits, makeCase } from './clues.js';
-import { won } from './game-end.js';
+import { data } from './state.js';
+import { ALLOWED, won } from './game-end.js';
+import { gameLevel } from './goals.js';
 
 function portraitOf(who) {
   const cv = document.createElement('canvas');
@@ -19,9 +21,10 @@ function portraitOf(who) {
   return cv;
 }
 
-export function detective(k = 0, clean = true) {
-  const { suspects, clues, lines, lineOf } = makeCase(ROUNDS[k]);
-  const body = screen('Detektiv', { step: `Případ ${k + 1} ze ${ROUNDS.length}`, cls: 'two detective' });
+export function detective(k = 0, mistakes = 0, level = gameLevel(data, 'detective')) {
+  const cases = ROUNDS[level - 1];
+  const { suspects, clues, lines, lineOf } = makeCase(cases[k]);
+  const body = screen('Detektiv', { step: `Případ ${k + 1} ${cases.length === 3 || cases.length === 4 ? 'ze' : 'z'} ${cases.length}`, cls: 'two detective' });
   const left = el('div', 'half case'), line = el('div', `lineup of${suspects.length}`);
   const who = petPicture();
   const say = el('p', 'math-say', 'Někdo mi snědl pamlsek! Kdo to byl?');
@@ -44,7 +47,7 @@ export function detective(k = 0, clean = true) {
       const wrong = clues.find((c) => !fits(id, c));
       items.forEach((li) => li.classList.remove('look'));
       if (wrong) {
-        clean = false;
+        mistakes++;
         sound.wrong();
         who.react('sad');
         b.disabled = true;
@@ -58,11 +61,11 @@ export function detective(k = 0, clean = true) {
       who.react('happy');
       say.textContent = 'Máme viníka! Děkuju!';
       help.innerHTML = '';
-      const next = el('button', 'math-btn primary', k + 1 < ROUNDS.length ? 'Další případ' : 'Hotovo');
+      const next = el('button', 'math-btn primary', k + 1 < cases.length ? 'Další případ' : 'Hotovo');
       next.addEventListener('click', () => {
         sound.click();
-        if (k + 1 < ROUNDS.length) return detective(k + 1, clean);
-        won({ clean, event: 'detective', title: 'Detektiv', again: () => detective(), text: 'Všechny případy jsou vyřešené.' });
+        if (k + 1 < cases.length) return detective(k + 1, mistakes, level);
+        won({ clean: !mistakes, win: mistakes <= ALLOWED[level - 1], event: 'detective', title: 'Detektiv', again: () => detective(), text: 'Všechny případy jsou vyřešené.' });
       });
       help.append(next);
     });

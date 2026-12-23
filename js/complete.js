@@ -6,7 +6,7 @@ import { data, game, save, startNewGame } from './state.js';
 import { $ } from './ui.js';
 import { closePanels, setOnNewPet } from './panels.js';
 import { news } from './rewards.js';
-import { completion } from './pace.js';
+import { completion } from './goals.js';
 import { daysTogether } from './diary.js';
 import { render } from './view.js';
 
@@ -16,7 +16,7 @@ function show() {
   const { pet } = game;
   $('doneTitle').textContent = `${pet.name} je kompletní!`;
   $('donePic').replaceChildren(portrait(pet.species, pet.gender, pet.color, 'happy', pet.wear));
-  $('doneText').textContent = `Všechny úkoly jsou splněné a všechno oblečení koupené. Jste spolu už ${daysTogether(pet)}.\u00a0den.`;
+  $('doneText').textContent = `Všechny poháry jsou zlaté, album je plné a ze zákazníků jsou stálí hosté. Jste spolu už ${daysTogether(pet)}.\u00a0den.`;
   $('doneAsk').hidden = false;
   $('doneSure').hidden = true;
   $('donePanel').hidden = false;
@@ -27,7 +27,7 @@ export function checkComplete() {
   const { pet } = game;
   if (pet.complete || pet.asleep || game.mode !== 'idle' || news.length) return;
   if (PANELS.some((id) => !$(id).hidden)) return;
-  if (!completion(data, pet).ready) return;
+  if (!completion(data).ready) return;
   show();
   sound.star();
 }

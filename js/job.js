@@ -7,7 +7,9 @@ import { data, game, save } from './state.js';
 import { el } from './ui.js';
 import * as sound from './sound.js';
 import { screen, later, finish } from './overlay.js';
-import { addPoint, balance, tally } from './rewards.js';
+import { addPoint, balance, tally, tell } from './rewards.js';
+import { REGULAR, completion, visitsOf } from './goals.js';
+import { PERSON } from './people.js';
 import { emit } from './progress.js';
 import * as limit from './limit.js';
 import { shampooPrice, shop } from './shop.js';
@@ -21,7 +23,7 @@ function newJob() {
   const old = data.job;
   // Dřív byla brigáda dílna na korálky. Kdo tam měl hotovo, tomu zůstane výplata.
   const done = old?.orders && old.k >= old.orders.length;
-  const stand = done ? { prices: {}, customers: [] } : gen.makeStand(data.math.feed, data.guests);
+  const stand = done ? { prices: {}, customers: [] } : gen.makeStand(data.math.feed, data.guests, data.visits);
   // než se někdo vrátí, vystřídá se většina ostatních
   data.guests = [...data.guests, ...stand.customers.map((c) => c.who)].slice(-(gen.PEOPLE.length - 6));
   return {
@@ -36,22 +38,30 @@ export function work() {
   save();
   if (job.k >= job.customers.length) return payday(job);
   const cust = job.customers[job.k];
-  const step = `Zákazník ${job.k + 1} ze ${job.customers.length}`;
+  const times = visitsOf(data, cust.who) + 1;
+  const step = `Zákazník ${job.k + 1} ze ${job.customers.length}: ${PERSON[cust.who].name}, ${times}. návštěva`;
   if (job.stage === 'order') return arrival(job, cust, step);
   if (job.stage === 'holder') return holder(job, cust, step);
   if (job.stage === 'pick') return pick(job, cust, step);
-  if (job.stage === 'sum') return price(job, cust, step);
+  if (job.stage === 'sum' || job.stage === 'sum2') return price(job, cust, step);
   return change(job, cust, step);
 }
 
-function order({ flavors: [a, b] }) {
-  if (!b) return `Prosím jeden kopeček ${FLAVOR[a].of}.`;
-  if (a === b) return `Prosím dva kopečky ${FLAVOR[a].of}.`;
-  return `Prosím kopeček ${FLAVOR[a].of} a kopeček ${FLAVOR[b].of}.`;
+function order({ flavors }) {
+  if (flavors.length === 1) return `Prosím jeden kopeček ${FLAVOR[flavors[0]].of}.`;
+  const parts = [...new Set(flavors)].map((id) => {
+    const n = flavors.filter((f) => f === id).length;
+    return `${['', 'kopeček', 'dva kopečky', 'tři kopečky'][n]} ${FLAVOR[id].of}`;
+  });
+  const last = parts.pop();
+  return `Prosím ${parts.length ? `${parts.join(', ')} a ` : ''}${last}.`;
 }
 
 // Obslouženo: další zákazník.
 function served(job) {
+  const { who } = job.customers[job.k];
+  data.visits = { ...data.visits, [who]: visitsOf(data, who) + 1 };
+  if (data.visits[who] === REGULAR) tell(`Nový stálý host zmrzlinárny: ${PERSON[who].name}!`, true, 'icecream');
   Object.assign(job, { k: job.k + 1, scoops: [], stage: 'order' });
 }
 
@@ -150,19 +160,20 @@ function pick(job, cust, step) {
 
 // ---------- Emčinýma očima: kolik to stojí ----------
 function price(job, cust, step) {
-  const [a, b] = cust.flavors;
-  const pa = job.prices[a], pb = job.prices[b];
+  const [a, b, c] = cust.flavors;
+  const pa = job.prices[a], pb = job.prices[b], pc = job.prices[c];
+  const third = job.stage === 'sum2'; // tři kopečky se sčítají na dvakrát
   const view = pov(cust.who, { holder: cust.holder, scoops: job.scoops, mood: 'ok' });
   view.speak('Kolik to bude stát?', beside);
   solve(screen(TITLE, { step, cls: 'two till' }), {
-    say: a === b
+    say: third ? `Dva kopečky jsou za ${pa + pb} Kč a třetí stojí ${pc} Kč. Kolik korun stojí celá zmrzlina?` : c ? `První kopeček stojí ${pa} Kč a druhý ${pb} Kč. Kolik korun stojí tyhle dva?` : a === b
       ? `Jeden kopeček ${FLAVOR[a].of} stojí ${pa} Kč. Kolik korun stojí dva?`
       : `Kopeček ${FLAVOR[a].of} stojí ${pa} Kč a kopeček ${FLAVOR[b].of} ${pb} Kč. Kolik korun stojí zmrzlina dohromady?`,
     view,
-    ex: gen.plus(pa, pb),
+    ex: third ? gen.plus(pa + pb, pc) : gen.plus(pa, pb),
     ctl: control('feed', job),
     right: 'Správně!',
-    apply() { job.stage = 'change'; },
+    apply() { job.stage = c && !third ? 'sum2' : 'change'; },
     next: work,
   });
 }
@@ -223,7 +234,8 @@ function afterJob() {
 }
 
 function jobDone(text) {
-  finish('Hotová brigáda', text, afterJob());
+  const [, have, all] = completion(data).rows[2];
+  finish('Hotová brigáda', text, { ...afterJob(), note: `Stálí hosté: ${have} z ${all}. Stálým hostem je, kdo přijde ${REGULAR}krát.` });
 }
 // Brigáda se uzavře hned s výplatou, ne až po pauze.
 function closeJob() {

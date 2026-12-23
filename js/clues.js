@@ -33,11 +33,13 @@ const words = ({ key, value, want }) => (key === 'color'
 
 export const fits = (who, clue) => (looks(who)[clue.key] === clue.value) === clue.want;
 
-// Tři kola jednoho případu: čím dál víc podezřelých a stop.
+// Případy v jednom kole podle těžkosti: čím dál víc podezřelých a stop. joined = dvě stopy v jedné větě.
+const EASY = { suspects: 6, clues: 2 }, MIDDLE = { suspects: 6, clues: 3 }, HARD = { suspects: 8, clues: 3 };
+const JOINED = { ...HARD, joined: true }, TOP = { suspects: 8, clues: 4, joined: true };
 export const ROUNDS = [
-  { suspects: 6, clues: 2 },
-  { suspects: 6, clues: 3 },
-  { suspects: 8, clues: 3, joined: true }, // dvě stopy v jedné větě
+  [EASY, MIDDLE, JOINED],
+  [MIDDLE, MIDDLE, HARD, JOINED],
+  [HARD, JOINED, JOINED, TOP, TOP],
 ];
 
 const mix = (list, random) => {

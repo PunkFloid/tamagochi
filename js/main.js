@@ -4,7 +4,6 @@
 import * as Pet from './pet.js';
 import * as sound from './sound.js';
 import * as limit from './limit.js';
-import { addPlay } from './pace.js';
 import * as emca from './emca.js';
 import { icon } from './px.js';
 import { data, game, save, w } from './state.js';
@@ -69,7 +68,10 @@ const ACTIONS = {
   shop() { endMode(); shop(); },
   trip() {
     endMode();
-    if (!trip()) petSays(`Na výlet jsem moc ${w().g('unavená', 'unavený')}. Nejdřív se vyspím.`, 4000);
+    if (game.pet.muddy) { // z minulého výletu
+      petSays(`Jsem ještě ${w().g('celá', 'celý')} od bláta. Nejdřív mě umyj.`, 4000);
+      glow('wash');
+    } else if (!trip()) petSays(`Na výlet jsem moc ${w().g('unavená', 'unavený')}. Nejdřív se vyspím.`, 4000);
   },
 };
 for (const b of actionButtons) {
@@ -114,7 +116,6 @@ function passTime(now) {
   const { pet } = game;
   const before = pet.asleep;
   const live = now - pet.lastUpdate < 10000;
-  if (live && !document.hidden && !before && !limit.stage(pet, now)) addPlay(pet, Math.max(0, now - pet.lastUpdate), now);
   if (limit.isOn()) {
     limit.advance(pet, now, live && !document.hidden);
     if (!before && pet.asleep) { closeOverlay(); dozeOff(); }

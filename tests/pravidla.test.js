@@ -10,12 +10,15 @@ import { ALL_HOLIDAY, SEASONS, holidayQuestions } from '../js/world.js';
 import { WARES } from '../js/wares.js';
 import { ROUNDS, fits, makeCase } from '../js/clues.js';
 import { makeMaze, makeTangledMaze, mazeFor, wholeWay, follow } from '../js/maze.js';
-import { puzzle, certain } from '../js/sudoku.js';
+import { SIZES, puzzle, certain } from '../js/sudoku.js';
 import { dailyTasks } from '../js/daily.js';
 import { TASKS, WAIT_TASKS, currentWait, readyAt } from '../js/tasks.js';
 import * as Pet from '../js/pet.js';
 import { words } from '../js/kinds.js';
-import { FINDS, daysTogether, pickFind } from '../js/diary.js';
+import { daysTogether } from '../js/diary.js';
+import * as goals from '../js/goals.js';
+import { STICKERS, pickSticker, riddle } from '../js/stickers.js';
+import { ALBUM } from '../js/icons-album.js';
 import { ROOM } from '../js/room.js';
 import { BIG } from '../js/icons.js';
 import { BORED_AFTER, boredOf, gamePlayed } from '../js/pace.js';
@@ -247,7 +250,6 @@ test('texty úkolů fungují pro všechna zvířátka a ikony existují', () => 
     many(10, (i) => dailyTasks(new Date(2026, 0, i)).forEach((t) => { assert.doesNotMatch(t.text(x), /undefined/); assert.ok(BIG[t.icon]); }));
   }
   for (const t of TASKS) assert.ok(BIG[t.icon], t.icon);
-  for (const id of Object.keys(FINDS)) assert.ok(BIG[id], id);
   const code = readdirSync('js').map((f) => readFileSync(`js/${f}`, 'utf8')).join('\n');
   for (const [, name] of code.matchAll(/\bicon\('(\w+)'\)/g)) assert.ok(BIG[name], name);
   for (const [, name] of code.matchAll(/\bfx\((?!pt)[^;\n]*?'(\w+)'/g)) assert.ok(BIG[name], name);
@@ -262,11 +264,10 @@ test('zvířátko nikdy neumře a spokojenost je průměr potřeb', () => {
   assert.equal(Pet.mood(pet), 'sad');
 });
 
-test('deník: dny a nálezy podle období', () => {
+test('deník: kolikátý den jsou spolu', () => {
   const pet = { bornAt: new Date(2026, 11, 16, 23, 0).getTime() };
   assert.equal(daysTogether(pet, new Date(2026, 11, 16, 23, 30)), 1);
   assert.equal(daysTogether(pet, new Date(2026, 11, 17, 6, 0)), 2);
-  many(50, () => assert.equal(FINDS[pickFind({ cone: 1, feather: 1 }, new Date(2026, 11, 22))].name, 'kamínek'));
 });
 
 test('stará uložená hra si nechá hvězdičky, ozdoby i oblečení', () => {
@@ -547,102 +548,113 @@ test('s limity: zavřená hra v noci zvířátko uspí, po 9:00 je vzhůru', () 
   limit.setOn(false);
 });
 
-// ---------- Tempo na týden ----------
-// Nejpilnější možné dítě: každý den splní úplně všechno, co jde, a kupuje jen oblečení.
-// living = kolik korun denně utratí za jídlo a šampon.
-function diligent(startHour, living = 0) {
-  box.clear();
-  const data = storage.load();
-  const start = new Date(2026, 11, 22, startHour);
-  const pet = { ...storage.createPet({ species: 'cat', name: 'Mici', gender: 'f', color: 'orange' }), bornAt: start.getTime() };
-  data.wardrobe = { base: 0, owned: [] };
-  const log = {};
-  let waitSince = null;
-  for (let day = 1; day <= 30; day++) for (let m = 0; m < (24 - (day === 1 ? startHour : 0)) * 60; m += 15) {
-    const now = new Date(2026, 11, 21 + day, day === 1 ? startHour : 0, m);
-    let t;
-    const daily = data.tasks.done.includes('sleep');
-    if (daily && data.lastDaily !== day) { data.lastDaily = day; data.money += 50 - living; } // tři dnešní a odměna navíc
-    while ((t = pace.newTask(data, now))) { data.tasks.done.push(t.id); pace.taskDone(data, t.id, false, now); data.money += 10; }
-    while ((t = pace.repeatTask(data, now))) { pace.taskDone(data, t.id, true, now); data.money += 10; }
-    data.money += 40; // brigáda každou čtvrthodinu, peníze strop nemají
-    if (now.getHours() >= 9 && now.getHours() < 17) pace.addPlay(pet, 225000, now.getTime()); // dvě hodiny hraní denně
-    const wait = currentWait(data.tasks.done);
-    if (wait) {
-      waitSince ??= now.getTime();
-      if (now >= readyAt(wait, waitSince)) { data.tasks.done.push(wait.id); data.money += 10; waitSince = now.getTime(); }
+// ---------- Velké cíle ----------
+// Kolik vteřin trvá jedna věc rychlému dítěti, které nic nesplete a nikdy nečeká. Změřeno robotem v opravdové hře
+// 23. 12. 2026: klepnutí 0,9 s, čtení 67 slov za minutu, příklad 7,5 s. Když se hra zkrátí nebo zrychlí, je potřeba
+// čísla změřit znovu a případně zvednout počty v goals.js.
+const SECONDS = {
+  games: { maze: [54, 60, 70], catch: [22, 35, 55], pairs: [39, 51, 63], clouds: [35, 58, 80], sudoku: [36, 71, 130], detective: [52, 74, 105] },
+  trip: 131, bath: 10, // po výletě se musí umýt, jinak na další nejde
+  job: { few: 115, three: 172 }, // brigáda s jedním až dvěma kopečky a se třemi
+};
+
+test('velké cíle: ani rychlé dítě bez jediné chyby je nesplní dřív než za 14 hodin', () => {
+  const data = storage.migrate({ pets: [], stickers: [] });
+  let games = 0;
+  for (const [id] of goals.GAMES) {
+    while (goals.toNextCup(data, id)) {
+      games += SECONDS.games[id][goals.gameLevel(data, id) - 1];
+      data.wins[id] = goals.winsOf(data, id) + 1;
     }
-    let left = data.money - 25; // nejlevnější věc do pokojíčku chce úkol
-    for (const id of forSale('f')) if (!data.wardrobe.owned.includes(id) && price(id) <= left && !pace.clothesWait(data, pet, now.getTime())) { data.wardrobe.owned.push(id); data.money -= price(id); left -= price(id); }
-    const { rows, ready } = pace.completion(data, pet, now.getTime());
-    for (const [name, have, need] of rows) if (have >= need) log[name] ??= day;
-    if (ready) return { day, log, data, pet };
   }
-  return { day: Infinity, log };
-}
+  assert.ok(!goals.completion(data).ready);
 
-test('s limity: všechno splnit jde nejdřív po týdnu, ale pilné dítě to zvládne', () => {
-  limit.setOn(true);
-  for (const hour of [8, 14, 18]) {
-    const fast = diligent(hour);
-    assert.ok(fast.log['Oblečení'] >= 7 && fast.log['Úkoly'] >= 7, JSON.stringify(fast.log));
-    assert.ok(fast.day >= 8, `kompletní ${fast.day}. den ${JSON.stringify(fast.log)}`);
-    const usual = diligent(hour, 30);
-    assert.ok(usual.day >= 8 && usual.day <= 10, `kompletní ${usual.day}. den ${JSON.stringify(usual.log)}`);
+  let trips = 0;
+  while (data.stickers.length < Object.keys(STICKERS).length) {
+    const id = pickSticker(data.stickers);
+    assert.ok(!data.stickers.includes(id), 'z každého výletu nová samolepka');
+    data.stickers.push(id);
+    trips += SECONDS.trip + SECONDS.bath;
   }
+  assert.ok(!goals.completion(data).ready);
+
+  let jobs = 0, seen = [];
+  while (gen.PEOPLE.some((who) => !goals.isRegular(data, who))) {
+    const { customers } = gen.makeStand(3, seen, data.visits);
+    seen = [...seen, ...customers.map((c) => c.who)].slice(-(gen.PEOPLE.length - 6));
+    jobs += customers.reduce((sum, c) => sum + SECONDS.job[c.flavors.length === 3 ? 'three' : 'few'] / 3, 0);
+    for (const c of customers) data.visits[c.who] = goals.visitsOf(data, c.who) + 1;
+  }
+  assert.ok(goals.completion(data).ready);
+  const hours = [games, trips, jobs].map((s) => s / 3600);
+  const all = hours.reduce((a, b) => a + b);
+  assert.ok(all >= 14 && all < 16, `${all.toFixed(1)} h: hry, výlety a brigády ${hours.map((h) => h.toFixed(1))}`);
 });
 
-test('s limity: oblečení přibývá podle odehraného času, bez limitů jde koupit hned', () => {
-  box.clear();
-  const data = storage.load();
-  const day = (n) => new Date(2026, 11, n, 12).getTime();
-  const pet = { gender: 'f', bornAt: day(1) };
-  const wait = (n, hours, d = 1) => {
-    data.wardrobe = { base: 0, owned: ['bow', ...forSale('f').slice(0, n)] };
-    return pace.clothesWait(data, { ...pet, played: hours === null ? undefined : hours * 3600000 }, day(d));
-  };
-  assert.equal(wait(0, 0), 0, 'první kus hned');
-  assert.equal(wait(1, 0), 77);
-  assert.equal(wait(1, 1), 17);
-  assert.equal(wait(1, 1.3), 0);
-  assert.equal(wait(11, 13), 60, 'poslední po 14 hodinách');
-  assert.equal(wait(11, 14), 0);
-  // zvířátko z dřívějška má za každý předchozí den dvě hodiny a dál se přičítá
-  assert.equal(wait(1, null, 1), 77);
-  assert.equal(wait(1, null, 2), 0);
-  const old = { ...pet };
-  pace.addPlay(old, 60000, day(3));
-  pace.addPlay(old, 60000, day(5));
-  assert.equal(old.played, 4 * 3600000 + 120000);
-  limit.setOn(false);
-  assert.equal(wait(11, 0), 0);
-  limit.setOn(true);
+test('poháry: s výhrami přibývají a kola jsou těžší', () => {
+  const at = (n) => [goals.cupOf({ wins: { catch: n } }, 'catch'), goals.gameLevel({ wins: { catch: n } }, 'catch')];
+  const [bronze, silver, gold] = goals.CUPS;
+  assert.deepEqual([0, bronze - 1, bronze, silver, gold - 1, gold, gold + 9].map(at), [[0, 1], [0, 1], [1, 2], [2, 3], [2, 3], [3, 3], [3, 3]]);
+  assert.equal(goals.toNextCup({}, 'maze'), bronze);
 });
 
-test('s limity: úkoly se vrací, ale ne hned', () => {
-  box.clear();
-  limit.setOn(true);
-  const data = storage.load();
-  const d = (n) => new Date(2026, 11, n, 12);
-  for (let k = 0; k < 3; k++) { const t = pace.newTask(data, d(1)); data.tasks.done.push(t.id); pace.taskDone(data, t.id, false, d(1)); }
-  assert.equal(pace.newTask(data, d(1)), null, 'za den jen tři nové');
-  assert.equal(pace.repeatTask(data, d(1)), null);
-  assert.equal(pace.repeatTask(data, d(3)), null, 'nejdřív nové úkoly');
-  pace.today(data, d(3)).fresh = 3;
-  const first = pace.repeatTask(data, d(3));
-  assert.equal(first.id, 'feed');
-  pace.taskDone(data, first.id, true, d(3));
-  const second = pace.repeatTask(data, d(3));
-  assert.notEqual(second.id, first.id);
-  pace.taskDone(data, second.id, true, d(3));
-  assert.equal(pace.repeatTask(data, d(3)), null, 'za den nejvýš dva');
-  limit.setOn(false);
+test('co už dítě udělalo před velkými cíli, se započítá, a jen jednou', () => {
+  const d = storage.migrate({ pets: [], counts: { games: 11, trips: 4, jobs: 9 }, finds: { cone: 2, stone: 1 } });
+  assert.deepEqual(d.wins, { maze: 4, catch: 4, pairs: 3 });
+  assert.equal(d.stickers.length, 4);
+  assert.ok(d.stickers.includes('cone') && d.stickers.includes('stone'));
+  assert.equal(Object.values(d.visits).reduce((a, b) => a + b), 27);
+  assert.deepEqual(storage.migrate(structuredClone(d)), d);
+});
+
+test('album: 50 samolepek, každá má obrázek, hádanku a jednu správnou odpověď', () => {
+  const ids = Object.keys(STICKERS);
+  assert.equal(ids.length, 50);
+  assert.equal(new Set(ids.map((id) => STICKERS[id].name)).size, 50);
+  for (const id of ids) {
+    assert.ok(BIG[id] || ALBUM[id], id);
+    const q = riddle(id);
+    assert.equal(new Set(q.options).size, 3);
+    assert.equal(q.pics[q.options.indexOf(q.right)], id);
+    assert.ok(!q.say.toLowerCase().includes(STICKERS[id].name), `${id}: hádanka prozrazuje odpověď`);
+  }
+  many(50, () => assert.equal(STICKERS[pickSticker([], new Date(2026, 11, 22))].season, 'winter'));
+});
+
+test('stálí zákazníci chtějí tři kopečky a pořád se počítá do sta', () => {
+  const visits = Object.fromEntries(gen.PEOPLE.map((p) => [p, 5]));
+  many(3000, (i) => {
+    const { prices, customers } = gen.makeStand(1 + (i % 3), [], visits);
+    for (const c of customers) {
+      assert.ok(c.flavors.length >= 2 && c.total < 100 && c.paid > c.total);
+      assert.equal(c.total, c.flavors.reduce((sum, f) => sum + prices[f], 0));
+    }
+  });
+  many(50, () => assert.ok(gen.makeStand(2, [], { ...visits, chef: 1 }).customers.some((c) => c.who === 'chef'), 'přednost má ten, kdo byl nejméněkrát'));
+});
+
+test('úkoly: žádný denní strop, s limity i bez nich se vrací po dvou hodinách', () => {
+  for (const on of [true, false]) {
+    box.clear();
+    limit.setOn(on);
+    const data = storage.load();
+    const at = (h, m = 0) => new Date(2026, 11, 1, h, m);
+    let t;
+    while ((t = pace.newTask(data))) { data.tasks.done.push(t.id); pace.taskDone(data, t.id, false, at(10)); }
+    assert.equal(data.tasks.done.length, TASKS.length, 'všechny nové úkoly jdou za jeden den');
+    assert.equal(pace.repeatTask(data, at(11, 50)), null);
+    let n = 0;
+    while ((t = pace.repeatTask(data, at(12)))) { pace.taskDone(data, t.id, true, at(12)); n++; }
+    assert.ok(n > 10);
+  }
 });
 
 test('nové zvířátko: staré zůstane v albu, zbytek začne znovu', () => {
-  limit.setOn(true);
-  const { data, pet } = diligent(10);
-  limit.setOn(false);
+  box.clear();
+  const data = storage.load();
+  const pet = storage.createPet({ species: 'cat', name: 'Mici', gender: 'f', color: 'orange' });
+  Object.assign(data, { points: 40, wardrobe: { base: 0, owned: ['bow'] }, stickers: ['cone'], wins: { maze: 9 } });
+  data.tasks.done.push('feed');
   data.pets.push(pet);
   data.settings.sound = false;
   storage.startNew(data, pet);
@@ -654,26 +666,7 @@ test('nové zvířátko: staré zůstane v albu, zbytek začne znovu', () => {
   assert.equal(d.album[0].pet.name, 'Mici');
   assert.equal(d.album[0].game.points, data.points);
   assert.equal(d.wardrobe, undefined);
-});
-
-test('bez limitů: žádné denní stropy, úkoly se vrací po dvou hodinách', () => {
-  box.clear();
-  limit.setOn(false);
-  const data = storage.load();
-  const at = (h, m = 0) => new Date(2026, 11, 1, h, m);
-  let t;
-  while ((t = pace.newTask(data, at(10)))) { data.tasks.done.push(t.id); pace.taskDone(data, t.id, false, at(10)); }
-  assert.equal(data.tasks.done.length, TASKS.length, 'všechny nové úkoly jdou za jeden den');
-  assert.equal(pace.repeatTask(data, at(11, 50)), null);
-  let n = 0;
-  while ((t = pace.repeatTask(data, at(12)))) { pace.taskDone(data, t.id, true, at(12)); n++; }
-  assert.ok(n > 10);
-  const pet = storage.createPet({ species: 'cat', name: 'Mici', gender: 'f', color: 'orange' });
-  data.wardrobe = { base: 0, owned: forSale('f') };
-  assert.ok(pace.completion(data, pet).ready, 'kompletní i první den');
-  limit.setOn(true);
-  assert.equal(pace.completion(data, pet).ready, false);
-  limit.setOn(false);
+  assert.deepEqual([d.stickers, d.wins, d.visits], [[], {}, {}]);
 });
 
 test('starým psům zůstane barva i po sjednocení barev', () => {
@@ -722,34 +715,36 @@ test('v dárku nikdy není nic, co už dítě má', () => {
 
 test('sudoku: právě jedno řešení, bez hádání a sto různých za sebou', () => {
   // zkusí do prázdných políček doplnit úplně všechno a spočítá, kolikrát to vyjde
-  const solutions = (g) => {
+  const solutions = (g, size) => {
     const k = g.indexOf(null);
     if (k < 0) return 1;
-    return [0, 1, 2, 3]
-      .filter((v) => !g.some((x, o) => x === v && (o % 4 === k % 4 || Math.floor(o / 4) === Math.floor(k / 4))))
-      .reduce((n, v) => n + solutions(g.with(k, v)), 0);
+    return Array.from({ length: size }, (_, v) => v)
+      .filter((v) => !g.some((x, o) => x === v && (o % size === k % size || Math.floor(o / size) === Math.floor(k / size))))
+      .reduce((n, v) => n + solutions(g.with(k, v), size), 0);
   };
-  const seen = [];
-  for (let i = 0; i < 1000; i++) {
-    const { id, solution, grid } = puzzle(seen.slice(-100));
-    assert.ok(!seen.slice(-100).includes(id));
-    seen.push(id);
-    assert.equal(solutions(grid), 1);
-    for (let a = 0; a < 4; a++) {
-      assert.equal(new Set([0, 1, 2, 3].map((x) => solution[a * 4 + x])).size, 4);
-      assert.equal(new Set([0, 1, 2, 3].map((y) => solution[y * 4 + a])).size, 4);
-    }
-    assert.equal(grid.filter((v) => v === null).length, 8);
-    const g = [...grid];
-    while (g.includes(null)) {
-      const k = certain(g);
-      assert.notEqual(k, undefined);
-      g[k] = solution[k];
+  for (const { size, blanks } of SIZES) {
+    const all = Array.from({ length: size }, (_, v) => v);
+    const seen = [];
+    for (let i = 0; i < 1000; i++) {
+      const { id, solution, grid } = puzzle(seen.slice(-100), { size, blanks });
+      assert.ok(!seen.slice(-100).includes(id));
+      seen.push(id);
+      assert.equal(solutions(grid, size), 1);
+      for (let a = 0; a < size; a++) {
+        assert.equal(new Set(all.map((x) => solution[a * size + x])).size, size);
+        assert.equal(new Set(all.map((y) => solution[y * size + a])).size, size);
+      }
+      assert.equal(grid.filter((v) => v === null).length, blanks);
+      const g = [...grid];
+      while (g.includes(null)) {
+        const k = certain(g);
+        assert.notEqual(k, undefined);
+        g[k] = solution[k];
+      }
     }
   }
 });
 
-// ---------- Omrzelá hra ----------
 test('po třech kolech stejné hry za sebou je potřeba jiná hra nebo nový den', () => {
   const data = {}, today = new Date(2026, 11, 23, 15), tomorrow = new Date(2026, 11, 24, 9);
   for (let i = 0; i < BORED_AFTER; i++) {
@@ -764,7 +759,7 @@ test('po třech kolech stejné hry za sebou je potřeba jiná hra nebo nový den
 });
 
 test('detektiv: stopám vyhovuje jen viník a žádná stopa není zbytečná', () => {
-  for (const round of ROUNDS) {
+  for (const round of ROUNDS.flat()) {
     for (let i = 0; i < 500; i++) {
       const { culprit, suspects, clues, lines, lineOf } = makeCase(round);
       assert.equal(new Set(suspects).size, round.suspects);

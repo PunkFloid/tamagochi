@@ -162,9 +162,10 @@ export function makeTangledMaze(cols, rows, { must = 3, blind = 2, loops = 2, tr
 
 // Bludiště se ztěžuje postupně podle toho, kolik už jich dítě došlo:
 // první je jednoduché, druhé má slepé dveře a od třetího se hledá i klíč.
-export function mazeFor(finished, cols, rows) {
+// S bronzovým a stříbrným pohárem (level 2 a 3) přibudou po cestě ještě jedny a dvoje dveře.
+export function mazeFor(finished, cols, rows, level = 1) {
   if (finished < 1) return makeMaze(cols, rows, 3);
-  return makeTangledMaze(cols, rows, { lock: finished >= 2 });
+  return makeTangledMaze(cols, rows, { lock: finished >= 2, must: 2 + level });
 }
 
 export const gateBetween = (m, a, b) => m.gates.find((g) => !g.open && key(g.a, g.b) === key(a, b));

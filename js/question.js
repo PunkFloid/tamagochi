@@ -4,6 +4,10 @@ import * as sound from './sound.js';
 import { save } from './state.js';
 import { el } from './ui.js';
 import { tally } from './rewards.js';
+import { later } from './overlay.js';
+import { icon } from './px.js';
+
+const THINK = 4000; // po chybě se chvíli nedá odpovídat, aby se nevyplatilo zkoušet všechno po řadě
 import { emit } from './progress.js';
 
 // Otázka s tlačítky. done(firstTry) po správné odpovědi.
@@ -15,8 +19,9 @@ export function question(box, q, { onWrong, onRight }) {
   box.append(row, help);
   let wrong = false;
   let locked = false;
-  for (const text of q.options) {
-    const b = el('button', 'math-answer', text);
+  if (q.pics) row.classList.add('pics');
+  q.options.forEach((text, k) => {
+    const b = el('button', 'math-answer', q.pics ? `${icon(q.pics[k])}<span>${text}</span>` : text);
     b.addEventListener('click', () => {
       if (locked) return;
       if (text !== q.right) {
@@ -25,6 +30,9 @@ export function question(box, q, { onWrong, onRight }) {
         if (!wrong) emit(`miss-${q.subject}`);
         wrong = true;
         help.innerHTML = `<p>${q.hint}</p>`;
+        locked = true;
+        row.classList.add('wait');
+        later(THINK, () => { locked = false; row.classList.remove('wait'); });
         onWrong?.();
         return;
       }
@@ -38,5 +46,5 @@ export function question(box, q, { onWrong, onRight }) {
       onRight(!wrong);
     });
     row.append(b);
-  }
+  });
 }

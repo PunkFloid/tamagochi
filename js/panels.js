@@ -8,18 +8,19 @@ import { data, game, w } from './state.js';
 import { $, el } from './ui.js';
 import { TASKS, WAIT_TASKS, whenText } from './tasks.js';
 import { portrait } from './animals.js';
-import { BADGES, FINDS, badgeValue, daysTogether } from './diary.js';
+import { BADGES, badgeValue, daysTogether } from './diary.js';
 import { XMAS_TEXTS } from './xmas.js';
 import { balance, xmasCount } from './rewards.js';
 import { dailyState, progressText, waitState } from './progress.js';
-import { completion, newTask, repeatTask } from './pace.js';
+import { newTask, repeatTask } from './pace.js';
+import { goalsTab } from './goals-tab.js';
 import { render } from './view.js';
 
 // Kolik má dítě peněz. Je v hlavičce okna, takže při posouvání nabídky nezmizí.
 const purse = () => `${icon('coin')}<span>${balance()}&nbsp;Kč</span>`;
 
 // ---------- Okno se záložkami ----------
-const TABS = { tasks: tasksTab, diary: diaryTab };
+const TABS = { tasks: tasksTab, goals: () => goalsTab(() => openHub('goals')), diary: diaryTab };
 let tab = 'tasks';
 
 export function openHub(name = 'tasks', message = '') {
@@ -62,7 +63,6 @@ function tasksTab() {
   const xmas = xmasCount();
   if (main) list.append(row('current', icon('paw'), main.text(x) + progressText(main)));
   if (wait) list.append(row('current', icon('clock'), `${wait.task.text(x)}${progressText(wait.task)}<small>${wait.ready ? 'Už ho můžeš splnit!' : `Půjde splnit ${whenText(wait.at)}.`}</small>`));
-  if (!main && TASKS.some((t) => !data.tasks.done.includes(t.id))) list.append(row('todo', icon('sun'), 'Další nové úkoly přijdou zítra.'));
   if (old) list.append(row('current', icon(old.icon), `${old.text(x)}${progressText(old, data.repeat)}<small>Úkol na zopakování</small>`));
   const out = [list];
   if (limit.isOn() && emca.isOn()) out.push(el('p', 'small', emca.summary()));
@@ -99,17 +99,11 @@ function diaryTab() {
     ['Příklady na první pokus', n.solved || 0], ['Správně z češtiny', n.cz || 0], ['Správně z prvouky', n.pr || 0],
     ['Výlety', n.trips || 0], ['Hry', n.games || 0], ['Brigády', n.jobs || 0],
   ];
-  const finds = el('div', 'finds');
-  for (const [id, f] of Object.entries(FINDS)) {
-    const got = data.finds[id];
-    finds.append(el('div', got ? 'got' : '', `${icon(id)}<span>${got ? f.name : { winter: 'v zimě', spring: 'na jaře', summer: 'v létě', autumn: 'na podzim' }[f.season]}</span>`));
-  }
   const badges = el('div', 'badges');
   for (const b of BADGES) {
     const got = data.badges.includes(b.id);
     badges.append(el('div', got ? 'got' : '', `${icon(b.icon)}<span><b>${b.name}</b>${b.about}${got ? '' : ` (${Math.min(b.goal, badgeValue(b, data, pet))} z ${b.goal})`}</span>`));
   }
-  const goal = completion(data, pet).rows.map(([a, have, need]) => `<div><span>${a}</span><b>${have} z ${need}</b></div>`).join('');
   const more = [];
   if (pet.complete) {
     const b = el('button', 'math-btn', 'Založit nové zvířátko');
@@ -127,9 +121,9 @@ function diaryTab() {
     more.push(el('h3', '', 'Kompletní zvířátka'), album);
   }
   return [
-    el('h3', '', pet.complete ? 'Zvířátko je kompletní!' : 'Cesta ke kompletnímu zvířátku'), el('div', 'facts', goal), ...more,
+    ...(pet.complete ? [el('h3', '', 'Zvířátko je kompletní!')] : []), ...more,
     el('h3', '', 'O nás'), el('div', 'facts', facts.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')),
-    el('h3', '', 'Nálezy z výletů'), finds, el('h3', '', 'Odznaky'), badges,
+    el('h3', '', 'Odznaky'), badges,
   ];
 }
 

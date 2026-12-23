@@ -15,9 +15,12 @@ import { addPoint, checkBadges, tally } from './rewards.js';
 import { emit } from './progress.js';
 import { question } from './question.js';
 import { tripQuestions } from './quiz.js';
-import { FINDS, pickFind } from './diary.js';
+import { STICKERS, otherRiddles, pickSticker, riddle } from './stickers.js';
 
-const W = 230, H = 190, GROUND = 128, LONG = 700;
+const W = 230, H = 190, GROUND = 128;
+// Zastávky: otázky (o) a hádanky (h). Poslední hádanka je o samolepce, která se na výletě najde.
+const PLAN = 'oohoohoh';
+const STEP = 130, LONG = 180 + PLAN.length * STEP + 60;
 const AHEAD = 128, GIRL = 58; // kde je zvířátko na obrázku a jak daleko za ním jde holčička
 const FINE = 5, SMALL = 0.6;  // plátno je 5× jemnější, aby zvířátko zmenšené na 60 % mělo ostré hrany (5 × 0,6 = 3)
 const LAND = {
@@ -42,7 +45,7 @@ function drawLand(c, cam, t) {
   rect(c, 0, 158, W, 20, land.path);
   rect(c, 0, 158, W, 1, P.ink);
   rect(c, 0, 178, W, 1, P.ink);
-  for (let k = 0; k < 10; k++) { // stromy podél cesty
+  for (let k = 0; k * 82 < LONG; k++) { // stromy podél cesty
     const x = 40 + k * 82 - Math.round(cam);
     if (x < -30 || x > W + 30) continue;
     rect(c, x - 3, GROUND - 18, 7, 24, P.brown);
@@ -57,7 +60,7 @@ function drawLand(c, cam, t) {
       for (const [dx, dy] of [[-9, -44], [6, -50], [9, -32], [-5, -29]]) rect(c, x + dx, GROUND + dy, 3, 3, dot);
     }
   }
-  for (let k = 0; k < 26; k++) { // drobnosti v trávě
+  for (let k = 0; k * 31 < LONG; k++) { // drobnosti v trávě
     const x = k * 31 - Math.round(cam) + 9;
     if (x < -5 || x > W) continue;
     const y = k % 2 ? 144 : 184;
@@ -77,9 +80,12 @@ function signpost(c, x, done) {
 
 export function trip() {
   if (game.pet.stats.energy < 10) return false;
-  const questions = tripQuestions(data.quiz.seen);
-  remember(questions.map((q) => q.id));
-  const stops = questions.map((_, k) => 180 + k * 200);
+  const sticker = pickSticker(data.stickers);
+  const asked = tripQuestions(data.quiz.seen, new Date(), PLAN.split('o').length - 1);
+  remember(asked.map((q) => q.id));
+  const riddles = [...otherRiddles(sticker, PLAN.split('h').length - 2), riddle(sticker)];
+  const questions = [...PLAN].map((kind) => (kind === 'o' ? asked : riddles).shift());
+  const stops = questions.map((_, k) => 180 + k * STEP);
   let running = true, x = 60, target = 60, k = -1, mistakes = 0, last = 0, arrived = null;
   const body = screen('Výlet', { cls: 'two trip', leave: () => { running = false; } });
   const view = el('div', 'half land'), side = el('div', 'half');
@@ -136,9 +142,8 @@ export function trip() {
   }
 
   function end() {
-    const id = pickFind(data.finds);
-    const isNew = !data.finds[id];
-    data.finds[id] = (data.finds[id] || 0) + 1;
+    const isNew = !data.stickers.includes(sticker);
+    if (isNew) data.stickers.push(sticker);
     Pet.add(game.pet, 'fun', 25);
     if (!limit.isOn()) Pet.add(game.pet, 'energy', -10); // s limity se únava počítá podle času
     Pet.getMuddy(game.pet);
@@ -148,8 +153,8 @@ export function trip() {
     checkBadges();
     emit('trip');
     save();
-    finish('Výlet', `${w().name} ${w().g('našla', 'našel')} ${FINDS[id].acc}. ${isNew ? 'Nový nález je v deníku.' : 'Tenhle nález už v deníku máte.'}${!mistakes ? ' Za výlet bez chyby je 10 Kč.' : ''} Po výletě je ${w().g('celá špinavá', 'celý špinavý')} a potřebuje umýt.`,
-      { picture: icon(id) });
+    finish('Výlet', `${isNew ? 'Nová samolepka do alba' : 'Samolepka, kterou už v albu máte'}: ${STICKERS[sticker].name}!${!mistakes ? ' Za výlet bez chyby je 10 Kč.' : ''} Po výletě je ${w().g('celá špinavá', 'celý špinavý')} a potřebuje umýt.`,
+      { picture: icon(sticker), note: `V albu je ${data.stickers.length} z ${Object.keys(STICKERS).length} samolepek.` });
   }
 
   walk();

@@ -8,13 +8,16 @@ import { screen, later, remember } from './overlay.js';
 import { cloudDeck } from './quiz.js';
 import { tally } from './rewards.js';
 import { emit } from './progress.js';
-import { won } from './game-end.js';
+import { ALLOWED, won } from './game-end.js';
+import { gameLevel } from './goals.js';
 
-const GOAL = 8;   // kolik skoků je až nahoru
+const JUMPS = [8, 14, 20];   // kolik skoků je až nahoru podle těžkosti
 
 // Nad zvířátkem jsou vždy dva obláčky. Skáče se klepnutím na slovo, které je napsané správně.
 // Po chybě se obláček rozplyne, zvířátko spadne zpátky a přiletí jiná dvojice.
 export function clouds() {
+  const level = gameLevel(data, 'clouds');
+  const GOAL = JUMPS[level - 1];
   const next = cloudDeck(data.quiz.seen);
   let running = true;
   const body = screen('Skákání po obláčcích', { cls: 'clouds', leave: () => { running = false; } });
@@ -137,7 +140,7 @@ export function clouds() {
     // Kdo vyskočí až nahoru napoprvé, procvičil si češtinu.
     if (!mistakes) tally('cz');
     later(900, () => won({
-      clean: mistakes <= 1, event: 'clouds', title: 'Skákání po obláčcích', again: clouds,
+      clean: mistakes <= 1, win: mistakes <= ALLOWED[level - 1], event: 'clouds', title: 'Skákání po obláčcích', again: clouds,
       text: `${w().name} ${w().g('vyskákala', 'vyskákal')} až nahoru${mistakes ? '!' : ' a ani jednou nespadl' + w().g('a', '') + '!'}`,
     }));
   }

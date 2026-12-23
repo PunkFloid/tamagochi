@@ -5,25 +5,31 @@ import { icon } from './px.js';
 import { data, save, w } from './state.js';
 import { el } from './ui.js';
 import { screen, later, petPicture } from './overlay.js';
-import { SIZE, puzzle, sameRow, sameCol } from './sudoku.js';
-import { won } from './game-end.js';
+import { SIZES, puzzle, rowOf, colOf, sameRow, sameCol } from './sudoku.js';
+import { ALLOWED, won } from './game-end.js';
+import { gameLevel } from './goals.js';
 
 const PICTURES = [
   { icon: 'fish', name: 'Rybička' },
   { icon: 'yarn', name: 'Klubíčko' },
   { icon: 'bone', name: 'Kost' },
   { icon: 'bowl', name: 'Miska' },
+  { icon: 'sun', name: 'Sluníčko' },
+  { icon: 'icecream', name: 'Zmrzlina' },
 ];
 
 export function sudoku() {
-  const { id, solution, grid } = puzzle(data.quiz.sudoku);
+  const level = gameLevel(data, 'sudoku');
+  const { size } = SIZES[level - 1];
+  const { id, solution, grid } = puzzle(data.quiz.sudoku, SIZES[level - 1]);
   data.quiz.sudoku = [...(data.quiz.sudoku || []), id].slice(-100); // posledních sto se neopakuje
   save();
   const body = screen('Sudoku', { cls: 'two sudoku' });
   const left = el('div', 'half'), side = el('div', 'half');
   const board = el('div', 'sudoku-board');
+  board.style.setProperty('--size', size);
   const help = el('div', 'math-help');
-  const picks = el('div', 'sudoku-picks');
+  const picks = el('div', `sudoku-picks of${size}`);
   left.append(board);
   side.append(petPicture(), el('p', 'math-say', 'Klepni na prázdné políčko a vyber obrázek. V řádku ani ve sloupci se nic neopakuje.'), picks, help);
   body.append(left, side);
@@ -50,11 +56,11 @@ export function sudoku() {
     at = k;
     cells.forEach((b, o) => {
       b.classList.toggle('picked', o === k);
-      b.classList.toggle('line', k !== null && (o % SIZE === k % SIZE || Math.floor(o / SIZE) === Math.floor(k / SIZE)));
+      b.classList.toggle('line', k !== null && (colOf(grid, o) === colOf(grid, k) || rowOf(grid, o) === rowOf(grid, k)));
     });
   }
 
-  PICTURES.forEach((p, v) => {
+  PICTURES.slice(0, size).forEach((p, v) => {
     const b = el('button', 'sudoku-pick', `${icon(p.icon)}<span>${p.name}</span>`);
     b.addEventListener('click', () => {
       if (!grid.includes(null)) return;
@@ -77,7 +83,7 @@ export function sudoku() {
       say('Správně!');
       if (!grid.includes(null)) {
         later(1500, () => won({
-          clean: mistakes === 0, event: 'sudoku', title: 'Sudoku', again: sudoku,
+          clean: mistakes === 0, win: mistakes <= ALLOWED[level - 1], event: 'sudoku', title: 'Sudoku', again: sudoku,
           text: `${w().name} má radost, všechno je na svém místě!`,
         }));
       }

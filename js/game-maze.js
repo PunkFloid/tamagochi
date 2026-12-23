@@ -10,12 +10,13 @@ import { mazeQuestions } from './quiz.js';
 import { mazeFor, open, follow, wholeWay } from './maze.js';
 import { question } from './question.js';
 import { won } from './game-end.js';
+import { gameLevel } from './goals.js';
 
 const COIN = 5; // koruny za minci nalezenou v bludišti
 
 export function maze() {
   const COLS = 9, ROWS = 7;
-  const m = mazeFor(data.mazes, COLS, ROWS);
+  const m = mazeFor(data.mazes, COLS, ROWS, gameLevel(data, 'maze'));
   const questions = mazeQuestions(data.quiz.seen, m.gates.filter((g) => !g.lock).length); // východ odemyká klíč, ne otázka
   remember(questions.map((q) => q.id));
   const body = screen('Bludiště', { cls: 'two maze', leave: () => { running = false; observer.disconnect(); } });
@@ -217,7 +218,7 @@ export function maze() {
       over = true;
       sound.star();
       later(700, () => won({ // odměny z odboček se připíšou až v cíli
-        clean: mistakes === 0, event: 'maze', title: 'Bludiště', again: maze,
+        clean: mistakes === 0, win: mistakes <= (m.gates.length > 3 ? 2 : 1), event: 'maze', title: 'Bludiště', again: maze,
         text: `${pocket()}${w().name} ${w().g('našla', 'našel')} ${w().toy}!`,
       }));
     }
