@@ -12,7 +12,7 @@ import { BADGES, FINDS, badgeValue, daysTogether } from './diary.js';
 import { XMAS_TEXTS } from './xmas.js';
 import { balance, xmasCount } from './rewards.js';
 import { dailyState, progressText, waitState } from './progress.js';
-import { EARN_PER_DAY, completion, newTask, repeatTask, today } from './pace.js';
+import { completion, newTask, repeatTask } from './pace.js';
 import { render } from './view.js';
 
 // Kolik má dítě peněz. Je v hlavičce okna, takže při posouvání nabídky nezmizí.
@@ -65,7 +65,6 @@ function tasksTab() {
   if (!main && TASKS.some((t) => !data.tasks.done.includes(t.id))) list.append(row('todo', icon('sun'), 'Další nové úkoly přijdou zítra.'));
   if (old) list.append(row('current', icon(old.icon), `${old.text(x)}${progressText(old, data.repeat)}<small>Úkol na zopakování</small>`));
   const out = [list];
-  if (limit.isOn()) out.push(el('p', 'small', `Dnes vyděláno na brigádách, hrách a výletech: ${today(data).earned} Kč. Nejvýš to může být ${EARN_PER_DAY} Kč.`));
   if (limit.isOn() && emca.isOn()) out.push(el('p', 'small', emca.summary()));
   if (day) {
     const today = el('ol', 'tasks');

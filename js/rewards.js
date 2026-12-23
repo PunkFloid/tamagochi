@@ -5,7 +5,6 @@ import { scene } from './ui.js';
 import { xmasSeason, XMAS_TEXTS } from './xmas.js';
 import { STEP, FREE } from './clothes.js';
 import { newBadges } from './diary.js';
-import { earn } from './pace.js';
 
 // ---------- Peníze ----------
 // Koruny jsou jediná měna: za úkoly, hry, výlety a brigády přibývají, v obchodě se utrácí.
@@ -25,16 +24,6 @@ export function addPoint(money = REWARD) {
   if (xmas > xmasBefore) tell(XMAS_TEXTS[xmas - 1], false, 'spark');
   scene.showXmas(xmas);
   save();
-}
-
-// Koruny za hru, výlet nebo brigádu. Vrátí false, když už se jich dnes víc vydělat nedá.
-export function addEarned(money = REWARD) {
-  if (earn(data, money)) { addPoint(money); return true; }
-  if (!data.today.told) {
-    data.today.told = true;
-    tell('Víc peněz se dnes hrou vydělat nedá. Na brigádě teď dostaneš jídlo.', false, 'sun');
-  }
-  return false;
 }
 
 export function spend(money) {

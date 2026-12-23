@@ -507,14 +507,15 @@ function diligent(startHour, living = 0) {
     if (daily && data.lastDaily !== day) { data.lastDaily = day; data.money += 50 - living; } // tři dnešní a odměna navíc
     while ((t = pace.newTask(data, now))) { data.tasks.done.push(t.id); pace.taskDone(data, t.id, false, now); data.money += 10; }
     while ((t = pace.repeatTask(data, now))) { pace.taskDone(data, t.id, true, now); data.money += 10; }
-    for (const pay of [36, 36, 10]) if (pace.earn(data, pay, now)) data.money += pay; // dvě brigády, pak hry a výlety
+    data.money += 40; // brigáda každou čtvrthodinu, peníze strop nemají
+    if (now.getHours() >= 9 && now.getHours() < 17) pace.addPlay(pet, 225000, now.getTime()); // dvě hodiny hraní denně
     const wait = currentWait(data.tasks.done);
     if (wait) {
       waitSince ??= now.getTime();
       if (now >= readyAt(wait, waitSince)) { data.tasks.done.push(wait.id); data.money += 10; waitSince = now.getTime(); }
     }
     let left = data.money - 25; // nejlevnější věc do pokojíčku chce úkol
-    for (const id of forSale('f')) if (!data.wardrobe.owned.includes(id) && price(id) <= left) { data.wardrobe.owned.push(id); data.money -= price(id); left -= price(id); }
+    for (const id of forSale('f')) if (!data.wardrobe.owned.includes(id) && price(id) <= left && !pace.clothesWait(data, pet, now.getTime())) { data.wardrobe.owned.push(id); data.money -= price(id); left -= price(id); }
     const { rows, ready } = pace.completion(data, pet, now.getTime());
     for (const [name, have, need] of rows) if (have >= need) log[name] ??= day;
     if (ready) return { day, log, data, pet };
@@ -531,6 +532,33 @@ test('s limity: všechno splnit jde nejdřív po týdnu, ale pilné dítě to zv
     const usual = diligent(hour, 30);
     assert.ok(usual.day >= 8 && usual.day <= 10, `kompletní ${usual.day}. den ${JSON.stringify(usual.log)}`);
   }
+});
+
+test('s limity: oblečení přibývá podle odehraného času, bez limitů jde koupit hned', () => {
+  box.clear();
+  const data = storage.load();
+  const day = (n) => new Date(2026, 11, n, 12).getTime();
+  const pet = { gender: 'f', bornAt: day(1) };
+  const wait = (n, hours, d = 1) => {
+    data.wardrobe = { base: 0, owned: ['bow', ...forSale('f').slice(0, n)] };
+    return pace.clothesWait(data, { ...pet, played: hours === null ? undefined : hours * 3600000 }, day(d));
+  };
+  assert.equal(wait(0, 0), 0, 'první kus hned');
+  assert.equal(wait(1, 0), 77);
+  assert.equal(wait(1, 1), 17);
+  assert.equal(wait(1, 1.3), 0);
+  assert.equal(wait(11, 13), 60, 'poslední po 14 hodinách');
+  assert.equal(wait(11, 14), 0);
+  // zvířátko z dřívějška má za každý předchozí den dvě hodiny a dál se přičítá
+  assert.equal(wait(1, null, 1), 77);
+  assert.equal(wait(1, null, 2), 0);
+  const old = { ...pet };
+  pace.addPlay(old, 60000, day(3));
+  pace.addPlay(old, 60000, day(5));
+  assert.equal(old.played, 4 * 3600000 + 120000);
+  limit.setOn(false);
+  assert.equal(wait(11, 0), 0);
+  limit.setOn(true);
 });
 
 test('s limity: úkoly se vrací, ale ne hned', () => {
@@ -578,7 +606,6 @@ test('bez limitů: žádné denní stropy, úkoly se vrací po dvou hodinách', 
   let t;
   while ((t = pace.newTask(data, at(10)))) { data.tasks.done.push(t.id); pace.taskDone(data, t.id, false, at(10)); }
   assert.equal(data.tasks.done.length, TASKS.length, 'všechny nové úkoly jdou za jeden den');
-  many(50, () => assert.ok(pace.earn(data, 40, at(10))));
   assert.equal(pace.repeatTask(data, at(11, 50)), null);
   let n = 0;
   while ((t = pace.repeatTask(data, at(12)))) { pace.taskDone(data, t.id, true, at(12)); n++; }

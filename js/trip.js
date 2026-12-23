@@ -11,7 +11,7 @@ import { skyAt } from './sun.js';
 import { data, game, save, w } from './state.js';
 import { el } from './ui.js';
 import { screen, later, finish, remember } from './overlay.js';
-import { addEarned, checkBadges, tally } from './rewards.js';
+import { addPoint, checkBadges, tally } from './rewards.js';
 import { emit } from './progress.js';
 import { question } from './question.js';
 import { tripQuestions } from './quiz.js';
@@ -143,12 +143,12 @@ export function trip() {
     if (!limit.isOn()) Pet.add(game.pet, 'energy', -10); // s limity se únava počítá podle času
     Pet.getMuddy(game.pet);
     Pet.add(game.pet, 'food', -6);
-    const point = !mistakes && addEarned();
+    if (!mistakes) addPoint();
     tally('trips');
     checkBadges();
     emit('trip');
     save();
-    finish('Výlet', `${w().name} ${w().g('našla', 'našel')} ${FINDS[id].acc}. ${isNew ? 'Nový nález je v deníku.' : 'Tenhle nález už v deníku máte.'}${point ? ' Za výlet bez chyby je 10 Kč.' : ''} Po výletě je ${w().g('celá špinavá', 'celý špinavý')} a potřebuje umýt.`,
+    finish('Výlet', `${w().name} ${w().g('našla', 'našel')} ${FINDS[id].acc}. ${isNew ? 'Nový nález je v deníku.' : 'Tenhle nález už v deníku máte.'}${!mistakes ? ' Za výlet bez chyby je 10 Kč.' : ''} Po výletě je ${w().g('celá špinavá', 'celý špinavý')} a potřebuje umýt.`,
       { picture: icon(id) });
   }
 

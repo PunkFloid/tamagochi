@@ -7,12 +7,10 @@ import { data, game, save } from './state.js';
 import { el } from './ui.js';
 import * as sound from './sound.js';
 import { screen, later, finish } from './overlay.js';
-import { addEarned, balance, tally } from './rewards.js';
+import { addPoint, balance, tally } from './rewards.js';
 import { emit } from './progress.js';
 import * as limit from './limit.js';
-import { canEarn } from './pace.js';
 import { shampooPrice, shop } from './shop.js';
-import { WARES, wareIcon, wareName } from './wares.js';
 import { control, coinTray, glue, solve } from './lessons.js';
 import { ARRIVED, FLAVOR, HOLDER, beside, holderPicture, outside, overGuest, overSeller, pov, tub } from './stand.js';
 import * as gen from './mathgen.js';
@@ -234,20 +232,10 @@ function closeJob() {
   emit('job');
 }
 
-// Výplata: za práci a spropitné. S limity jsou peníze jen do denního stropu, potom se platí jídlem.
+// Výplata: za práci a spropitné. Vždycky v penězích, aby bylo na jídlo a šampon.
 function payday(job) {
   job.pay ||= gen.makePay();
   const { work: a, tip: b } = job.pay;
-  if (!canEarn(data, a + b)) {
-    const id = bathTime() && !data.stock.shampoo ? 'shampoo' : 'food'; // ať se večer dá umýt i bez peněz
-    data.stock[id] += WARES[id].pack;
-    if (id === 'shampoo') data.basket = null; // šampon v košíku už není potřeba
-    closeJob();
-    save();
-    const { species } = game.pet;
-    return finish('Hotová brigáda', `Peníze už jsou dnes rozdané. Výplata je balíček: ${wareName(id, species)}. Je doma v zásobách.`,
-      { ...afterJob(), picture: icon(wareIcon(id, species)) });
-  }
   save();
   const ex = gen.plus(a, b);
   solve(screen('Výplata', { cls: 'two' }), {
@@ -256,7 +244,7 @@ function payday(job) {
     ex,
     ctl: control('feed', job),
     right: `Správně! Výplata je ${ex.result} Kč.`,
-    apply() { addEarned(ex.result); closeJob(); },
+    apply() { addPoint(ex.result); closeJob(); },
     next: () => jobDone(`Výplata je ${ex.result} Kč. V peněžence máš ${balance()} Kč.`),
   });
 }
