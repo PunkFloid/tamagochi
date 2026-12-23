@@ -14,7 +14,7 @@ Učení je součástí péče a každý výsledek ve hře něco změní.
 | **Umýt** | Vydrhnout zvířátko houbičkou. Číslo na tlačítku říká, na kolik koupelí je šampon. | |
 | **Obchod** | Nákup balíčků do zásoby: sečíst košík a zaplatit mincemi, nebo spočítat, kolik zbude. Je odtud vchod na **brigádu** (zmrzlinárna: Emča stojí ve stánku, zákazník si řekne o příchuť, a potom se hra dívá Emčinýma očima: zeptá se na kornoutek nebo kelímek, nabere, řekne cenu, dostane peníze a vrátí mincemi). Záložky nahoře vedou k věcem do pokojíčku a k oblečení: klepnutí je ukáže, kupují se tlačítkem. | počítání do 100 |
 | **Hrát** | Bludiště s dveřmi (první je jednoduché, ve druhém vedou některé dveře do slepé uličky, od třetího se hledá i klíč k východu; v odbočkách leží mince za 5 Kč a pamlsek), chytání písmen, pexeso s antonymy a synonymy, obrázkové sudoku, skákání po obláčcích se slovy napsanými správně a s chybou (jen i/y po tvrdých a měkkých souhláskách) a detektiv: někdo snědl zvířátku pamlsek a podle stop se hledá viník. Po třech dohraných kolech stejné hry za sebou zvířátko řekne, že už ho nebaví: karta zešedne, dokud se nedohraje jiná hra (nebo do druhého dne). | čeština: i/y, tvrdé, měkké a obojetné souhlásky, antonyma a synonyma, čtení s porozuměním |
-| **Výlet** | Cesta krajinou podle ročního období. Na konci zvířátko něco najde. | prvouka: roční období a svátky |
+| **Výlet** | Cesta krajinou podle ročního období. Na zastávkách jsou otázky a hádanky, za poslední hádanku je samolepka do alba. | prvouka: roční období a svátky |
 | **Spát** | Zhasnout lampu a uložit zvířátko do pelíšku. | |
 
 - Výsledky se píšou na číselné klávesnici. Po chybě přijde nápověda a obtížnost se přizpůsobuje.
@@ -27,8 +27,9 @@ Učení je součástí péče a každý výsledek ve hře něco změní.
 - Po výletě je zvířátko hodně špinavé a potřebuje umýt. Jde to hned, i když je s limity už unavené.
 - Na výletě jsou otázky k právě probíhajícímu ročnímu období (přes 50 ke každému) a k blízkým svátkům.
   Asi každá desátá je odjinud. Otázka se vrátí, až když dojdou ostatní.
-- V okně **Úkoly** jsou dvě záložky: úkoly (hlavní, čekací a tři dnešní, které se každý den mění)
-  a **Deník** (dny spolu, nálezy z výletů, odznaky).
+- V okně **Úkoly** jsou tři záložky: úkoly (hlavní, čekací a tři dnešní, které se každý den mění),
+  **Cíle** (poháry, album samolepek, stálí hosté) a **Deník** (dny spolu, odznaky).
+- Po špatné odpovědi v bludišti a na výletě se chvíli nedá odpovídat, aby se nevyplatilo hádat.
 
 ---
 
@@ -85,14 +86,16 @@ a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.htm
 | `js/world.js` | Otázky z prvouky podle období a svátků |
 | `js/overlay.js` | Společná obrazovka pro nákup, hry a výlet |
 | `js/tasks.js`, `js/daily.js` | Texty hlavních, čekacích a dnešních úkolů |
-| `js/pace.js`, `js/complete.js` | Tempo hry na týden a kompletní zvířátko |
+| `js/goals.js`, `js/goals-tab.js`, `js/complete.js` | Velké cíle, jejich záložka a kompletní zvířátko |
+| `js/stickers.js`, `js/icons-album.js` | Samolepky do alba, jejich hádanky a obrázky |
+| `js/pace.js` | Opakování úkolů a omrzelá hra |
 | `js/progress.js`, `js/rewards.js` | Postup v úkolech, peníze, odměny |
 | `js/panels.js` | Okno s úkoly a deníkem |
 | `js/catalog.js` | Věci do pokojíčku a oblečení v obchodě |
 | `js/girl.js` | Holčička s vodítkem na výletě |
 | `js/room.js` | Věci do pokojíčku, tapety a jejich ceny |
 | `js/clothes.js` | Oblečení a jeho ceny |
-| `js/diary.js` | Odznaky a nálezy z výletů |
+| `js/diary.js` | Odznaky |
 | `js/scene.js`, `js/animals.js`, `js/bath.js` | Kreslení pokojíčku, zvířátek a koupelny |
 | `js/seasons.js`, `js/xmas.js`, `js/sun.js` | Roční období, svátky, Vánoce, den a noc |
 | `js/gifts.js`, `js/unwrap.js` | Štědrovečerní dárky a jejich rozbalení |
@@ -118,7 +121,7 @@ Po každém nahrání na GitHub se samy spustí zkoušky (záložka **Actions**)
 i převod staré uložené hry a pak projdou celou hru v prohlížeči naležato i nastojato.
 Na počítači: `npm test` a `npm run test:hra` (co je k tomu potřeba, je na začátku `tests/hra.js`).
 
-Průchod hrou je rozdělený na pět částí, které na GitHubu běží naráz. Jednu část spustíš `CAST=2 npm run test:hra`.
+Průchod hrou je rozdělený na šest částí, které na GitHubu běží naráz. Jednu část spustíš `CAST=2 npm run test:hra`.
 Když přidáš další, připiš ji i do `.github/workflows/zkousky.yml`.
 
 ### Začít hru znovu
@@ -167,22 +170,22 @@ Hra si z Emčina dne jen čte, co dnes chybí splnit (povinnosti i přepínateln
 vše splněné (dokud se dnešní stav nenačetl, po 2 minutách). Čísla jsou nahoře v `js/emca.js`.
 Skript `js/emca-read.js` čte nástěnku emca-app, takže při změně jejího vzhledu ho je potřeba zkontrolovat.
 
-## Kompletní zvířátko
+## Velké cíle a kompletní zvířátko
 
-**S limity** jde všechno splnit, posbírat a koupit nejdřív po 14 hodinách hraní (nejvýš asi 2 hodiny denně krát 7 dní):
+Zvířátko je kompletní, až jsou splněné tři velké cíle. Postup je v okně **Úkoly**, záložka **Cíle**:
 
-- Za den jdou splnit nejvýš 3 nové hlavní úkoly. Čekací úkoly jdou jeden po druhém a trvají přes týden.
-- Splněné úkoly se po dvou dnech vrací na zopakování, nejvýš dva denně, a odměna je za ně znovu.
-- Počítá se čas, kdy je hra otevřená a zvířátko je vzhůru a může si hrát. Kolik už to je, ukazuje **Deník**.
-- Oblečení do obchodu přibývá podle odehraného času: první kus jde koupit hned, další vždy asi po 75 minutách, poslední po 14 hodinách.
-  Peníze se neomezují. Věci do pokojíčku potřeba nejsou.
+- **Poháry:** v každé ze šesti her je za 5 výher bronzový, za 15 stříbrný a za 60 zlatý pohár. S každým pohárem jsou kola těžší
+  (víc písmen, dvojic, skoků, případů a dveří, sudoku 5 × 5 a 6 × 6). Výhra je kolo nejvýš s jednou až dvěma chybami.
+- **Album:** z každého výletu je jedna nová samolepka z 50 (zvířata, příroda, svátky), nejdřív z právě probíhajícího období.
+  Na další výlet se jde až po umytí.
+- **Stálí hosté:** každého z 24 zákazníků zmrzlinárny je potřeba obsloužit 13krát. Od třetí návštěvy chtějí tři kopečky.
 
-**Bez limitů** žádné denní stropy nejsou, splněné úkoly se vrací už po dvou hodinách
-a ke kompletnímu zvířátku nejsou potřeba čekací úkoly ani odehrané hodiny.
+Žádné hodiny se nepočítají a nic se nezamyká, peníze ani úkoly nemají denní strop a oblečení jde koupit, kdykoli na něj dítě vydělá.
+Cíle jsou tak velké, že je ani rychlé dítě bez jediné chyby nesplní dřív než za 14 hodin čistého hraní. Hlídá to zkouška v `npm test`.
+Čísla jsou nahoře v `js/goals.js`. Splněné úkoly se vrací na zopakování po dvou hodinách (`js/pace.js`).
 
-Když jsou hotové všechny úkoly a koupené všechno oblečení, hra oznámí, že je zvířátko kompletní.
-Dítě pak pokračuje s ním, nebo si založí nové. Kompletní zvířátko zůstane v deníku a jeho hra se uloží do alba.
-Volba nového zvířátka je později i v deníku. Kolik chybí, ukazuje **Deník**. Čísla jsou nahoře v `js/pace.js`.
+Když jsou cíle splněné, hra oznámí, že je zvířátko kompletní. Dítě pak pokračuje s ním, nebo si založí nové.
+Kompletní zvířátko zůstane v deníku a jeho hra se uloží do alba. Volba nového zvířátka je později i v deníku.
 
 ## Proměny během roku
 

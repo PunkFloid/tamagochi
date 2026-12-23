@@ -29,7 +29,7 @@ const browser = await engine.launch();
 const NOW = Date.parse(process.env.KDY || '2026-12-22T14:00:00+01:00');
 
 // Části zkoušky. Každá začíná od prvního spuštění, takže na ostatních nezávisí.
-const PARTS = [(t) => t.beginning, (t) => t.games, (t) => t.later, (t) => t.rhythm, (t) => t.complete];
+const PARTS = [(t) => t.beginning, (t) => t.games, (t) => t.later, (t) => t.rhythm, (t) => t.complete, (t) => t.hard];
 
 async function play(name, width, height, part) {
   const errors = [];
@@ -104,14 +104,14 @@ async function play(name, width, height, part) {
         await run(200);
       } else if (job.stage === 'pick') {
         await fits('výběr zmrzliny', '.math-body *');
-        const wrong = ['vanilla', 'choco', 'strawberry'].find((f) => !c.flavors.includes(f));
+        const wrong = ['vanilla', 'choco', 'strawberry', 'lemon'].find((f) => !c.flavors.includes(f));
         await page.click(`[data-flavor=${wrong}]`);
         assert.equal((await saved()).job.scoops.length, 0, 'špatná příchuť se nenabere');
         await shot('zmrzlina-vyber');
         for (const f of c.flavors) { await page.click(`[data-flavor=${f}]`); await run(200); }
         await shot('zmrzlina-nabrano');
         await run(1600);
-      } else if (job.stage === 'sum') {
+      } else if (job.stage.startsWith('sum')) {
         await fits('cena zmrzliny', '.math-body *');
         await shot('zmrzlina-cena');
         await solve();
@@ -148,7 +148,7 @@ async function play(name, width, height, part) {
   await shot('domecek');
   await fits('lišty', '#topbar *, #actions *');
 
-  await PARTS[part - 1]({ beginning, games, later, rhythm, complete })();
+  await PARTS[part - 1]({ beginning, games, later, rhythm, complete, hard })();
   assert.deepEqual(errors, []);
   await ctx.close();
   console.log(`${name}, část ${part}: v pořádku`);
@@ -332,7 +332,8 @@ async function play(name, width, height, part) {
   await shot('nalez');
   d = await saved();
   assert.equal(d.counts.trips, 1);
-  assert.equal(Object.keys(d.finds).length, 1);
+  assert.equal(d.stickers.length, 1);
+  assert.match(await page.textContent('.end'), /V albu je 1 z 50/);
   assert.ok(d.pets[0].stats.clean <= 25, 'po výletě je špinavé');
   await home();
   await run(1000);
@@ -367,7 +368,8 @@ async function play(name, width, height, part) {
     s.xmas = s.xmas && { ...s.xmas, base: 0 };
     s.pets[0].stats = { food: 30, energy: 40, clean: 20, fun: 30 };
     s.counts = { solved: 63, cz: 17, pr: 9, trips: 4, games: 11, jobs: 3, washed: 2 };
-    s.finds = { cone: 2, stone: 1, leaf: 1 };
+    s.wins = { maze: 17, catch: 6, pairs: 60 }; s.stickers = ['cone', 'stone', 'carp', 'owl'];
+    s.visits = { chef: 13, mum: 4, boy: 1 };
   });
   await run(30000);
   await page.click('#starsBtn');
@@ -407,6 +409,15 @@ async function play(name, width, height, part) {
   assert.ok(d.money > 0 && d.money < 3000);
   await home();
   await page.click('#starsBtn');
+  await page.click('[data-tab=goals]');
+  await fits('záložky cílů', '.goal-tabs *');
+  await shot('cile-pohary');
+  await page.click('[data-goal=stickers]');
+  await page.click('[data-sticker=carp]');
+  assert.match(await page.textContent('.sticker-about'), /kapr/);
+  await shot('cile-album');
+  await page.click('[data-goal=guests]');
+  await shot('cile-hoste');
   await page.click('[data-tab=diary]');
   await moneyStays('deník', '#hubMoney');
   await shot('denik');
@@ -522,36 +533,29 @@ async function play(name, width, height, part) {
     const almost = (s) => {
       s.points = 110; s.money = 325;
       s.tasks.done = 'feed pet play wash sleep count3 cz5 pr5 fewcoins allgood dayplan job trip newwear newroom count5 save5 streak5 cz10 pr10 count10 wait-food wait-pet wait-play wait-hello wait-wash wait-sleep wait-pet2 wait-count wait-feed2 wait-coins wait-count5 wait-count10'.split(' ');
-      s.wardrobe = { base: 0, owned: ['bow', 'cap', 'collar', 'santa', 'neckbow', 'scarf', 'glasses', 'flower', 'bandana', 'tshirt', 'sunglasses', 'beanie', 'sweater', 'party', 'dress'] };
+      s.wardrobe = { base: 0, owned: ['bow', 'cap', 'collar', 'scarf'] };
       s.pets[0].wear = { neck: 'scarf' };
-      s.pets[0].played = 14 * 3600000;
+      s.wins = { maze: 60, catch: 60, pairs: 60, clouds: 60, sudoku: 59, detective: 60 };
+      s.stickers = 'hedgehog squirrel ladybug butterfly bee snail frog fox owl hare deer tit swallow stork duck mole bat spider cone feather stone snowdrop dandelion clover tulip shell strawberry cherries sunflower wheat chestnut acorn leaf toadstool boletus apple stocking candle gingerbread xmastree carp comet firework kings valentine egg whip lamb witchhat pumpkin'.split(' ');
+      s.visits = Object.fromEntries('boy girl mum dad grandma grandpa capboy curly princess spiky schoolgirl chef police fireman doctor builder tourist gardener punk painter sailor runner scarf boss'.split(' ').map((w) => [w, 13]));
     };
     if (width > height) await page.evaluate(() => { localStorage['tamagochi.limit'] = '{"on":true}'; }); // naležato s limity, nastojato bez nich
-    if (width > height) {
-      // další oblečení přibude až po nějakém čase hraní, i když peníze jsou
-      await setSave(page, (s) => { s.points = 20; s.money = 500; s.pets[0].played = 1.5 * 3600000; s.wardrobe = { base: 0, owned: ['bow', 'cap', 'collar', 'scarf'] }; });
-      await run(6000);
-      await page.click('#closetHit');
-      await page.click('[data-id=flower]');
-      await page.click('.buy');
-      await page.click('[data-id=party]');
-      assert.equal(await page.$('.buy'), null);
-      assert.match(await page.textContent('.deal'), /přivezou do obchodu za \d+ minut hraní/);
-      await shot('obleceni-pozdeji');
-      await fits('oblečení později', '.deal *');
-      await page.click('.math-head button');
-    }
     await setSave(page, almost);
     await run(15000);
-    assert.equal(await page.isVisible('#donePanel'), false, 'chybí korunka');
+    assert.equal(await page.isVisible('#donePanel'), false, 'chybí zlatý pohár v sudoku');
     await page.click('#starsBtn');
-    await page.click('[data-tab=diary]');
+    await page.click('[data-tab=goals]');
     await shot('cesta');
-    assert.match(await page.textContent('#hubBody'), /Oblečení11 z 12/);
+    assert.match(await page.textContent('#hubBody'), /Poháry17 z 18/);
     await page.click('#hubClose');
-    await page.click('#closetHit');
-    await page.click('[data-id=crown]');
-    await page.click('.buy');
+    // poslední výhra: nejtěžší sudoku a zlatý pohár
+    await act('play');
+    await page.click('.game-card >> text=Sudoku');
+    await run(200);
+    await playSudoku();
+    assert.match(await page.textContent('.end'), /zlatý pohár/);
+    await shot('zlaty-pohar');
+    await fits('zlatý pohár', '.math-body *');
     await home();
     await run(15000);
     assert.match(await page.textContent('#doneTitle'), /Micka je kompletní/);
@@ -584,6 +588,73 @@ async function play(name, width, height, part) {
     await page.click('[data-tab=diary]');
     await shot('album');
     assert.match(await page.textContent('.album'), /Micka/);
+  }
+
+  // Nejtěžší kola her se stříbrným pohárem a stálý zákazník se třemi kopečky.
+  async function hard() {
+    await setSave(page, (s) => {
+      s.wins = { maze: 15, catch: 15, pairs: 15, clouds: 15, sudoku: 15, detective: 14 };
+      s.mazes = 5; s.tasks.done = ['feed'];
+      s.visits = Object.fromEntries('boy girl mum dad grandma grandpa capboy curly princess spiky schoolgirl chef police fireman doctor builder tourist gardener punk painter sailor runner scarf boss'.split(' ').map((w) => [w, 12]));
+      s.pets[0].muddy = true;
+    });
+    await run(3000);
+    // od bláta se na další výlet nejde
+    await act('trip');
+    assert.equal(await page.$('.trip'), null);
+    assert.match(await page.textContent('#speech'), /umyj/);
+    await run(5000);
+    await act('play');
+    await shot('pohary-ve-vyberu');
+    await fits('výběr hry s poháry', '.math-body *');
+    await page.click('.game-card:has-text("Sudoku")');
+    await run(200);
+    await playSudoku();
+    await home();
+    await act('play');
+    await page.click('.game-card:has-text("Pexeso")');
+    await run(100);
+    await page.click('.game-card >> nth=0');
+    assert.equal(await page.locator('.mem').count(), 20);
+    await playPairs();
+    await home();
+    await act('play');
+    await page.click('.game-card:has-text("Detektiv")');
+    await playDetective();
+    assert.match(await page.textContent('.end'), /výher|stříbrný pohár|nepočítá/);
+    await home();
+    await act('play');
+    await page.click('.game-card:has-text("Chytání")');
+    await run(200);
+    await fits('zadání nejtěžšího chytání', '.math-body *');
+    await page.click('.catch-start button');
+    await run(3000);
+    await fits('nejtěžší chytání', '.catch-top *, .field');
+    await shot('chytani-tezke');
+    await page.click('.math-head button');
+    await act('play');
+    await page.click('.game-card:has-text("obláčcích")');
+    await run(500);
+    await fits('nejtěžší obláčky', '.math-body *');
+    await shot('oblacky-tezke');
+    await page.click('.math-head button');
+    await act('play');
+    await page.click('.game-card:has-text("Bludiště")');
+    await run(500);
+    await page.waitForTimeout(150);
+    await shot('bludiste-tezke');
+    await page.click('.math-head button');
+    await act('shop');
+    await page.click('.door >> text=Brigáda');
+    await run(200);
+    await serve();
+    const d = await saved();
+    assert.equal(Object.values(d.visits).filter((n) => n === 13).length, 3, 'tři noví stálí hosté');
+    await solve();
+    assert.match(await page.textContent('.end'), /Stálí hosté: 3 z 24/);
+    await shot('konec-brigady-hoste');
+    await fits('konec brigády', '.math-body *');
+    await home();
   }
 
   // Denní režim: únava, denní spánek, večerní koupel, noc a ráno.
@@ -805,6 +876,7 @@ async function play(name, width, height, part) {
       if (!b || await page.$(`${sel} .math-answer.right`)) return;
       await b.click();
       await run(50);
+      if (await page.$(`${sel} .math-answers.wait`)) await run(4100); // po chybě se chvíli čeká
     }
   }
   async function playMaze(key = false) {
@@ -858,7 +930,7 @@ async function play(name, width, height, part) {
     assert.equal(await page.locator('.sudoku-cell.filled').count(), 0, 'špatný obrázek se nedoplní');
     await shot('sudoku-napoveda');
     await fits('sudoku', '.math-body *');
-    for (let k = 0; k < 16 && await empty.count(); k++) {
+    for (let k = 0; k < 36 && await empty.count(); k++) {
       const v = await empty.first().getAttribute('data-value');
       await empty.first().click();
       await page.click(`.sudoku-pick >> nth=${v}`);
@@ -869,7 +941,7 @@ async function play(name, width, height, part) {
   }
   // Zkouší podezřelé jednoho po druhém, dokud nenajde viníka. Špatný se vyřadí.
   async function playDetective() {
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < 6 && await page.$('.detective'); k++) {
       await run(400);
       await shot(`detektiv-${k + 1}`);
       await fits('detektiv', '.math-body *');
@@ -881,7 +953,7 @@ async function play(name, width, height, part) {
     assert.equal(await page.$('.detective'), null, 'detektiv jde dohrát');
   }
   async function playTrip() {
-    for (let k = 0; k < 40 && await page.$('.trip'); k++) {
+    for (let k = 0; k < 80 && await page.$('.trip'); k++) {
       if (await page.$('.trip .math-answer:not(.right)')) { await fits('otázka na výletě', '.math-body *'); await answer('.trip'); if (k < 4) await shot('odpoved'); }
       await run(1500);
     }

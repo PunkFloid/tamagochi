@@ -754,6 +754,7 @@ ol.tasks li.current { font-weight: 700; }
   .math-body.sudoku .half { flex: none; }
   .sudoku-board { width: min(100%, 520px, 100vh - 620px); }
   .sudoku .math-pet .portrait { height: 17vh; }
+  .sudoku-picks.of5, .sudoku-picks.of6 { display: flex; }
   .math-body.games { grid-template-columns: repeat(2, minmax(0, 310px)); }
   .math-body.games:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 310px)); }
   .games:has(> :nth-child(5)) .game-card { min-height: 0; }
