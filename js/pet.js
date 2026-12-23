@@ -16,7 +16,7 @@ export const STATS = [
 
 // Kolik bodů za hodinu ubude (body jsou 0–100).
 // Za den bez péče je zvířátko smutné, ale nic horšího se nestane.
-const DECAY_PER_HOUR = { food: 5, energy: 3, clean: 2.5, fun: 4 };
+const DECAY_PER_HOUR = { food: 8, energy: 3, clean: 4, fun: 8 };
 
 // Během spánku: energie přibývá, ostatní ubývá pomaleji.
 const SLEEP_ENERGY_PER_HOUR = 30;
