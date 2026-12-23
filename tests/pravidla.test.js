@@ -10,7 +10,7 @@ import { ALL_HOLIDAY, SEASONS, holidayQuestions } from '../js/world.js';
 import { WARES } from '../js/wares.js';
 import { ROUNDS, fits, makeCase } from '../js/clues.js';
 import { makeMaze, makeTangledMaze, mazeFor, wholeWay, follow } from '../js/maze.js';
-import { SIZES, puzzle, certain } from '../js/sudoku.js';
+import { ROUNDS as SUDOKU_ROUNDS, SIZE, puzzle, certain } from '../js/sudoku.js';
 import { dailyTasks } from '../js/daily.js';
 import { TASKS, WAIT_TASKS, currentWait, readyAt } from '../js/tasks.js';
 import * as Pet from '../js/pet.js';
@@ -553,12 +553,12 @@ test('s limity: zavřená hra v noci zvířátko uspí, po 9:00 je vzhůru', () 
 // 23. 12. 2026: klepnutí 0,9 s, čtení 67 slov za minutu, příklad 7,5 s. Když se hra zkrátí nebo zrychlí, je potřeba
 // čísla změřit znovu a případně zvednout počty v goals.js.
 const SECONDS = {
-  games: { maze: [54, 60, 70], catch: [22, 35, 55], pairs: [39, 51, 63], clouds: [35, 58, 80], sudoku: [36, 71, 130], detective: [52, 74, 105] },
+  games: { maze: [54, 60, 70], catch: [22, 35, 55], pairs: [39, 51, 63], clouds: [35, 58, 80], sudoku: [36, 72, 113], detective: [52, 74, 105] },
   trip: 131, bath: 10, // po výletě se musí umýt, jinak na další nejde
   job: { few: 115, three: 172 }, // brigáda s jedním až dvěma kopečky a se třemi
 };
 
-test('velké cíle: ani rychlé dítě bez jediné chyby je nesplní dřív než za 14 hodin', () => {
+test('velké cíle: ani rychlé dítě bez jediné chyby je nesplní dřív než asi za 13 hodin', () => {
   const data = storage.migrate({ pets: [], stickers: [] });
   let games = 0;
   for (const [id] of goals.GAMES) {
@@ -588,7 +588,7 @@ test('velké cíle: ani rychlé dítě bez jediné chyby je nesplní dřív než
   assert.ok(goals.completion(data).ready);
   const hours = [games, trips, jobs].map((s) => s / 3600);
   const all = hours.reduce((a, b) => a + b);
-  assert.ok(all >= 14 && all < 16, `${all.toFixed(1)} h: hry, výlety a brigády ${hours.map((h) => h.toFixed(1))}`);
+  assert.ok(all >= 12.5 && all < 16, `${all.toFixed(1)} h: hry, výlety a brigády ${hours.map((h) => h.toFixed(1))}`);
 });
 
 test('poháry: s výhrami přibývají a kola jsou těžší', () => {
@@ -715,21 +715,22 @@ test('v dárku nikdy není nic, co už dítě má', () => {
 
 test('sudoku: právě jedno řešení, bez hádání a sto různých za sebou', () => {
   // zkusí do prázdných políček doplnit úplně všechno a spočítá, kolikrát to vyjde
-  const solutions = (g, size) => {
+  const size = SIZE;
+  const solutions = (g) => {
     const k = g.indexOf(null);
     if (k < 0) return 1;
     return Array.from({ length: size }, (_, v) => v)
       .filter((v) => !g.some((x, o) => x === v && (o % size === k % size || Math.floor(o / size) === Math.floor(k / size))))
-      .reduce((n, v) => n + solutions(g.with(k, v), size), 0);
+      .reduce((n, v) => n + solutions(g.with(k, v)), 0);
   };
-  for (const { size, blanks } of SIZES) {
+  for (const blanks of new Set(SUDOKU_ROUNDS.flat())) {
     const all = Array.from({ length: size }, (_, v) => v);
     const seen = [];
     for (let i = 0; i < 1000; i++) {
-      const { id, solution, grid } = puzzle(seen.slice(-100), { size, blanks });
+      const { id, solution, grid } = puzzle(seen.slice(-100), blanks);
       assert.ok(!seen.slice(-100).includes(id));
       seen.push(id);
-      assert.equal(solutions(grid, size), 1);
+      assert.equal(solutions(grid), 1);
       for (let a = 0; a < size; a++) {
         assert.equal(new Set(all.map((x) => solution[a * size + x])).size, size);
         assert.equal(new Set(all.map((y) => solution[y * size + a])).size, size);

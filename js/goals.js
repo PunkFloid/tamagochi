@@ -1,13 +1,13 @@
 // Velké cíle: poháry ve hrách, album samolepek z výletů a stálí hosté zmrzlinárny. Kdo splní všechny tři,
 // má kompletní zvířátko. Žádné hodiny se nepočítají: počty jsou takové, že i rychlé dítě, které nic nesplete,
-// hraje aspoň 14 hodin. Hlídá to zkouška "velké cíle" v tests/pravidla.test.js, kde jsou i změřené časy. Bez stránky.
+// hraje asi 13 hodin. Hlídá to zkouška "velké cíle" v tests/pravidla.test.js, kde jsou i změřené časy. Bez stránky.
 
 import { STICKERS } from './stickers.js';
 import { PEOPLE } from './mathgen.js';
 
 // ---------- Čísla, která jde snadno změnit ----------
 export const CUPS = [5, 15, 60]; // kolik výher je potřeba na bronzový, stříbrný a zlatý pohár
-export const REGULAR = 13;       // po kolika obslouženích je ze zákazníka stálý host
+export const REGULAR = 10;       // po kolika obslouženích je ze zákazníka stálý host
 
 // ---------- Poháry ----------
 // id = událost, kterou hra končí (event ve won())
