@@ -97,7 +97,7 @@ img.px { image-rendering: pixelated; pointer-events: none; }
 .stat.mid .fill { background: var(--yellow); }
 .stat.low .fill { background: var(--red); }
 .stat.low { animation: wiggle 1.6s steps(8) infinite; }
-/* Štěstí je součet ostatních, proto má vlastní rámeček, větší srdíčko a růžový proužek. */
+/* Spokojenost je souhrn ostatních, proto má vlastní rámeček, větší smajlík a růžový proužek. */
 .stat.joy { margin-left: 10px; padding: 5px 10px 7px; background: var(--ink); color: var(--white); box-shadow: 4px 4px 0 var(--purple); }
 .stat.joy img { height: 30px; margin: -4px 0; }
 .stat.joy .bar { min-width: 150px; border-color: var(--white); }

@@ -54,7 +54,7 @@ function explain(key) {
     energy: [`Spánek: jak je ${x.name} ${x.g('vyspaná', 'vyspaný')}. Pomůže tlačítko Spát.`, 'sleep'],
     clean: [`Čistota: jak je ${x.name} ${x.g('čistá', 'čistý')}. Pomůže tlačítko Umýt.`, 'wash'],
     fun: [`Hraní: jak moc se ${x.name} baví. Pomůže tlačítko Hrát nebo Výlet.`, 'play'],
-    joy: [`Štěstí: jak se ${x.name} celkově má. Je to dohromady jídlo, spánek, čistota a hraní.`, null],
+    joy: [`Spokojenost: jak se ${x.name} celkově má. Je to dohromady jídlo, spánek, čistota a hraní.`, null],
   }[key];
   sound.click();
   toast(text, 6000);

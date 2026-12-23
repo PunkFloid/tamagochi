@@ -210,7 +210,7 @@ test('texty úkolů fungují pro všechna zvířátka a ikony existují', () => 
   for (const [, a, b] of code.matchAll(/\bfx\([^\n]*\? '(\w+)' : '(\w+)'\)/g)) assert.ok(BIG[a] && BIG[b], `${a}, ${b}`);
 });
 
-test('zvířátko nikdy neumře a štěstí je průměr potřeb', () => {
+test('zvířátko nikdy neumře a spokojenost je průměr potřeb', () => {
   const pet = storage.createPet({ species: 'cat', name: 'Mici', gender: 'f', color: 'orange' });
   Pet.tick(pet, Date.now() + 30 * 86400000);
   for (const k of Pet.NEEDS) assert.ok(pet.stats[k] >= 0);
