@@ -265,7 +265,7 @@ async function play(name, width, height, part) {
   await playPairs();
   await home();
   await act('play');
-  await page.click('.game-card >> nth=3');
+  await page.click('.game-card:has-text("obláčcích")');
   await run(500);
   await page.waitForTimeout(400);
   await shot('oblacky');
@@ -283,6 +283,10 @@ async function play(name, width, height, part) {
   await run(1000);
   assert.equal(await page.$('.sky'), null, 'po obláčcích jde vyskákat nahoru');
   await shot('konec-oblacku');
+  await home();
+  await act('play');
+  await page.click('.game-card:has-text("Detektiv")');
+  await playDetective();
   await home();
 
   // výlet
@@ -809,6 +813,19 @@ async function play(name, width, height, part) {
       await run(1600);
     }
     assert.equal(await page.$('.memory'), null, 'pexeso jde dohrát');
+  }
+  // Zkouší podezřelé jednoho po druhém, dokud nenajde viníka. Špatný se vyřadí.
+  async function playDetective() {
+    for (let k = 0; k < 3; k++) {
+      await run(400);
+      await shot(`detektiv-${k + 1}`);
+      await fits('detektiv', '.math-body *');
+      for (let i = 0; !await page.$('.suspect.caught'); i++) await page.locator('.suspect').nth(i).click();
+      await run(200);
+      if (k === 0) await shot('detektiv-vinik');
+      await page.click('.case .math-help .primary');
+    }
+    assert.equal(await page.$('.detective'), null, 'detektiv jde dohrát');
   }
   async function playTrip() {
     for (let k = 0; k < 40 && await page.$('.trip'); k++) {
