@@ -508,6 +508,14 @@ async function play(name, width, height, part) {
     await act('play');
     assert.equal(await page.$('.game-card'), null, 'bez splněných úkolů se nehraje');
     await shot('emcin-den-chybi');
+    await run(5000);
+    await page.click('#lampHit');
+    assert.match(await page.textContent('body'), /Já na tebe počkám/);
+    assert.ok(!(await saved()).lightOff, 'nejde ani lampa');
+    await page.click('#starsBtn');
+    await page.click('#hubTabs [data-tab=diary]');
+    assert.match(await page.textContent('#hubNote'), /Nejdřív splň/);
+    await page.click('#hubClose');
     await emca(['Vysát gauč']);
     await run(1200);
     await page.click('#starsBtn');

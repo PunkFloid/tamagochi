@@ -135,7 +135,7 @@ export function wakesAt(pet, now = Date.now()) {
 }
 
 // ---------- Co se teď smí ----------
-// 'bath' = jen koupel, 'bed' = jen noční spánek, 'tasks' = nejdřív splnit úkoly, 'nap' = jen denní spánek, null = všechno
+// 'bath' = jen koupel, 'bed' = jen noční spánek, 'tasks' = nejdřív splnit úkoly, nejde nic, 'nap' = jen denní spánek, null = všechno
 export function stage(pet, now = Date.now()) {
   if (!on || pet.asleep) return null;
   if (bedtime(now)) {
@@ -149,15 +149,15 @@ export function stage(pet, now = Date.now()) {
 export function allows(pet, action, now = Date.now(), shampoo = 1) {
   const s = stage(pet, now);
   if (s === 'bath' && action === 'shop') return !shampoo;
-  if ((s === 'nap' || s === 'tasks') && action === 'wash') return !!(pet.muddy || pet.wet); // po výletě se smí umýt i unavené, a mokré osušit
+  if (s === 'tasks') return false;
+  if (s === 'nap' && action === 'wash') return !!(pet.muddy || pet.wet); // po výletě se smí umýt i unavené, a mokré osušit
   return !s || action === (s === 'bath' ? 'wash' : 'sleep');
 }
 
 // Je zvířátko na spaní ještě moc čilé?
 export function wideAwake(pet, now = Date.now()) {
   if (!on) return Pet.full(pet, 'energy');
-  const s = stage(pet, now);
-  if (s && s !== 'tasks') return false;
+  if (stage(pet, now)) return false;
   return pet.stats.energy >= (phase(now) === 'day' ? Math.min(Pet.FULL, napTop(now)) : Pet.FULL);
 }
 

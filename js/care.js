@@ -266,8 +266,15 @@ export function wakeUp(auto = false) {
   render();
 }
 
+// Dokud Emča nesplní úkoly, nejde v pokojíčku nic. Zvířátko jen řekne proč.
+function tasksFirst() {
+  if (limit.stage(game.pet) !== 'tasks') return false;
+  petSays(limit.refusal(game.pet, w()), 4000);
+  return true;
+}
+
 scene.lampHit.addEventListener('click', () => {
-  if (!game.pet) return;
+  if (!game.pet || tasksFirst()) return;
   sound.click();
   unglow();
   if (game.pet.asleep && data.lightOff) { wakeUp(); return; } // rozsvícení zvířátko probudí
@@ -284,7 +291,7 @@ scene.lampHit.addEventListener('click', () => {
 });
 
 scene.curtainHit.addEventListener('click', () => {
-  if (!game.pet) return;
+  if (!game.pet || tasksFirst()) return;
   if (game.pet.asleep) { toast(`Pst! ${w().name} spí.`); return; }
   sound.click();
   unglow();
@@ -332,7 +339,7 @@ noLoupe(scene.catHit);
 scene.catHit.addEventListener('pointerdown', (e) => {
   if (!game.pet || game.mode === 'washing' || game.mode === 'feeding') return;
   e.preventDefault();
-  if (game.mode === 'falling-asleep') return;
+  if (game.mode === 'falling-asleep' || tasksFirst()) return;
   catPointer = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: Date.now(), moved: false };
   stroke = 0;
   strokeTotal = 0;

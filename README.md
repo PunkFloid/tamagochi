@@ -151,7 +151,8 @@ Jen v aplikaci na iPadu a jen s limity. Zapíná se ve stejném rodičovském na
 Hra si z Emčina dne jen čte, co dnes chybí splnit (povinnosti i přepínatelné úkoly), nic tam nezapisuje:
 
 - Všechno splněné: zvířátko vydrží 15 minut hraní místo 10. Každý nesplněný úkol ubere 5 minut.
-- Tři a víc nesplněných úkolů: hrát se nedá, dokud Emča něco nesplní. Spát zvířátko může.
+- Tři a víc nesplněných úkolů: hra se otevře, ale nejde v ní nic (ani spánek, mytí a hlazení), dokud Emča něco nesplní.
+  Otevře se jen okno Úkoly, kde je i rodičovské nastavení. Večer od 19:30 platí koupel a spánek jako jindy.
 - Když se stav během dne změní, odehrané minuty zůstanou a přepočítá se jen zbytek. Hodina spánku platí dál.
 - Při nemoci se žádný úkol nepočítá, takže platí 15 minut.
 - Když se dnešní úkoly ještě nepodařilo načíst (třeba bez internetu), platí běžných 10 minut.

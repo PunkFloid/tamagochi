@@ -27,6 +27,10 @@ export function openHub(name = 'tasks', message = '') {
     name = 'tasks';
     message = 'Večer a v noci už se jen spí. Ráno se sem můžeš vrátit.';
   }
+  if (limit.stage(game.pet) === 'tasks' && name !== 'tasks') {
+    name = 'tasks';
+    message = 'Nejdřív splň úkoly v Emčině dni.';
+  }
   const same = tab === name && !$('hubPanel').hidden;
   tab = name;
   const body = $('hubBody');

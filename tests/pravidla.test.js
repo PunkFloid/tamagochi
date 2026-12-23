@@ -327,8 +327,8 @@ test('s Emčiným dnem: 15 minut hraní, každý nesplněný úkol ubere 5', () 
   assert.equal(limit.stage(pet, T(10)), 'tasks');
   assert.match(limit.notice(pet, words(null), T(10)).text, /Ustlat postel, Vysát &#60;gauč&#62;, c a další \(2\)/);
   assert.equal(limit.allows(pet, 'play', T(10)), false);
-  assert.ok(limit.allows(pet, 'sleep', T(10)));
-  assert.equal(limit.wideAwake(petAt(T(10)), T(10)), true);
+  Pet.getMuddy(pet);
+  for (const a of ['feed', 'play', 'trip', 'shop', 'wash', 'sleep']) assert.equal(limit.allows(pet, a, T(10)), false, 's nulou nejde nic');
   assert.equal(limit.stage(pet, T(20)), 'bath', 'večer platí koupel a spánek');
   day(['a', 'b', 'c', 'd'], true);
   assert.equal(emca.playMinutes(T(10)), 15, 'při nemoci se úkoly nepočítají');
