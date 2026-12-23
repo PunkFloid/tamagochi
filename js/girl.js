@@ -13,7 +13,7 @@ const CLOTHES = {
 };
 const LEASH = '#8d3b4a';
 
-// a = { season, walking, happy }
+// a = { season, walking }
 export function drawGirl(c, x, y, a, t) {
   const o = CLOTHES[a.season];
   const step = a.walking ? Math.sin(t / 110) : 0;
@@ -62,8 +62,7 @@ export function drawGirl(c, x, y, a, t) {
     else { rect(c, ex, top + 22, 4, 7, P.ink); rect(c, ex + 1, top + 23, 1, 2, P.white); }
   }
   for (const px of [x - 16, x + 12]) rect(c, px, top + 31, 5, 2, '#f7a1a8');
-  if (a.happy) { shape(c, [x - 4, top + 32, x + 5, top + 37], (px, py) => py > top + 32 && inEllipse(x + 0.5, top + 32, 4.5, 5)(px, py), P.red); }
-  else { rect(c, x - 2, top + 34, 5, 1, P.ink); rect(c, x - 3, top + 33, 1, 1, P.ink); rect(c, x + 3, top + 33, 1, 1, P.ink); }
+  rect(c, x - 2, top + 34, 5, 1, P.ink); rect(c, x - 3, top + 33, 1, 1, P.ink); rect(c, x + 3, top + 33, 1, 1, P.ink);
 
   if (a.season === 'winter') { // šála a klapky na uši, ať jsou vlasy vidět
     box(c, x - 15, chin - 1, 31, 8, P.blue);

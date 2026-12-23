@@ -18,7 +18,8 @@ import { tripQuestions } from './quiz.js';
 import { FINDS, pickFind } from './diary.js';
 
 const W = 230, H = 190, GROUND = 128, LONG = 700;
-const AHEAD = 128, GIRL = 74; // kde je zvířátko na obrázku a jak daleko za ním jde holčička
+const AHEAD = 128, GIRL = 58; // kde je zvířátko na obrázku a jak daleko za ním jde holčička
+const FINE = 5, SMALL = 0.6;  // plátno je 5× jemnější, aby zvířátko zmenšené na 60 % mělo ostré hrany (5 × 0,6 = 3)
 const LAND = {
   winter: { near: '#f4efe6', far: '#cfd9ea', path: '#d5d3df', leaf: null },
   spring: { near: '#7fbd62', far: '#a5d088', path: '#d9b98a', leaf: '#8cc96a' },
@@ -83,11 +84,12 @@ export function trip() {
   const body = screen('Výlet', { cls: 'two trip', leave: () => { running = false; } });
   const view = el('div', 'half land'), side = el('div', 'half');
   const cv = document.createElement('canvas');
-  cv.width = W;
-  cv.height = H;
+  cv.width = W * FINE;
+  cv.height = H * FINE;
   view.append(cv);
   body.append(view, side);
   const c = cv.getContext('2d');
+  c.scale(FINE, FINE);
   const { species, gender, color } = game.pet;
   // na vodítko je potřeba obojek
   const wear = { ...game.pet.wear };
@@ -107,9 +109,13 @@ export function trip() {
     stops.forEach((s, i) => signpost(c, s + 72 - Math.round(cam), i < k));
     const hop = walking ? -Math.abs(Math.round(Math.sin(t / 110) * 4)) : 0;
     const px = Math.round(x - cam);
-    const hand = drawGirl(c, px - GIRL, 171, { season: season(), walking, happy: face === 'happy' }, t);
-    drawAnimal(c, px, 172 + hop, { species, gender, colorKey: color, face, wear, dirt: 0 }, t);
-    drawLeash(c, hand, { x: px - 12, y: 172 + hop - 32 });
+    const hand = drawGirl(c, px - GIRL, 171, { season: season(), walking }, t);
+    c.save();
+    c.translate(px, 172 + hop);
+    c.scale(SMALL, SMALL);
+    drawAnimal(c, 0, 0, { species, gender, colorKey: color, face, wear, dirt: 0 }, t);
+    c.restore();
+    drawLeash(c, hand, { x: px - 12 * SMALL, y: 172 + hop - 32 * SMALL });
     if (!walking && arrived) { const f = arrived; arrived = null; f(); }
   }
 
