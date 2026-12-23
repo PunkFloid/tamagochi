@@ -2,10 +2,12 @@
 
 import * as Pet from './pet.js';
 import * as limit from './limit.js';
-import { game, save } from './state.js';
+import { data, game, save, w } from './state.js';
 import { finish } from './overlay.js';
 import { addPoint, tally } from './rewards.js';
 import { emit } from './progress.js';
+import { boredOf, gamePlayed } from './pace.js';
+import { chooseGame, playing } from './games.js';
 
 // Konec hry: zvířátko má radost, ale také se unaví, ušpiní a vyhládne mu.
 export function won({ clean, event, title, text, again }) {
@@ -17,6 +19,11 @@ export function won({ clean, event, title, text, again }) {
   tally('games');
   emit('played');
   emit(event);
+  gamePlayed(data, playing);
+  const bored = boredOf(data, playing);
   save();
-  finish(title, `${text}${clean ? ' Za to je 10 Kč.' : ''}`, { again: { label: 'Hrát znovu', run: again } });
+  const tired = bored ? ` ${w().name}: „Tahle hra už mě nebaví. Pojďme na jinou!“` : '';
+  finish(title, `${text}${clean ? ' Za to je 10 Kč.' : ''}${tired}`, {
+    again: bored ? { label: 'Jiná hra', run: chooseGame } : { label: 'Hrát znovu', run: again },
+  });
 }
