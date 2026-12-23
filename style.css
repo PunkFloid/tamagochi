@@ -648,6 +648,7 @@ ol.tasks li.current { font-weight: 700; }
 /* Bludiště a výlet */
 .maze .board, .trip .land { flex: 1.9 1 0; }
 .maze canvas { touch-action: none; }
+.maze-key img, .maze-key svg { width: 72px; height: 72px; image-rendering: pixelated; }
 .trip canvas { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 .trip .math-answers.words, .maze .math-answers.words { gap: 14px; }
 /* Chytání písmen */

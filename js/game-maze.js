@@ -7,33 +7,52 @@ import { data, game, w } from './state.js';
 import { el, noLoupe } from './ui.js';
 import { screen, later, petPicture, remember } from './overlay.js';
 import { mazeQuestions } from './quiz.js';
-import { makeMaze, open, follow, solution } from './maze.js';
+import { makeKeyMaze, open, follow, route } from './maze.js';
 import { question } from './question.js';
 import { won } from './game-end.js';
 
 export function maze() {
   const COLS = 9, ROWS = 7;
-  const m = makeMaze(COLS, ROWS, 3);
-  const questions = mazeQuestions(data.quiz.seen);
+  const m = makeKeyMaze(COLS, ROWS);
+  const questions = mazeQuestions(data.quiz.seen, m.gates.length - 1); // východ odemyká klíč, ne otázka
   remember(questions.map((q) => q.id));
   const body = screen('Bludiště', { cls: 'two maze', leave: () => { running = false; observer.disconnect(); } });
   const left = el('div', 'half board'), side = el('div', 'half');
   const cv = document.createElement('canvas');
-  cv.dataset.way = solution(m).join(' '); // pro zkoušky
+  cv.dataset.way = [...route(m, 0, m.key), ...route(m, m.key, COLS * ROWS - 1).slice(1)].join(' '); // pro zkoušky
   left.append(cv);
   body.append(left, side);
   const c = cv.getContext('2d');
   const { species, gender, color, wear } = game.pet;
   const picture = portrait(species, gender, color, 'happy', wear);
-  const toy = new Image();
-  toy.onload = () => draw();
-  toy.src = icon(w().toyIcon).match(/src="([^"]+)"/)[1];
+  const image = (name) => {
+    const i = new Image();
+    i.onload = () => draw();
+    i.src = icon(name).match(/src="([^"]+)"/)[1];
+    return i;
+  };
+  const toy = image(w().toyIcon), things = { key: image('key'), coin: image('coin'), treat: image('treat') };
+  let hasKey = false;
   let at = 0, size = 60, mistakes = 0, asking = false, over = false, held = false;
   // "at" je políčko, kam zvířátko míří. "pos" je místo, kde je právě vidět, a "steps" cesta k cíli.
   let pos = { x: 0, y: 0 }, steps = [], finger = null, waiting = null, running = true, last = 0, moving = false;
   const visited = new Set([0]);
 
-  const guide = () => side.replaceChildren(petPicture(), el('p', 'math-say', `Táhni prstem a ${w().acc} dovedeš ${w().species === 'dog' ? 'k míčku' : 'ke klubíčku'}.`));
+  const toToy = w().species === 'dog' ? 'k míčku' : 'ke klubíčku';
+  const guide = (text = hasKey ? `Máš klíč! Teď hurá ${toToy}.` : 'Východ je zamčený. Najdi klíč, je schovaný v některé odbočce.') => {
+    side.replaceChildren(petPicture(), el('p', 'math-say', text));
+    if (hasKey) side.append(el('div', 'maze-key', icon('key')));
+  };
+
+  // Co leží na políčku, to zvířátko sebere.
+  function collect(k) {
+    if (k === m.key && !hasKey) { hasKey = true; sound.star(); guide(); }
+    const found = m.treats.find((t) => t.at === k && !t.taken);
+    if (!found) return;
+    found.taken = true;
+    sound.ok();
+    guide(found.what === 'coin' ? 'Našli jste minci!' : 'Našli jste pamlsek!');
+  }
 
   function draw() {
     const dpr = window.devicePixelRatio || 1;
@@ -57,20 +76,36 @@ export function maze() {
       if (x === 0) wall(0, y * size, 0, size);
       if (y === 0) wall(x * size, 0, size, 0);
     }
-    const door = (x, y, wide, tall) => {
+    const door = (x, y, wide, tall, color) => {
       c.fillStyle = '#2b2137'; c.fillRect(x, y, wide, tall);
-      c.fillStyle = '#8d6bb8'; c.fillRect(x + 3, y + 3, wide - 6, tall - 6);
+      c.fillStyle = color; c.fillRect(x + 3, y + 3, wide - 6, tall - 6);
       c.fillStyle = '#ffd04a'; c.fillRect(x + wide / 2 - 5, y + tall / 2 - 5, 10, 10);
+    };
+    const padlock = (x, y) => {
+      const u = size / 34;
+      const part = (color, dx, dy, wide, tall) => { c.fillStyle = color; c.fillRect(x + dx * u, y + dy * u, wide * u, tall * u); };
+      part('#2b2137', -5, -8, 10, 8); part('#b9b6c9', -4, -7, 8, 7); part('#2b2137', -2, -5, 4, 5);
+      part('#2b2137', -7, -2, 14, 11); part('#ffd04a', -6, -1, 12, 9);
+      part('#2b2137', -1, 1, 2, 5);
     };
     m.gates.forEach((g) => { // dveře
       if (g.open) return;
       const a = Math.min(g.a, g.b), x = a % COLS, y = Math.floor(a / COLS);
-      if (Math.abs(g.a - g.b) === 1) { door((x + 1) * size - 9, y * size + 4, 18, size - 8); }
-      else { door(x * size + 4, (y + 1) * size - 9, size - 8, 18); }
+      const color = g.lock ? '#d8434e' : '#8d6bb8';
+      const upright = Math.abs(g.a - g.b) === 1;
+      if (upright) door((x + 1) * size - 9, y * size + 4, 18, size - 8, color);
+      else door(x * size + 4, (y + 1) * size - 9, size - 8, 18, color);
+      if (g.lock) padlock((x + (upright ? 1 : 0.5)) * size, (y + (upright ? 0.5 : 1)) * size);
     });
     // prošlá políčka
     c.fillStyle = 'rgba(141, 107, 184, .45)';
     for (const k of visited) c.fillRect((k % COLS + 0.5) * size - 5, (Math.floor(k / COLS) + 0.5) * size - 5, 10, 10);
+    const thing = (name, k, part) => {
+      const t = Math.round(size * part);
+      if (things[name].complete) c.drawImage(things[name], (k % COLS + 0.5) * size - t / 2, (Math.floor(k / COLS) + 0.5) * size - t / 2, t, t);
+    };
+    if (!hasKey) thing('key', m.key, 0.7);
+    for (const t of m.treats) if (!t.taken) thing(t.what, t.at, 0.52);
     const cx = (pos.x + 0.5) * size, cy = (pos.y + 0.5) * size;
     if (held) { // kroužek pod zvířátkem ukazuje, že prst drží
       c.fillStyle = 'rgba(255, 208, 74, .75)';
@@ -78,7 +113,10 @@ export function maze() {
     }
     const goal = COLS * ROWS - 1;
     const t = size * 0.6;
-    if (toy.complete) c.drawImage(toy, (goal % COLS + 0.5) * size - t / 2, (ROWS - 0.5) * size - t / 2, t, t);
+    // hračka je kousek dál od zámku, ať se nepřekrývají
+    const exit = m.gates.at(-1);
+    const aside = exit.open ? { x: 0, y: 0 } : exit.b - exit.a === 1 ? { x: 0.12, y: 0 } : { x: 0, y: 0.12 };
+    if (toy.complete) c.drawImage(toy, (goal % COLS + 0.5 + aside.x) * size - t / 2, (ROWS - 0.5 + aside.y) * size - t / 2, t, t);
     const ph = size * 0.92, pw = ph * 84 / 104;
     c.imageSmoothingEnabled = true;
     c.drawImage(picture, cx - pw / 2, cy - ph / 2, pw, ph);
@@ -94,6 +132,13 @@ export function maze() {
   observer.observe(left);
 
   function ask(gate) {
+    if (gate.lock) {
+      if (!hasKey) { guide('Je zamčeno. Nejdřív najdi klíč.'); return; }
+      gate.open = true;
+      sound.ok();
+      draw();
+      return;
+    }
     asking = true;
     held = false;
     draw();
@@ -137,7 +182,9 @@ export function maze() {
       if (d <= left) {
         pos = { x, y };
         left -= d;
-        visited.add(steps.shift());
+        visited.add(k);
+        steps.shift();
+        collect(k);
       } else {
         pos = { x: pos.x + Math.sign(x - pos.x) * left, y: pos.y + Math.sign(y - pos.y) * left };
         left = 0;

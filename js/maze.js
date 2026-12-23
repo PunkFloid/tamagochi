@@ -45,6 +45,123 @@ export function makeMaze(cols, rows, gates) {
   return m;
 }
 
+// ---------- Bludiště s klíčem ----------
+// Východ je zamčený a klíč leží v některé odbočce. Dveře vedou i do slepých uliček, chodby se
+// větví a někam se dá dojít dvěma cestami. Z mnoha náhodných bludišť se vybere to nejzajímavější.
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const around = (m, k) => neighbours(k, m.cols, m.rows).filter((n) => open(m, k, n));
+
+// Vzdálenosti chodbami od políčka. "without" je chodba, kterou se nesmí jít.
+function distances(m, from, without = null) {
+  const far = new Map([[from, 0]]);
+  const queue = [from];
+  while (queue.length) {
+    const k = queue.shift();
+    for (const n of around(m, k)) if (!far.has(n) && key(k, n) !== without) { far.set(n, far.get(k) + 1); queue.push(n); }
+  }
+  return far;
+}
+
+export function route(m, from, to) {
+  const far = distances(m, to);
+  const path = [from];
+  while (path.at(-1) !== to) path.push(around(m, path.at(-1)).find((n) => far.get(n) === far.get(path.at(-1)) - 1));
+  return path;
+}
+
+function tryKeyMaze(cols, rows, { must, blind, loops, treats }) {
+  const m = { cols, rows, links: new Set(), gates: [], treats: [] };
+  const goal = cols * rows - 1;
+  // Chodby se většinou prodlužují, občas se ale začne odbočka jinde. Cíl se připojí až nakonec.
+  const seen = new Set([0, goal]);
+  const live = [0];
+  while (live.length) {
+    const i = Math.random() < 0.7 ? live.length - 1 : Math.floor(Math.random() * live.length);
+    const next = neighbours(live[i], cols, rows).filter((n) => !seen.has(n));
+    if (!next.length) { live.splice(i, 1); continue; }
+    const n = pick(next);
+    m.links.add(key(live[i], n));
+    seen.add(n);
+    live.push(n);
+  }
+  const exit = pick(neighbours(goal, cols, rows));
+  m.links.add(key(exit, goal));
+
+  // Okruhy: probourá se zeď mezi chodbami, které jsou od sebe daleko.
+  for (let made = 0, guard = 0; made < loops && guard < 60; guard++) {
+    const a = Math.floor(Math.random() * goal);
+    const b = pick(neighbours(a, cols, rows));
+    if (b === goal || open(m, a, b)) continue;
+    const d = distances(m, a).get(b);
+    if (d < 7 || d > 17) continue;
+    m.links.add(key(a, b));
+    made++;
+  }
+
+  const far = distances(m, 0);
+  const ends = [...far.keys()].filter((k) => k !== 0 && k !== goal && k !== exit && around(m, k).length === 1);
+  const toGoal = route(m, 0, goal);
+  // Klíč leží stranou od cesty k východu.
+  const aside = (k) => { const d = distances(m, k); return Math.min(...toGoal.map((p) => d.get(p))); };
+  const spots = ends.filter((k) => far.get(k) >= 8 && aside(k) >= 4);
+  if (!spots.length) return null;
+  m.key = pick(spots);
+
+  // Dveře. Nutné jsou ty, za kterými je klíč nebo východ; ostatní vedou do slepé uličky.
+  const needed = [], needless = [];
+  for (const link of m.links) {
+    const [a, b] = link.split('-').map(Number).sort((p, q) => far.get(p) - far.get(q));
+    if (b === goal || far.get(a) < 2) continue;
+    const near = distances(m, 0, link);
+    if (near.has(b)) continue; // jde obejít
+    const behind = cols * rows - near.size;
+    if (!near.has(m.key) || !near.has(goal)) needed.push({ a, b });
+    else if (behind >= 3) needless.push({ a, b });
+  }
+  const apart = (g) => {
+    if (g.a === exit || g.b === exit) return false;
+    const d = distances(m, g.a);
+    return m.gates.every((o) => Math.min(d.get(o.a), d.get(o.b)) >= 3);
+  };
+  for (const [list, count] of [[needed, must], [needless, blind]]) {
+    for (let n = 0; n < count; n++) {
+      const free = list.filter(apart);
+      if (!free.length) return null;
+      m.gates.push({ ...pick(free), open: false, blind: list === needless });
+    }
+  }
+  // Odměny: nejdřív za slepými dveřmi, pak v ostatních slepých uličkách.
+  const spare = ends.filter((k) => k !== m.key && far.get(k) >= 4);
+  for (const g of m.gates.filter((o) => o.blind)) {
+    const reach = distances(m, 0, key(g.a, g.b));
+    const inside = spare.filter((k) => !reach.has(k) && !m.treats.some((t) => t.at === k));
+    if (inside.length && m.treats.length < treats) m.treats.push({ at: pick(inside) });
+  }
+  while (m.treats.length < treats) {
+    const free = spare.filter((k) => !m.treats.some((t) => t.at === k));
+    if (!free.length) return null;
+    m.treats.push({ at: pick(free) });
+  }
+  m.treats.forEach((t, i) => { t.what = i % 2 ? 'treat' : 'coin'; });
+  m.gates.push({ a: exit, b: goal, open: false, lock: true });
+
+  // Čím delší cesta ke klíči i východu a čím víc rozcestí po cestě, tím lépe.
+  const way = [...route(m, 0, m.key), ...route(m, m.key, goal)];
+  const forks = new Set(way.filter((k) => around(m, k).length > 2)).size;
+  const stubs = ends.filter((k) => around(m, around(m, k)[0]).length > 2).length;
+  m.score = (way.length > 46 ? 92 - way.length : way.length) / 4 + forks * 2 - stubs * 2 + aside(m.key) / 2;
+  return m;
+}
+
+export function makeKeyMaze(cols, rows, { must = 3, blind = 2, loops = 2, treats = 2 } = {}) {
+  let best = null;
+  for (let i = 0; i < 60 || !best; i++) {
+    const m = tryKeyMaze(cols, rows, { must, blind, loops, treats });
+    if (m && !(best?.score >= m.score)) best = m;
+  }
+  return best;
+}
+
 export const gateBetween = (m, a, b) => m.gates.find((g) => !g.open && key(g.a, g.b) === key(a, b));
 
 // Kam dojít za prstem. "fx" a "fy" jsou místo prstu v políčkách (střed prvního políčka je 0.5, 0.5).

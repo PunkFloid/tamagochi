@@ -102,10 +102,11 @@ function consonantQuestion() {
 const OTHER = 0.1;   // kolik otázek na výletě je z jiného ročního období
 const HOLIDAY = 0.4; // jak často se ptát na blízký svátek, když nějaký je
 
-// Troje dveře v bludišti: dvakrát i/y ve slově a jednou tvrdé, měkké a obojetné souhlásky.
-export function mazeQuestions(seen = []) {
-  const first = wordQuestion(seen);
-  return shuffle([first, wordQuestion([...seen, first.id]), consonantQuestion()]);
+// Dveře v bludišti: jednou tvrdé, měkké a obojetné souhlásky, jinak i/y ve slově.
+export function mazeQuestions(seen = [], count = 3) {
+  const words = [];
+  while (words.length < count - 1) words.push(wordQuestion([...seen, ...words.map((q) => q.id)]));
+  return shuffle([...words, consonantQuestion()]);
 }
 
 // Tři otázky na výlet: z tohoto ročního období a o blízkých svátcích, jen občas odjinud.
