@@ -4,7 +4,7 @@
 
 import { P, rect, box, shape, ellipse, sprite, inEllipse } from './px.js';
 import { drawAnimal } from './animals.js';
-import { drawWreathAndSnowman, drawStockings, drawTree, drawCookies } from './xmas.js';
+import { drawWreathAndSnowman, drawStockings, drawTree, drawCookies, giftSpots, drawGifts } from './xmas.js';
 import { drawOutside, drawHoliday, raining, season } from './seasons.js';
 import { CLOSET, drawCloset } from './clothes.js';
 import { ROOM, BRUSH, drawWall, drawFloor, inRoom, used } from './room.js';
@@ -43,7 +43,15 @@ export function createScene(holder) {
   const brushHit = document.createElement('button');
   brushHit.id = 'brushHit';
   brushHit.hidden = true;
-  holder.append(canvas, closetHit, curtainHit, lampHit, catHit, brushHit);
+  const giftHits = {};
+  for (const id of ['big', 'small', 'sock']) {
+    const b = giftHits[id] = document.createElement('button');
+    b.className = 'gift-hit';
+    b.dataset.gift = id;
+    b.setAttribute('aria-label', 'Rozbalit dárek');
+    b.hidden = true;
+  }
+  holder.append(canvas, closetHit, curtainHit, lampHit, catHit, brushHit, ...Object.values(giftHits));
   let c = canvas.getContext('2d');
 
   let size = 4;               // kolik CSS pixelů má jeden pixel hry
@@ -67,6 +75,7 @@ export function createScene(holder) {
   let newCloset = -1e9;
   let xmas = null;            // počet vánočních ozdob, null = nejsou Vánoce
   let newXmas = { index: -1, at: 0 };
+  let gifts = [];             // nerozbalené dárky
   let spot = 'center';
   const pos = { ...SPOTS.center };
   let anim = null;
@@ -264,8 +273,9 @@ export function createScene(holder) {
     drawShelf();
     for (const id of ['map', 'aqua', 'books', 'rocket', 'picture', 'plant', 'stars', 'clock', 'post']) thing(id, t);
     ROOM[used(room, 'rug')].draw(c, ox, oy, env(t));
+    if (gifts.includes('sock')) drawStockings(c, ox, oy, () => true, W < 330); // s dárkem punčochy visí vždycky
     if (xmas !== null) {
-      drawStockings(c, ox, oy, hasXmas(t), W < 330);
+      if (!gifts.includes('sock')) drawStockings(c, ox, oy, hasXmas(t), W < 330);
       drawTree(c, W, ox, oy, hasXmas(t), t);
     }
     if (closet && !(t - newCloset < 2400 && Math.floor((t - newCloset) / 180) % 2)) drawCloset(c, ox, oy);
@@ -343,6 +353,14 @@ export function createScene(holder) {
       drawLamp();
       c.restore();
     }
+    // Dárky se kreslí až po setmění, takže září i potmě.
+    const spots = giftSpots(W, ox, oy);
+    if (gifts.length && !off) drawGifts(c, spots, gifts, t);
+    for (const [id, b] of Object.entries(giftHits)) {
+      b.hidden = off > 0 || !gifts.includes(id);
+      const [gx, gy, gw, gh] = spots[id];
+      place(b, gx - 2, gy - 5, gw + 4, gh + 7);
+    }
     if (bubble && !speaking) drawBubble(x, y, t);
 
     closetHit.hidden = !closet || off > 0;
@@ -400,6 +418,8 @@ export function createScene(holder) {
     lampHit,
     curtainHit,
     brushHit,
+    giftHits,
+    setGifts(list) { gifts = list; },
     holdBrush(on) { brushHeld = on; },
     brushPoint: () => screen(ox + BRUSH.x, oy + BRUSH.y),
     showCloset(on, isNew = false) {

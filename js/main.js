@@ -25,6 +25,7 @@ import './panels.js';
 import './catalog.js';
 import './parent.js';
 import { checkComplete } from './complete.js';
+import { checkGifts } from './unwrap.js';
 
 document.querySelectorAll('[data-icon]').forEach((e) => { e.innerHTML = icon(e.dataset.icon); });
 sound.setEnabled(data.settings.sound);
@@ -147,6 +148,7 @@ function loop() {
   watchTasks();
   scene.showXmas(xmasCount());
   syncWardrobe();
+  checkGifts();
   checkBadges();
   checkGoals();
   showNews();
@@ -188,6 +190,7 @@ function start(firstTime = false) {
   scene.showXmas(xmasCount());
   syncWardrobe();
   scene.showCloset(hasCloset());
+  checkGifts();
   scene.moveCat(pet.asleep ? 'bed' : 'center');
 
   const away = Date.now() - pet.lastUpdate;

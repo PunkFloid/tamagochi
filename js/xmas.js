@@ -45,10 +45,11 @@ export function drawWreathAndSnowman(c, ox, oy, has, wall) {
   }
 }
 
-// Naležato visí pod poličkou vpravo, nastojato nahoře na zdi. Spící zvířátko je tak nezakryje.
+// Naležato visí vlevo pod obrázkem, nastojato nahoře na zdi. Skříň ani police je tak nezakryjí.
+const stockingsAt = (ox, oy, tall) => [ox + (tall ? -92 : -114), oy - (tall ? 164 : 47)];
 export function drawStockings(c, ox, oy, has, tall) {
   if (!has(7)) return;
-  const left = ox + (tall ? -92 : 91), top = oy - (tall ? 164 : 47);
+  const [left, top] = stockingsAt(ox, oy, tall);
   rect(c, left, top, 30, 1, P.ink);
   [[2, P.red], [15, P.green]].forEach(([dx, color]) => {
     const x = left + dx, y = top + 1;
@@ -119,6 +120,52 @@ export function drawTree(c, W, ox, oy, has, t) {
   if (has(8)) {
     gift(small ? 4 : 10, 13, 9, P.pink, P.white);
     gift(small ? -6 : -12, 11, 8, P.yellow, P.red);
+  }
+}
+
+// ---------- Dárky na rozbalení ----------
+// Jsou větší než ozdobné dárky, svítí a jiskří, aby bylo vidět, že jsou extra.
+// Vrátí jejich místa: [x, y, šířka, výška].
+export function giftSpots(W, ox, oy) {
+  const tall = W < 330;
+  const x = tall ? W - 19 : Math.min(W - 30, ox + 154); // střed stromečku
+  const [left, top] = stockingsAt(ox, oy, tall);
+  return {
+    big: [x - (tall ? 27 : 24), oy + 30, 22, 19],
+    small: [x - (tall ? 2 : -1), oy + 33, 17, 16],
+    sock: [left + 1, top - 6, 11, 10],
+  };
+}
+
+const WRAP = { big: [P.red, P.yellow], small: [P.purple, P.white], sock: [P.blue, P.yellow] };
+
+export function drawGifts(c, spots, waiting, t) {
+  for (const [i, id] of waiting.entries()) {
+    const [x, y, w, h] = spots[id];
+    const cx = x + w / 2, cy = y + h / 2;
+    const pulse = (Math.sin(t / 320 + i * 2) + 1) / 2;
+    for (const [grow, alpha] of [[9, 0.14], [6, 0.18], [3, 0.26]]) { // záře okolo
+      c.fillStyle = `rgba(255, 224, 80, ${alpha + pulse * 0.14})`;
+      c.beginPath();
+      c.ellipse(cx, cy, w / 2 + grow + pulse * 2, h / 2 + grow + pulse * 2, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+    const [color, ribbon] = WRAP[id];
+    const mid = x + Math.floor(w / 2);
+    box(c, x, y, w, h, color);
+    box(c, x - 1, y, w + 2, 5, color);
+    rect(c, mid - 1, y + 1, 3, h - 2, ribbon);
+    box(c, mid - 5, y - 4, 5, 4, ribbon);
+    box(c, mid + 1, y - 4, 5, 4, ribbon);
+    // jiskřičky kolem dárku
+    [[-5, -3], [w + 4, 2], [w / 2 + 3, -10], [-4, h - 3], [w + 3, h - 6]].forEach(([dx, dy], k) => {
+      const phase = (Math.floor(t / 180) + k * 2 + i) % 6;
+      if (phase > 2) return;
+      const sx = Math.round(x + dx), sy = Math.round(y + dy), r = phase === 1 ? 3 : 1;
+      rect(c, sx - r, sy, r * 2 + 1, 1, P.white);
+      rect(c, sx, sy - r, 1, r * 2 + 1, P.white);
+      rect(c, sx, sy, 1, 1, P.yellow);
+    });
   }
 }
 

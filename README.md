@@ -93,6 +93,7 @@ a v prohlížeči otevři http://localhost:8000. (Prostý dvojklik na `index.htm
 | `js/diary.js` | Odznaky a nálezy z výletů |
 | `js/scene.js`, `js/animals.js`, `js/bath.js` | Kreslení pokojíčku, zvířátek a koupelny |
 | `js/seasons.js`, `js/xmas.js`, `js/sun.js` | Roční období, svátky, Vánoce, den a noc |
+| `js/gifts.js`, `js/unwrap.js` | Štědrovečerní dárky a jejich rozbalení |
 | `js/icons.js`, `js/px.js` | Ikony, barvy a pomůcky pro pixelovou grafiku |
 | `js/kinds.js` | Kočka a pes, holka a kluk: české tvary slov |
 | `js/view.js`, `js/ui.js` | Ukazatele, tlačítka, hlášky, přetahování |
@@ -184,6 +185,10 @@ Podle data v iPadu se mění barva zdi a výhled z okna (sníh, jarní a podzimn
 Kolem svátků přibude výzdoba: Silvestr a Nový rok, Valentýn, Velikonoce, čarodějnice, Den dětí,
 začátek školy a Halloween. O Vánocích (1. 12. – 6. 1.) stojí v domečku stromeček a za odměny
 na něm a okolo přibývají ozdoby, mezi nimi i čepička pro zvířátko.
+
+Na Štědrý den 24. 12. v 17:30 se pod stromečkem objeví dva zářící dárky a třetí v punčoše.
+Po klepnutí se rozbalí: je v nich dražší věc do pokojíčku, dražší oblečení a drobnost, vždy taková,
+kterou dítě ještě nemá. Zůstanou, dokud je neotevře, a otevřít jdou i se zapnutými limity.
 
 ## Skříň
 

@@ -16,6 +16,7 @@ import { words } from '../js/kinds.js';
 import { FINDS, daysTogether, pickFind } from '../js/diary.js';
 import { ROOM } from '../js/room.js';
 import { BIG } from '../js/icons.js';
+import { GIFTS, arrive, content, waiting } from '../js/gifts.js';
 
 const many = (n, fn) => { for (let i = 0; i < n; i++) fn(i); };
 
@@ -599,4 +600,37 @@ test('starým psům zůstane barva i po sjednocení barev', () => {
   assert.equal(data.album[0].game.pets[0].color, 'brown');
   // podruhé už se nic nepřebarví
   assert.deepEqual(storage.migrate({ ...data, pets: [dog('grey')] }).pets[0].color, 'grey');
+});
+
+// ---------- Štědrovečerní dárky ----------
+test('dárky se objeví 24. prosince v 17:30, každý rok jednou, a počkají na rozbalení', () => {
+  const data = {};
+  assert.equal(arrive(data, new Date(2026, 11, 24, 17, 29)), false);
+  assert.deepEqual(waiting(data), []);
+  assert.equal(arrive(data, new Date(2026, 11, 24, 17, 30)), true);
+  assert.deepEqual(waiting(data), GIFTS);
+  data.gifts.opened.push('big');
+  assert.equal(arrive(data, new Date(2027, 0, 2)), false);
+  assert.deepEqual(waiting(data), ['small', 'sock']);
+  assert.equal(arrive(data, new Date(2027, 11, 24, 18)), true);
+});
+
+test('v dárku nikdy není nic, co už dítě má', () => {
+  const data = { room: { owned: [] }, wardrobe: { owned: [] } };
+  assert.deepEqual(content(data, 'big', 'f'), ['room', 'aqua']);
+  assert.deepEqual(content(data, 'small', 'f'), ['wear', 'crown']);
+  assert.deepEqual(content(data, 'sock', 'f'), ['wear', 'sunglasses']);
+  for (const gender of ['f', 'm']) {
+    const all = { room: { owned: [] }, wardrobe: { owned: [] } };
+    let got;
+    for (let i = 0; i < 100; i++) {
+      got = content(all, 'small', gender);
+      if (got[0] === 'money') break;
+      const list = got[0] === 'room' ? all.room.owned : all.wardrobe.owned;
+      assert.ok(!list.includes(got[1]), got[1]);
+      assert.notEqual(got[1], gender === 'm' ? 'dress' : 'vest');
+      list.push(got[1]);
+    }
+    assert.deepEqual(got, ['money', 100]);
+  }
 });
