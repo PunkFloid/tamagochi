@@ -2,7 +2,7 @@
 
 import * as sound from './sound.js';
 import { icon } from './px.js';
-import { w } from './state.js';
+import { data, save, w } from './state.js';
 import { el } from './ui.js';
 import { screen, later, petPicture } from './overlay.js';
 import { SIZE, puzzle, sameRow, sameCol } from './sudoku.js';
@@ -16,7 +16,9 @@ const PICTURES = [
 ];
 
 export function sudoku() {
-  const { solution, grid } = puzzle();
+  const { id, solution, grid } = puzzle(data.quiz.sudoku);
+  data.quiz.sudoku = [...(data.quiz.sudoku || []), id].slice(-100); // posledních sto se neopakuje
+  save();
   const body = screen('Sudoku', { cls: 'two sudoku' });
   const left = el('div', 'half'), side = el('div', 'half');
   const board = el('div', 'sudoku-board');

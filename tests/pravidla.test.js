@@ -663,9 +663,21 @@ test('v dárku nikdy není nic, co už dítě má', () => {
   }
 });
 
-test('sudoku: bez opakování a jde vyřešit bez hádání', () => {
-  for (let i = 0; i < 300; i++) {
-    const { solution, grid } = puzzle();
+test('sudoku: právě jedno řešení, bez hádání a sto různých za sebou', () => {
+  // zkusí do prázdných políček doplnit úplně všechno a spočítá, kolikrát to vyjde
+  const solutions = (g) => {
+    const k = g.indexOf(null);
+    if (k < 0) return 1;
+    return [0, 1, 2, 3]
+      .filter((v) => !g.some((x, o) => x === v && (o % 4 === k % 4 || Math.floor(o / 4) === Math.floor(k / 4))))
+      .reduce((n, v) => n + solutions(g.with(k, v)), 0);
+  };
+  const seen = [];
+  for (let i = 0; i < 1000; i++) {
+    const { id, solution, grid } = puzzle(seen.slice(-100));
+    assert.ok(!seen.slice(-100).includes(id));
+    seen.push(id);
+    assert.equal(solutions(grid), 1);
     for (let a = 0; a < 4; a++) {
       assert.equal(new Set([0, 1, 2, 3].map((x) => solution[a * 4 + x])).size, 4);
       assert.equal(new Set([0, 1, 2, 3].map((y) => solution[y * 4 + a])).size, 4);

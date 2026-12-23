@@ -43,8 +43,9 @@ function filled(grid = Array(SIZE * SIZE).fill(null), k = 0) {
   return null;
 }
 
-// Nové zadání: celé řešení a mřížka s "blanks" prázdnými políčky, která jde vyřešit bez hádání.
-export function puzzle(blanks = 8) {
+// Nové zadání: celé řešení a mřížka s "blanks" prázdnými políčky, která jde vyřešit bez hádání,
+// takže má právě jedno řešení. Zadání, jejichž id jsou v "seen", se vynechají.
+export function puzzle(seen = [], blanks = 8) {
   for (;;) {
     const solution = filled();
     const grid = [...solution];
@@ -55,6 +56,7 @@ export function puzzle(blanks = 8) {
       if (solvable(grid, solution)) left--;
       else grid[k] = solution[k];
     }
-    if (!left) return { solution, grid };
+    const id = grid.map((v) => v ?? '-').join('');
+    if (!left && !seen.includes(id)) return { id, solution, grid };
   }
 }
