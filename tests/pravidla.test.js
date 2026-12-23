@@ -8,6 +8,7 @@ import * as quiz from '../js/quiz.js';
 import { pairs, WORD_SETS } from '../js/words.js';
 import { ALL_HOLIDAY, SEASONS, holidayQuestions } from '../js/world.js';
 import { WARES } from '../js/wares.js';
+import { ROUNDS, fits, makeCase } from '../js/clues.js';
 import { makeMaze, solution, follow } from '../js/maze.js';
 import { puzzle, certain } from '../js/sudoku.js';
 import { dailyTasks } from '../js/daily.js';
@@ -688,6 +689,20 @@ test('sudoku: právě jedno řešení, bez hádání a sto různých za sebou', 
       const k = certain(g);
       assert.notEqual(k, undefined);
       g[k] = solution[k];
+    }
+  }
+});
+
+test('detektiv: stopám vyhovuje jen viník a žádná stopa není zbytečná', () => {
+  for (const round of ROUNDS) {
+    for (let i = 0; i < 500; i++) {
+      const { culprit, suspects, clues, lines, lineOf } = makeCase(round);
+      assert.equal(new Set(suspects).size, round.suspects);
+      assert.equal(clues.length, round.clues);
+      assert.deepEqual(suspects.filter((who) => clues.every((c) => fits(who, c))), [culprit]);
+      for (const clue of clues) assert.ok(suspects.some((who) => who !== culprit && clues.every((c) => (c === clue) !== fits(who, c))));
+      for (const clue of clues) assert.ok(lines[lineOf(clue)]);
+      assert.equal(lines.length, round.clues - (round.joined ? 1 : 0));
     }
   }
 });

@@ -205,6 +205,13 @@ export const BIG = {
     solid(c, el(12, 6, 5.5, 4.8), '#fff1b8', '#e8c46a', 2, 2);
     glint(c, 9, 3);
   },
+  magnifier(c) {
+    line(c, [[14, 14], [20.5, 20.5]], 2.6, P.ink);
+    line(c, [[15, 15], [20, 20]], 1.2, P.cat);
+    solid(c, el(10, 10, 8.5, 8.5), P.purple, '#6a4c96', 2, 2);
+    all(c, el(10, 10, 5.5, 5.5), '#cfeaf8');
+    glint(c, 7, 7);
+  },
   letter(c) {
     solid(c, (x, y) => x > 2 && x < 22 && y > 2 && y < 22, P.white, P.panel, 2, 2);
     all(c, any(inLine([[7, 17], [12, 6], [17, 17]], 1.3), inLine([[9, 14], [15, 14]], 1.1)), P.purple, null);
