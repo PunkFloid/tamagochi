@@ -776,6 +776,35 @@ async function play(name, width, height, part) {
     await act('trip');
     assert.equal(await page.$('.trip'), null);
     await shot('unavena');
+
+    // před spaním jde jednou nakoupit, ale bez brigády
+    await setSave(page, (s) => { s.money = 60; s.basket = null; s.prices = { ...s.prices, food: 30, treat: 80 }; });
+    await run(1500);
+    const { food } = (await saved()).stock;
+    await act('shop');
+    assert.equal(await page.locator('.good').count(), 4);
+    assert.equal(await page.locator('.door').count(), 0, 'na brigádu se unavené zvířátko nevezme');
+    await shot('obchod-pred-spanim');
+    await fits('obchod před spaním', '.math-body *');
+    await page.click('.good >> text=pamlsky');
+    await page.click('.math-btn.primary');
+    await run(200);
+    await solve();
+    assert.match(await page.textContent('.math-say'), /až se .* vyspí/);
+    await shot('obchod-chybi-penize');
+    await page.click('.math-btn >> text=Zpátky do obchodu');
+    await page.click('.in-cart');
+    await page.click('.good >> text=rybičky');
+    for (let k = 0; k < 20; k++) await page.clock.fastForward(9000);
+    assert.ok(await page.$('.good'), 'povolený nákup se po dvou minutách nezavře');
+    await page.click('.math-btn.primary');
+    await run(200);
+    if (await page.$('.math-purse')) await payExact(); else await solve();
+    assert.equal((await saved()).stock.food, food + 4);
+    await home();
+    assert.doesNotMatch(await card(), /obchod/);
+    await act('shop');
+    assert.equal(await page.$('.good'), null, 'podruhé už ne');
     await act('sleep');
     await run(6000);
     assert.match(await card(), /Vzbudí se v 15:/);

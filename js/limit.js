@@ -129,7 +129,7 @@ export function advance(pet, now = Date.now(), playing = false) {
       pet.asleep = false;
     }
     if (s.energy <= 0) pet.tired = true;
-    else if (s.energy >= RESTED) pet.tired = false;
+    else if (s.energy >= RESTED) pet.tired = pet.shopped = false;
     t = next;
   }
   pet.lastUpdate = now;
@@ -158,10 +158,12 @@ export function stage(pet, now = Date.now()) {
   return pet.tired ? 'nap' : null;
 }
 // shampoo = kolik šamponu je doma. Když večer došel, smí se pro něj do obchodu.
+// pet.shopped = unavené zvířátko už svou jednu cestu do obchodu před denním spaním využilo
 export function allows(pet, action, now = Date.now(), shampoo = 1) {
   const s = stage(pet, now);
   if (s === 'bath' && action === 'shop') return !shampoo;
   if (s === 'tasks') return false;
+  if (s === 'nap' && action === 'shop') return !pet.shopped;
   if (s === 'nap' && action === 'wash') return !!(pet.muddy || pet.wet); // po výletě se smí umýt i unavené, a mokré osušit
   return !s || action === (s === 'bath' ? 'wash' : 'sleep');
 }
@@ -195,7 +197,7 @@ export function notice(pet, x, now = Date.now(), shampoo = 1) {
       : { icon: 'shampoo', text: `Je čas na koupel a spaní. Došel ale šampon, zajdi pro něj do obchodu.` },
     bed: { icon: 'moon', text: `${x.name} je po koupeli ${x.g('čistá', 'čistý')} a chce spát.` },
     tasks: { icon: 'paw', text: `Nejdřív splň úkoly v Emčině dni, pak si budeme hrát. Chybí: ${emca.missingText(now)}.` },
-    nap: { icon: 'moon', text: `${x.name} je ${x.g('unavená', 'unavený')} a potřebuje si odpočinout.` },
+    nap: { icon: 'moon', text: `${x.name} je ${x.g('unavená', 'unavený')} a potřebuje si odpočinout.${pet.shopped ? '' : ' Předtím můžeš ještě jednou do obchodu.'}` },
   }[stage(pet, now)] || null;
 }
 

@@ -399,6 +399,24 @@ test('s limity: zavřená hra doplní zbytek limitu rovnoměrně za 90 minut', (
   assert.equal(limit.stage(tired, T(13)), 'nap');
 });
 
+test('s limity: unavené zvířátko smí před spaním jednou do obchodu', () => {
+  const pet = petAt(T(10), 0, { tired: true });
+  assert.ok(limit.allows(pet, 'shop', T(10)));
+  assert.match(limit.notice(pet, words(null), T(10)).text, /ještě jednou do obchodu/);
+  pet.shopped = true;
+  assert.equal(limit.allows(pet, 'shop', T(10)), false);
+  assert.doesNotMatch(limit.notice(pet, words(null), T(10)).text, /obchod/);
+  playUntil(pet, T(10, 5));
+  assert.equal(limit.allows(pet, 'shop', T(10, 5)), false, 'čekáním se další cesta nezíská');
+  // po vyspání a další únavě znovu
+  pet.asleep = true;
+  limit.advance(pet, T(11, 6), false);
+  assert.equal(limit.stage(pet, T(11, 6)), null);
+  playUntil(pet, T(11, 17));
+  assert.equal(limit.stage(pet, T(11, 17)), 'nap');
+  assert.ok(limit.allows(pet, 'shop', T(11, 17)));
+});
+
 test('s Emčiným dnem: 15 minut hraní, každý nesplněný úkol ubere 5', () => {
   const day = (missing, sick = false) => emca.report({ state: 'ok', day: '2026-12-22', missing, sick });
   emca.setOn(true);
