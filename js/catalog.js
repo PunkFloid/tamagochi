@@ -10,7 +10,7 @@ import { screen, refreshMeter } from './overlay.js';
 import { balance, hasCloset, spend } from './rewards.js';
 import { emit } from './progress.js';
 import { work } from './job.js';
-import { shop } from './shop.js';
+import { shop, sleepy } from './shop.js';
 import { ITEMS, SLOTS, price, forSale } from './clothes.js';
 import { portrait } from './animals.js';
 import { GROUPS, ROOM, DEFAULTS, itemName, thumbnail, used } from './room.js';
@@ -172,8 +172,8 @@ export function catalog(name, kind = DEPARTMENTS[name].kinds[0][0]) {
       const away = d.putAway(id);
       if (away) button(away.label, 'away', () => { sound.click(); picked = null; apply(away.run); show(); });
     } else if (missing > 0) {
-      box.append(el('p', '', `<b>${d.name(id)}</b> ${d.price(id)} Kč. Ještě ti chybí ${missing} Kč.`));
-      button('Jít na brigádu', '', () => { sound.click(); work(); });
+      box.append(el('p', '', `<b>${d.name(id)}</b> ${d.price(id)} Kč. Ještě ti chybí ${missing} Kč.${sleepy() ? ` Vydělat si je můžeš, až se ${w().name} vyspí.` : ''}`));
+      if (!sleepy()) button('Jít na brigádu', '', () => { sound.click(); work(); });
     } else {
       box.append(el('p', '', `<b>${d.name(id)}</b> Zbude ti ${-missing} Kč.`));
       button(`Koupit za ${d.price(id)} Kč`, 'primary buy', () => buy(id));

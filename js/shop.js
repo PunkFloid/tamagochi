@@ -24,6 +24,8 @@ const totalOf = (items) => items.reduce((sum, id) => sum + priceOf(id), 0);
 
 // Večer před koupelí se smí koupit jen šampon, a jen když došel.
 const bathTime = () => limit.stage(game.pet) === 'bath';
+// Unavené zvířátko smí před spaním ještě nakoupit, ale na brigádu už ne.
+export const sleepy = () => limit.stage(game.pet) === 'nap';
 export const shampooPrice = () => priceOf('shampoo');
 
 export function shop() {
@@ -36,7 +38,7 @@ export function shop() {
 
 // Ostatní zboží se večer z košíku vrátí. Zaplacené ještě není, takže se nic neztratí.
 function eveningCart(cart) {
-  game.errand = true;
+  game.errand = 'bath';
   if (cart.items.length === 1 && cart.items[0] === 'shampoo') return;
   cart.items = cart.items.includes('shampoo') ? ['shampoo'] : [];
   cart.step = null;
@@ -64,7 +66,7 @@ function shelf(message = '') {
     goods.append(b);
   }
   const row = el('div', 'cart', icon('basket'));
-  if (!cart.items.length) row.append(el('span', 'hint', evening ? 'Večer se kupuje jen šampon.' : 'Vyber, co chceš koupit.'));
+  if (!cart.items.length) row.append(el('span', 'hint', evening ? 'Večer se kupuje jen šampon.' : sleepy() ? `Vyber, co chceš koupit. Potom půjde ${w().name} spát.` : 'Vyber, co chceš koupit.'));
   cart.items.forEach((id, k) => {
     const b = el('button', 'in-cart', `${pic(id)}<span>${priceOf(id)}&nbsp;Kč</span>`);
     b.setAttribute('aria-label', `Vrátit ${name(id)}`);
@@ -82,7 +84,7 @@ function shelf(message = '') {
     b.addEventListener('click', () => { sound.click(); run(); });
     more.append(b);
   };
-  if (!evening || balance() < shampooPrice()) door('icecream', 'Brigáda', evening ? 'Vydělej si na šampon.' : 'Prodávej zmrzlinu a vydělej si.', work);
+  if (evening ? balance() < shampooPrice() : !sleepy()) door('icecream', 'Brigáda', evening ? 'Vydělej si na šampon.' : 'Prodávej zmrzlinu a vydělej si.', work);
   body.append(goods, row, el('div', 'math-help', message ? `<p>${message}</p>` : ''), more);
 }
 
@@ -114,7 +116,9 @@ function toCounter() {
 }
 
 function toWork(missing) {
-  finish('Obchod', `Do nákupu chybí ${missing} Kč. Vydělat si je můžeš na brigádě.`, { again: { label: 'Jít na brigádu', run: work }, home: { label: 'Zpátky do obchodu', run: shop }, glad: false });
+  const home = { label: 'Zpátky do obchodu', run: shop };
+  if (sleepy()) return finish('Obchod', `Do nákupu chybí ${missing} Kč. Vydělat si je můžeš, až se ${w().name} vyspí.`, { home, glad: false });
+  finish('Obchod', `Do nákupu chybí ${missing} Kč. Vydělat si je můžeš na brigádě.`, { again: { label: 'Jít na brigádu', run: work }, home, glad: false });
 }
 
 function receipt(items) {

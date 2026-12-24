@@ -65,7 +65,15 @@ for (const [key, e] of Object.entries(statEls)) e.addEventListener('click', () =
 const ACTIONS = {
   feed, wash, sleep: sleepButton,
   play() { endMode(); chooseGame(); },
-  shop() { endMode(); shop(); },
+  shop() {
+    endMode();
+    if (limit.stage(game.pet) === 'nap') { // jediná cesta do obchodu před denním spaním
+      game.pet.shopped = true;
+      game.errand = 'nap';
+      save();
+    }
+    shop();
+  },
   trip() {
     endMode();
     if (game.pet.muddy) { // z minulého výletu
@@ -95,7 +103,7 @@ for (const b of actionButtons) {
   });
 }
 // Po návratu do pokojíčku se ukážou nové odměny.
-setOnClosed(() => { game.errand = false; save(); render(); renderTaskCard(); showNews(); });
+setOnClosed(() => { game.errand = null; save(); render(); renderTaskCard(); showNews(); });
 
 $('soundBtn').addEventListener('click', () => {
   data.settings.sound = !data.settings.sound;
@@ -135,7 +143,7 @@ function followStage(now) {
     stageSince = now;
     if (stage) sound.sadMeow();
   }
-  if (!stage || now - stageSince < limit.GRACE || game.mode !== 'busy' || game.errand) return;
+  if (!stage || now - stageSince < limit.GRACE || game.mode !== 'busy' || game.errand === stage) return;
   closeOverlay();
   petSays(limit.refusal(game.pet, w()), 5000);
 }

@@ -143,6 +143,7 @@ Hra má dva režimy: **Bez limitů** (výchozí) a **S limity**. Přepíná je r
 
 - **Přes den (9:00–19:30):** 10 minut otevřené hry (vkuse i po částech) unaví zvířátko ze 100 na 0. Pak jde jen spát.
   Hodina spánku doplní 0 na 100, kratší spánek jen část. Koupat se před ním nemusí.
+  Před spaním jde ještě jednou do obchodu, dokud se z něj neodejde. Na brigádu odtud nejde. Po vyspání je další cesta zase volná.
 - **Zavřená hra přes den:** co z limitu chybí, se během 90 minut od zavření rovnoměrně doplní do plného limitu.
   Když z 15 minut zbývá 10, je to za 45 minut 12,5 a za 90 minut 15. Úplně unavené zvířátko se tak nedoplní, to musí spát.
 - **Pozdní denní spánek:** od 17:30 se doplní čím dál míň, těsně před 19:30 nejvýš na 50. V 19:30 zvířátko vstane.
